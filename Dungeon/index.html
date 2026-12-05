@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" translate="no" class="notranslate">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<title>ASCII Dungeon</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" type="image/png" href="icons/app-64.png">
+</head>
+<body>
+<div id="app">
+  <main id="stage">
+    <div id="toolbar">
+      <button id="grab" class="pill">Grab selection</button>
+      <button id="apply" class="pill hot">Apply to Illustrator</button>
+      <span id="srcinfo" class="info grow">Select art or an image in Illustrator, then press Grab</span>
+      <button id="compare" class="pill small" title="Show the original next to the art (C)">Before / After</button>
+      <select id="zoom" class="pill small"><option value="cur" id="zoomCur">100%</option><option value="fit">Fit</option><option value="1">100%</option><option value="2">200%</option><option value="4">400%</option><option value="8">800%</option><option value="16">1600%</option></select>
+    </div>
+    <div id="previewWrap">
+      <canvas id="preview"></canvas>
+      <div id="empty">
+        <span data-sprite="skull" data-px="7"></span>
+        <div class="bigbl">The crypt is empty</div>
+        <small>select art in Illustrator · press grab</small>
+        <small class="hint">wheel to zoom · drag to pan</small>
+      </div>
+    </div>
+    <div id="statusbar"><span id="stats"></span><span id="status"></span></div>
+  </main>
+
+  <aside id="side">
+    <header>
+      <div class="title">
+        <span class="torch" data-sprite="torch" data-px="3"></span>
+        <div>
+          <h1>Ascii Dungeon</h1>
+          <div class="sub">ascii · dither · pixel · fx</div>
+          <div class="hdrbtns">
+            <button id="ver" class="ver" title="What's new">v…</button>
+            <button id="fbOpen" class="fbbtn" title="Report a bug or suggest a feature">Feedback</button>
+          </div>
+        </div>
+        <span class="torch" data-sprite="torch" data-px="3"></span>
+      </div>
+    </header>
+
+    <section>
+      <h2>Grimoire</h2>
+      <div class="row"><select id="presetList" class="pill grow"></select></div>
+      <div class="actions">
+        <button id="randomize" class="roll" title="Roll new settings for every engine"><canvas id="dice" width="19" height="19"></canvas><span>Randomize</span></button>
+        <button id="presetSave" class="pill">Save as</button>
+        <button id="presetDelete" class="pill">Delete</button>
+        <button id="reset" class="pill">Reset</button>
+      </div>
+      <div id="presetNameRow" class="row hidden"><input id="presetName" type="text" placeholder="Preset name"><button id="presetOk" class="pill small">OK</button></div>
+    </section>
+
+    <div id="controls"></div>
+
+    <section>
+      <h2>Output</h2>
+      <div class="row"><label><span class="bl">L</span>ayer name</label><input id="layerName" type="text" value="ASCII Dungeon"></div>
+      <div class="row"><label><span class="bl">H</span>ide source</label><input id="hideSource" type="checkbox"></div>
+      <div class="actions">
+        <button id="exportSvg" class="pill">SVG</button>
+        <button id="exportPng" class="pill">PNG 300dpi</button>
+        <button id="copyTxt" class="pill">Copy TXT</button>
+      </div>
+    </section>
+    <section>
+      <h2>Updates</h2>
+      <div class="actions">
+        <button id="checkUpdates" class="pill">Check for updates</button>
+        <button id="whatsNew" class="pill">What's new</button>
+      </div>
+      <div id="updStatus" class="info"></div>
+    </section>
+    <div class="footer">⸸ wheel steps a list or slider · alt-drag for fine moves · double-click resets · click a heading to fold ⸸</div>
+  </aside>
+</div>
+
+<div id="modal" class="hidden">
+  <div class="card">
+    <h2 id="modalTitle"></h2>
+    <div id="modalBody"></div>
+    <div id="modalButtons" class="actions"></div>
+  </div>
+</div>
+
+<script src="js/errors.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/host-cep.js"></script>
+<script src="js/presets.js"></script>
+<script src="js/main.js"></script>
+<script src="js/video.js"></script>
+<script src="js/updater.js"></script>
+<script src="js/feedback.js"></script>
+</body>
+</html>
