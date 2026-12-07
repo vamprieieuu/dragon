@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <cwctype>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <mutex>
 #include <set>
