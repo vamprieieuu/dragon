@@ -175,7 +175,7 @@ static RollChoice rollSettings(std::mt19937&g,double W,double sourceLuma,bool ha
 }
 static std::wstring rollFontPath(int index){
  if(index>=46)return L"system:Consolas";
- wchar_t module[MAX_PATH]={};HMODULE m=nullptr;GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,reinterpret_cast<LPCWSTR>(&Render),&m);GetModuleFileNameW(m,module,MAX_PATH);std::wstring root=module;size_t cut=root.find_last_of(L"\\/");root.resize(cut==std::wstring::npos?0:cut+1);root+=L"Fonts\\";
+ wchar_t module[MAX_PATH]={};HMODULE m=nullptr;GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,reinterpret_cast<LPCWSTR>(&Params),&m);GetModuleFileNameW(m,module,MAX_PATH);std::wstring root=module;size_t cut=root.find_last_of(L"\\/");root.resize(cut==std::wstring::npos?0:cut+1);root+=L"Fonts\\";
  if(index==40)return root+L"weird/Old_Skull_Hellron.ttf";if(index==30)return root+L"english/Minecraft.ttf";return L"system:Consolas";
 }
 static std::wstring rollRamp(const std::string&cs){
