@@ -1,0 +1,4 @@
+#include "dragon/text_shaper.hpp"
+#include <iostream>
+#include <string>
+int wmain(int argc,wchar_t**argv){if(argc<3){std::cerr<<"Pass category and one or more font paths.\n";return 2;}std::wstring category=argv[1];int tested=0;for(int i=2;i<argc;i++){std::wstring text=category==L"arabic"?L"مرحبا بالعالم ١٢٣":L"DRAGON 123";auto glyphs=dragon::shapeTextWindows(text,argv[i],6.0,6.0,.96,"fill","simple",6,false);if(glyphs.size()<6){std::wcerr<<L"Too few shaped clusters for font: "<<argv[i]<<L" ("<<glyphs.size()<<L")\n";return 1;}int outlined=0;for(const auto&g:glyphs)if(!g.commands.empty())outlined++;if(outlined<5){std::wcerr<<L"Missing glyph outlines for font: "<<argv[i]<<L" ("<<outlined<<L")\n";return 1;}tested++;}std::cout<<"PASS: tested "<<tested<<" "<<(category==L"arabic"?"Arabic":"English/Weird")<<" fonts with Uniscribe shaping and vector outlines.\n";return 0;}

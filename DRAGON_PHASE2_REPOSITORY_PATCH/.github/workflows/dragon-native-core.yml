@@ -1,0 +1,44 @@
+name: DRAGON Native Core CI
+
+on:
+  push:
+    branches: [main, dragon-phase2-cpp]
+    paths:
+      - 'NativeCore/**'
+      - 'Dungeon/js/engine.js'
+      - '.github/workflows/dragon-native-core.yml'
+  pull_request:
+    paths:
+      - 'NativeCore/**'
+      - 'Dungeon/js/engine.js'
+      - '.github/workflows/dragon-native-core.yml'
+
+jobs:
+  windows-native-core:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure C++ core
+        run: cmake -S NativeCore -B build/NativeCore -A x64
+
+      - name: Build C++ core and Unicode shaper
+        run: cmake --build build/NativeCore --config Release --parallel
+
+      - name: Run C++ fixtures (including bundled-font Arabic shaping)
+        run: ctest --test-dir build/NativeCore -C Release --output-on-failure
+
+      - name: Differential check against original JavaScript engine
+        run: node NativeCore/tests/reference_fixture.js Dungeon/js/engine.js build/NativeCore/Release/dragon_engine_fixture.exe
+
+      - name: Validate original presets
+        run: node NativeCore/tools/validate_presets.js NativeCore/data/presets.json
+
+      - name: Validate JavaScript syntax
+        shell: pwsh
+        run: |
+          Get-ChildItem Dungeon/js -Filter *.js | ForEach-Object {
+            node --check $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "JavaScript syntax check failed: $($_.FullName)" }
+          }
