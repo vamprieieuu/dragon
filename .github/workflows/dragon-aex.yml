@@ -7,6 +7,7 @@ on:
       - 'DRAGONPlugin/**'
       - 'NativeCore/**'
       - 'Dungeon/js/engine.js'
+      - 'Dungeon/fonts/**'
       - '.github/workflows/**'
   pull_request:
     paths:
@@ -54,6 +55,29 @@ jobs:
         run: |
           if (!(Test-Path 'CameraEmulation/extern/AfterEffectsSDK/Examples/Headers/AEConfig.h')) { throw 'Adobe After Effects SDK headers are missing.' }
           if (!(Test-Path 'CameraEmulation/extern/AfterEffectsSDK/Examples/Resources/PiPLtool.exe')) { throw 'Adobe PiPLtool.exe is missing.' }
+
+      - name: Fetch exact Dungeon randomizer fonts
+        shell: pwsh
+        run: |
+          $root = 'Dungeon/fonts/roll'
+          New-Item -ItemType Directory -Force -Path $root | Out-Null
+          $base = 'https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl'
+          $assets = @{
+            'UnifrakturMaguntia-Book.ttf' = "$base/unifrakturmaguntia/UnifrakturMaguntia-Book.ttf"
+            'PressStart2P-Regular.ttf' = "$base/pressstart2p/PressStart2P-Regular.ttf"
+            'Silkscreen-Regular.ttf' = "$base/silkscreen/Silkscreen-Regular.ttf"
+            'VT323-Regular.ttf' = "$base/vt323/VT323-Regular.ttf"
+            'OFL-UnifrakturMaguntia.txt' = "$base/unifrakturmaguntia/OFL.txt"
+            'OFL-PressStart2P.txt' = "$base/pressstart2p/OFL.txt"
+            'OFL-Silkscreen.txt' = "$base/silkscreen/OFL.txt"
+            'OFL-VT323.txt' = "$base/vt323/OFL.txt"
+          }
+          foreach ($name in $assets.Keys) {
+            Invoke-WebRequest -Uri $assets[$name] -OutFile (Join-Path $root $name)
+          }
+          foreach ($name in @('UnifrakturMaguntia-Book.ttf','PressStart2P-Regular.ttf','Silkscreen-Regular.ttf','VT323-Regular.ttf')) {
+            if (!(Test-Path (Join-Path $root $name))) { throw "Required Dungeon font missing: $name" }
+          }
 
       - name: Configure After Effects plug-in
         run: cmake -S DRAGONPlugin -B build/DRAGONPlugin -G "Visual Studio 17 2022" -A x64
