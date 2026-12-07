@@ -41,3 +41,5 @@ target_link_options(DRAGON PRIVATE /SUBSYSTEM:WINDOWS)
 set_target_properties(DRAGON PROPERTIES PREFIX "" SUFFIX ".aex" OUTPUT_NAME "DRAGON")
 
 add_custom_command(TARGET DRAGON POST_BUILD COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/../Dungeon/fonts" "$<TARGET_FILE_DIR:DRAGON>/Fonts")
+
+add_custom_command(TARGET DRAGON POST_BUILD COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/../NativeCore/data/presets.json" "$<TARGET_FILE_DIR:DRAGON>/Presets.json")

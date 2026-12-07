@@ -40,4 +40,5 @@ jobs:
           path: |
             build/DRAGONPlugin/Release/DRAGON.aex
             build/DRAGONPlugin/Release/Fonts/
+            build/DRAGONPlugin/Release/Presets.json
           if-no-files-found: error
