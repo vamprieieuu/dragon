@@ -1,0 +1,39 @@
+name: DRAGON Native AEX Build
+on:
+  push:
+    branches: [dragon-phase2-cpp]
+    paths:
+      - 'DRAGONPlugin/**'
+      - 'NativeCore/**'
+      - '.github/workflows/dragon-aex.yml'
+  pull_request:
+    paths:
+      - 'DRAGONPlugin/**'
+      - 'NativeCore/**'
+      - '.github/workflows/dragon-aex.yml'
+jobs:
+  build-dragon-aex:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Adobe SDK
+        shell: pwsh
+        run: |
+          if (!(Test-Path 'CameraEmulation/extern/AfterEffectsSDK/Examples/Headers/AEConfig.h')) { throw 'Adobe After Effects SDK headers are missing.' }
+          if (!(Test-Path 'CameraEmulation/extern/AfterEffectsSDK/Examples/Resources/PiPLtool.exe')) { throw 'Adobe PiPLtool.exe is missing.' }
+      - name: Configure
+        run: cmake -S DRAGONPlugin -B build/DRAGONPlugin -G "Visual Studio 17 2022" -A x64
+      - name: Build native AEX
+        run: cmake --build build/DRAGONPlugin --config Release --parallel
+      - name: Verify AEX artifact
+        shell: pwsh
+        run: |
+          $aex = 'build/DRAGONPlugin/Release/DRAGON.aex'
+          if (!(Test-Path $aex)) { throw "AEX output was not produced: $aex" }
+          if ((Get-Item $aex).Length -lt 4096) { throw 'AEX output is unexpectedly small.' }
+      - name: Upload AEX
+        uses: actions/upload-artifact@v4
+        with:
+          name: DRAGON-AE-2023-x64
+          path: build/DRAGONPlugin/Release/DRAGON.aex
+          if-no-files-found: error
