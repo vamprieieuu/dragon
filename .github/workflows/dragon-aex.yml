@@ -1,5 +1,4 @@
 name: Build
-# Builds the native DRAGON adapter with the original font-coverage fallback and embedded assets.
 
 on:
   push:
