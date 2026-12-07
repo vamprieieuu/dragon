@@ -75,9 +75,15 @@ jobs:
           if ($machine -ne 0x8664) { throw ("DRAGON.aex is not x64 (machine 0x{0:X4})." -f $machine) }
 
           $vsRoot = Join-Path $env:ProgramFiles 'Microsoft Visual Studio\2022'
-          $dumpbin = Get-ChildItem $vsRoot -Filter dumpbin.exe -Recurse -ErrorAction SilentlyContinue |
-            Where-Object { $_.FullName -like '*\Hostx64\x64\dumpbin.exe' } |
-            Select-Object -First 1
+          $dumpbin = $null
+          foreach ($instance in (Get-ChildItem $vsRoot -Directory -ErrorAction SilentlyContinue)) {
+            $msvcRoot = Join-Path $instance.FullName 'VC\Tools\MSVC'
+            foreach ($toolset in (Get-ChildItem $msvcRoot -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending)) {
+              $candidate = Join-Path $toolset.FullName 'bin\Hostx64\x64\dumpbin.exe'
+              if (Test-Path $candidate) { $dumpbin = Get-Item $candidate; break }
+            }
+            if ($dumpbin) { break }
+          }
           if (!$dumpbin) { throw 'dumpbin.exe was not found; cannot validate exported After Effects entry points.' }
 
           $exports = (& $dumpbin.FullName /nologo /exports $aex 2>&1 | Out-String)
