@@ -102,4 +102,26 @@ static PF_Err Render(PF_InData*in_data,PF_OutData*,PF_ParamDef**p,PF_LayerDef*ou
  if(s.bloom&&s.bloomIntensity>0&&s.bloomBlend!="normal"){for(size_t i=0;i<buf.size();i+=4){double a=(blur[i+3]/255.0)*std::max(0.0,s.bloomIntensity);if(a<=0)continue;for(int q=0;q<3;q++){double base=buf[i+q],glow=blur[i+q]*s.bloomIntensity,blend=glow;if(s.bloomBlend=="screen")blend=255.0-(255.0-base)*(255.0-std::min(255.0,glow))/255.0;else if(s.bloomBlend=="lighten")blend=std::max(base,std::min(255.0,glow));buf[i+q]=(unsigned char)std::max(0.0,std::min(255.0,base*(1.0-a)+blend*a));}buf[i+3]=(unsigned char)std::max<double>(buf[i+3],std::min(255.0,blur[i+3]*s.bloomIntensity));}}
  for(int y=0;y<h;y++){auto*dst=(PF_Pixel*)((char*)out->data+y*out->rowbytes);for(int x=0;x<w;x++){size_t i=(size_t(y)*w+x)*4;dst[x].blue=buf[i];dst[x].green=buf[i+1];dst[x].red=buf[i+2];dst[x].alpha=buf[i+3];}}return PF_Err_NONE;}
 extern "C" DllExport PF_Err PluginDataEntryFunction2(PF_PluginDataPtr in,PF_PluginDataCB2 cb,SPBasicSuite*,const char*,const char*){return PF_REGISTER_EFFECT_EXT2(in,cb,"DRAGON","DRAGON Native","Stylize",AE_RESERVED_INFO,"EffectMain","https://github.com/vamprieieuu/dragon");}
-PF_Err EffectMain(PF_Cmd c,PF_InData*i,PF_OutData*o,PF_ParamDef*p[],PF_LayerDef*l,void*extra){switch(c){case PF_Cmd_ABOUT:return About(i,o,p,l);case PF_Cmd_GLOBAL_SETUP:return Setup(i,o,p,l);case PF_Cmd_PARAMS_SETUP:return Params(i,o,p,l);case PF_Cmd_USER_CHANGED_PARAM:return UserChanged(i,o,p,reinterpret_cast<const PF_UserChangedParamExtra*>(extra));case PF_Cmd_RENDER:return Render(i,o,p,l);default:return PF_Err_NONE;}}
+extern "C" DllExport PF_Err EffectMain(
+    PF_Cmd c,
+    PF_InData* i,
+    PF_OutData* o,
+    PF_ParamDef* p[],
+    PF_LayerDef* l,
+    void* extra)
+{
+    switch (c) {
+        case PF_Cmd_ABOUT:
+            return About(i, o, p, l);
+        case PF_Cmd_GLOBAL_SETUP:
+            return Setup(i, o, p, l);
+        case PF_Cmd_PARAMS_SETUP:
+            return Params(i, o, p, l);
+        case PF_Cmd_USER_CHANGED_PARAM:
+            return UserChanged(i, o, p, reinterpret_cast<const PF_UserChangedParamExtra*>(extra));
+        case PF_Cmd_RENDER:
+            return Render(i, o, p, l);
+        default:
+            return PF_Err_NONE;
+    }
+}
