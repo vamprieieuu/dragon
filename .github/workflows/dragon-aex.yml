@@ -92,7 +92,7 @@ jobs:
           $aex = 'build/DRAGONPlugin/Release/DRAGON.aex'
           if (!(Test-Path $aex)) { throw "DRAGON.aex was not produced: $aex" }
           $file = Get-Item $aex
-          if ($file.Length -lt 4096) { throw 'DRAGON.aex is unexpectedly small.' }
+          if ($file.Length -lt 1048576) { throw 'DRAGON.aex is unexpectedly small; embedded font and preset resources may be missing.' }
           $bytes = [System.IO.File]::ReadAllBytes($aex)
           if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw 'DRAGON.aex is not a valid Windows PE binary.' }
           $pe = [BitConverter]::ToInt32($bytes, 0x3C)
@@ -121,6 +121,7 @@ jobs:
           Add-Content $env:GITHUB_STEP_SUMMARY "- Output: DRAGON.aex"
           Add-Content $env:GITHUB_STEP_SUMMARY ("- Size: {0} bytes" -f $file.Length)
           Add-Content $env:GITHUB_STEP_SUMMARY "- Architecture: Windows x64"
+          Add-Content $env:GITHUB_STEP_SUMMARY "- Embedded resources: preset JSON and all bundled font files"
 
       - name: Upload DRAGON.aex
         uses: actions/upload-artifact@v4
