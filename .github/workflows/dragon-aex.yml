@@ -73,26 +73,17 @@ jobs:
           $pe = [BitConverter]::ToInt32($bytes, 0x3C)
           $machine = [BitConverter]::ToUInt16($bytes, $pe + 4)
           if ($machine -ne 0x8664) { throw ("DRAGON.aex is not x64 (machine 0x{0:X4})." -f $machine) }
+
           $vsRoot = Join-Path $env:ProgramFiles 'Microsoft Visual Studio\2022'
           $dumpbin = Get-ChildItem $vsRoot -Filter dumpbin.exe -Recurse -ErrorAction SilentlyContinue |
-            Where-Object { $_.FullName -match '\\Hostx64\\x64\\dumpbin.exe          Add-Content $env:GITHUB_STEP_SUMMARY "## Build succeeded"
-          Add-Content $env:GITHUB_STEP_SUMMARY "- Output: DRAGON.aex"
-          Add-Content $env:GITHUB_STEP_SUMMARY ("- Size: {0} bytes" -f $file.Length)
-          Add-Content $env:GITHUB_STEP_SUMMARY "- Architecture: Windows x64"
-
-      - name: Upload DRAGON.aex
-        uses: actions/upload-artifact@v4
-        with:
-          name: DRAGON.aex
-          path: build/DRAGONPlugin/Release/DRAGON.aex
-          if-no-files-found: error
-          compression-level: 0
- } |
+            Where-Object { $_.FullName -like '*\Hostx64\x64\dumpbin.exe' } |
             Select-Object -First 1
           if (!$dumpbin) { throw 'dumpbin.exe was not found; cannot validate exported After Effects entry points.' }
+
           $exports = (& $dumpbin.FullName /nologo /exports $aex 2>&1 | Out-String)
-          if ($exports -notmatch '(?m)\bEffectMain\b') { throw 'DRAGON.aex does not export the required EffectMain entry point.' }
-          if ($exports -notmatch '(?m)\bPluginDataEntryFunction2\b') { throw 'DRAGON.aex does not export PluginDataEntryFunction2.' }
+          if ($exports -notmatch 'EffectMain') { throw 'DRAGON.aex does not export the required EffectMain entry point.' }
+          if ($exports -notmatch 'PluginDataEntryFunction2') { throw 'DRAGON.aex does not export PluginDataEntryFunction2.' }
+
           Write-Host 'Export table verified: EffectMain and PluginDataEntryFunction2.'
           Write-Host "DRAGON.aex verified: $($file.Length) bytes, Windows x64."
           Add-Content $env:GITHUB_STEP_SUMMARY "## Build succeeded"
