@@ -14,6 +14,7 @@ on:
       - 'DRAGONPlugin/**'
       - 'NativeCore/**'
       - 'Dungeon/js/engine.js'
+      - 'Dungeon/fonts/**'
       - '.github/workflows/**'
   workflow_dispatch:
 
