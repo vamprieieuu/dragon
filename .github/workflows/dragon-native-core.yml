@@ -2,13 +2,15 @@ name: DRAGON Native Core CI
 
 on:
   push:
-    branches: [dragon-phase2-cpp]
+    branches: [main, dragon-phase2-cpp]
     paths:
-      - 'DRAGON_PHASE2_REPOSITORY_PATCH.zip'
+      - 'NativeCore/**'
+      - 'Dungeon/js/engine.js'
       - '.github/workflows/dragon-native-core.yml'
   pull_request:
     paths:
-      - 'DRAGON_PHASE2_REPOSITORY_PATCH.zip'
+      - 'NativeCore/**'
+      - 'Dungeon/js/engine.js'
       - '.github/workflows/dragon-native-core.yml'
 
 jobs:
@@ -17,20 +19,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Install Phase 2 source patch
-        shell: pwsh
-        run: |
-          if (!(Test-Path 'DRAGON_PHASE2_REPOSITORY_PATCH.zip')) {
-            throw 'Missing DRAGON_PHASE2_REPOSITORY_PATCH.zip at repository root.'
-          }
-          Expand-Archive -LiteralPath 'DRAGON_PHASE2_REPOSITORY_PATCH.zip' -DestinationPath . -Force
-          if (!(Test-Path 'NativeCore/CMakeLists.txt')) {
-            throw 'Patch extraction did not produce NativeCore/CMakeLists.txt.'
-          }
-          if (!(Test-Path 'Dungeon/js/engine.js')) {
-            throw 'Original Dungeon/js/engine.js is missing from the repository.'
-          }
 
       - name: Configure C++ core
         run: cmake -S NativeCore -B build/NativeCore -A x64
