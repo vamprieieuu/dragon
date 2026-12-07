@@ -10,20 +10,21 @@
 #include <windows.h>
 #include <gdiplus.h>
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
 #pragma comment(lib,"gdiplus.lib")
-enum{IN=0,ENG,CELL,ASPECT,CHARSET,DEPTH,DITHER,DAMT,PIXEL,ALGO,PAL,CHROMA,THRESH,STR,SHAPE,MINSZ,MAXSZ,STROKE,LEVELS,CMODE,FG,BGMODE,BGCOLOR,BRIGHT,CONTRAST,GAMMA,EMPTY,ALPHACUT,INVERT,SEED,GRAIN,DISP,DISPAMT,DISPSCALE,ABER,ABEROP,BLOOM,BLOOMRAD,BLOOMINT,PXSIZE,PXPAL,COLORS,PXALGO,CLEAN,OUTLINE,OUTCOLOR,NP};
+enum{INPUT_LAYER=0,ENG,CELL,ASPECT,CHARSET,DEPTH,DITHER,DAMT,PIXEL,ALGO,PAL,CHROMA,THRESH,STR,SHAPE,MINSZ,MAXSZ,STROKE,LEVELS,CMODE,FG,BGMODE,BGCOLOR,BRIGHT,CONTRAST,GAMMA,EMPTY,ALPHACUT,INVERT,SEED,GRAIN,DISP,DISPAMT,DISPSCALE,ABER,ABEROP,BLOOM,BLOOMRAD,BLOOMINT,PXSIZE,PXPAL,COLORS,PXALGO,CLEAN,OUTLINE,OUTCOLOR,NP};
 static ULONG_PTR gt=0;static void initGdi(){if(!gt){Gdiplus::GdiplusStartupInput i;Gdiplus::GdiplusStartup(&gt,&i,nullptr);}}
 static PF_Err About(PF_InData*,PF_OutData*o,PF_ParamDef*[],PF_LayerDef*){PF_SPRINTF(o->return_msg,"DRAGON Native 2.0\rFour native image engines");return PF_Err_NONE;}
 static PF_Err Setup(PF_InData*,PF_OutData*o,PF_ParamDef*[],PF_LayerDef*){o->my_version=PF_VERSION(5,6,0,PF_Stage_DEVELOP,2);o->out_flags=0;o->out_flags2=PF_OutFlag2_SUPPORTS_THREADED_RENDERING;return PF_Err_NONE;}
-#define F(n,a,b,d,id) do{AEFX_CLR_STRUCT(q);PF_ADD_FLOAT_SLIDERX(n,a,b,a,b,d,2,0,0,id);}while(0)
+#define F(n,a,b,d,id) do{AEFX_CLR_STRUCT(def);PF_ADD_FLOAT_SLIDERX(n,a,b,a,b,d,2,0,0,id);}while(0)
 #define P(n,c,d,s,id) do{AEFX_CLR_STRUCT(q);PF_ADD_POPUP(n,c,d,s,id);}while(0)
 #define C(n,r,g,b,id) do{AEFX_CLR_STRUCT(q);PF_ADD_COLOR(n,r,g,b,id);}while(0)
-static PF_Err Params(PF_InData*in,PF_OutData*out,PF_ParamDef*[],PF_LayerDef*){PF_Err e=PF_Err_NONE;PF_ParamDef q;
+static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*[],PF_LayerDef*){PF_Err e=PF_Err_NONE;PF_ParamDef def;
 P("Engine",4,1,"ASCII|Dither|Shapes|Pixel Art",ENG);F("Cell Size",1,40,6,CELL);F("Cell Width",.3,1.5,.8,ASPECT);
 P("Character Set",9,4,"Standard|Dense|Blocks|Fraktur|Capitals|Binary|Hex|Symbols|Slashes",CHARSET);F("Depth",.3,3,1,DEPTH);
 P("Dither",16,5,"None|Bayer 2|Bayer 4|Bayer 8|Bayer 16|Halftone|Radial|Horizontal|Vertical|Diagonal|White Noise|Blue Noise|Floyd|Atkinson|Stucki|Sierra Lite",DITHER);F("Dither Amount",0,1.5,.8,DAMT);
@@ -37,14 +38,14 @@ P("Displacement",4,1,"None|Noise|Wave|Glitch",DISP);F("Displace Amount",0,80,12,
 AEFX_CLR_STRUCT(q);PF_ADD_CHECKBOX("Bloom","On",0,0,BLOOM);F("Bloom Radius",.5,30,4,BLOOMRAD);F("Bloom Intensity",0,2,.8,BLOOMINT);
 F("Pixel Art Size",2,40,10,PXSIZE);P("Pixel Palette",12,1,"Auto|Mono|Grey 4|Grey 8|Game Boy|CGA 0|CGA 1|Pico-8|RGB 3|Sepia|Risograph|Cyber",PXPAL);F("Pixel Colours",2,32,8,COLORS);
 P("Pixel Dither",16,1,"None|Bayer 2|Bayer 4|Bayer 8|Bayer 16|Halftone|Radial|Horizontal|Vertical|Diagonal|White Noise|Blue Noise|Floyd|Atkinson|Stucki|Sierra Lite",PXALGO);F("Cleanup",0,3,1,CLEAN);P("Outline",3,1,"None|Darkest|Custom",OUTLINE);C("Outline Colour",0,0,0,OUTCOLOR);
-out->num_params=NP;return e;}
+out_data->num_params=NP;return e;}
 static double v(PF_ParamDef**p,int i){return p[i]->u.fs_d.value;}static int pop(PF_ParamDef**p,int i){return p[i]->u.pd.value;}static bool ck(PF_ParamDef**p,int i){return p[i]->u.bd.value!=0;}
 static std::string hex(PF_ParamDef**p,int i){auto c=p[i]->u.cd.value;char b[16];std::snprintf(b,sizeof(b),"#%02x%02x%02x",c.red,c.green,c.blue);return b;}
 static const char* dith(int i){static const char*n[]={"none","bayer2","bayer4","bayer8","bayer16","halftone","radial","linesH","linesV","linesD","white","blue","floyd","atkinson","stucki","sierraLite"};return n[std::max(0,std::min(15,i-1))];}
 static const char* pals(int i){static const char*n[]={"mono","grey4","grey8","gameboy","cga0","cga1","pico8","rgb3","sepia","riso","cyber","custom"};return n[std::max(0,std::min(11,i-1))];}
 static bool color(const std::string&s,BYTE&r,BYTE&g,BYTE&b){if(s.size()!=7)return false;unsigned z=0;try{z=std::stoul(s.substr(1),nullptr,16);}catch(...){return false;}r=z>>16;g=z>>8;b=z;return true;}
 static void pathSvg(const std::string&d,Gdiplus::GraphicsPath&gp){size_t i=0;char cmd=0;double x=0,y=0,sx=0,sy=0;auto num=[&](){while(i<d.size()&&(d[i]==' '||d[i]==','))i++;char*e=nullptr;double a=std::strtod(d.c_str()+i,&e);if(e==d.c_str()+i)return 0.;i=e-d.c_str();return a;};while(i<d.size()){if(std::isalpha((unsigned char)d[i]))cmd=d[i++];if(!cmd)break;bool rel=std::islower((unsigned char)cmd);char c=std::toupper((unsigned char)cmd);if(c=='Z'){gp.CloseFigure();x=sx;y=sy;cmd=0;continue;}if(c=='M'||c=='L'){double a=num(),b=num();if(rel){a+=x;b+=y;}if(c=='M'){x=sx=a;y=sy=b;gp.StartFigure();cmd=rel?'l':'L';}else{gp.AddLine((REAL)x,(REAL)y,(REAL)a,(REAL)b);x=a;y=b;}}else if(c=='H'){double a=num();if(rel)a+=x;gp.AddLine((REAL)x,(REAL)y,(REAL)a,(REAL)y);x=a;}else if(c=='V'){double b=num();if(rel)b+=y;gp.AddLine((REAL)x,(REAL)y,(REAL)x,(REAL)b);y=b;}else if(c=='Q'){double a=num(),b=num(),u=num(),z=num();if(rel){a+=x;b+=y;u+=x;z+=y;}gp.AddBezier((REAL)x,(REAL)y,(REAL)(x+2*(a-x)/3),(REAL)(y+2*(b-y)/3),(REAL)(u+2*(a-u)/3),(REAL)(z+2*(b-z)/3),(REAL)u,(REAL)z);x=u;y=z;}else if(c=='C'){double a=num(),b=num(),u=num(),z=num(),m=num(),n=num();if(rel){a+=x;b+=y;u+=x;z+=y;m+=x;n+=y;}gp.AddBezier((REAL)x,(REAL)y,(REAL)a,(REAL)b,(REAL)u,(REAL)z,(REAL)m,(REAL)n);x=m;y=n;}else if(c=='A'){double rx=num(),ry=num(),rot=num(),la=num(),sw=num(),u=num(),z=num();if(rel){u+=x;z+=y;}double rad=std::max(rx,ry);int steps=24;double a0=std::atan2(y-(z),x-u);for(int k=1;k<=steps;k++){double a=a0+(sw?1:-1)*3.141592653589793*k/steps;double xx=(x+u)/2+rad*std::cos(a),yy=(y+z)/2+rad*std::sin(a);gp.AddLine((REAL)x,(REAL)y,(REAL)xx,(REAL)yy);x=xx;y=yy;}x=u;y=z;}}}
-static PF_Err Render(PF_InData*,PF_OutData*,PF_ParamDef**p,PF_LayerDef*out){if(!p||!out||!out->data||!p[IN]->u.ld.data)return PF_Err_BAD_CALLBACK_PARAM;auto*src=&p[IN]->u.ld;int w=std::min<int>(src->width,out->width),h=std::min<int>(src->height,out->height);dragon::Image im;im.width=w;im.height=h;im.pixels.resize(size_t(w)*h);for(int y=0;y<h;y++){auto*r=(PF_Pixel*)((char*)src->data+y*src->rowbytes);for(int x=0;x<w;x++)im.pixels[y*w+x]={r[x].red,r[x].green,r[x].blue,r[x].alpha};}
+static PF_Err Render(PF_InData*,PF_OutData*,PF_ParamDef**p,PF_LayerDef*out){if(!p||!out||!out->data||!p[INPUT_LAYER]->u.ld.data)return PF_Err_BAD_CALLBACK_PARAM;auto*src=&p[IN]->u.ld;int w=std::min<int>(src->width,out->width),h=std::min<int>(src->height,out->height);dragon::Image im;im.width=w;im.height=h;im.pixels.resize(size_t(w)*h);for(int y=0;y<h;y++){auto*r=(PF_Pixel*)((char*)src->data+y*src->rowbytes);for(int x=0;x<w;x++)im.pixels[y*w+x]={r[x].red,r[x].green,r[x].blue,r[x].alpha};}
  dragon::Settings s;s.engine=pop(p,ENG)==1?"ascii":pop(p,ENG)==2?"dither":pop(p,ENG)==3?"shapes":"pixel";s.cell=v(p,CELL);s.aspect=v(p,ASPECT);s.depth=v(p,DEPTH);s.dither=dith(pop(p,DITHER));s.ditherStrength=v(p,DAMT);s.pixel=v(p,PIXEL);s.algo=dith(pop(p,ALGO)+1);s.palette=pals(pop(p,PAL));s.chroma=pop(p,CHROMA)==2?"nearest":"luma";s.threshold=v(p,THRESH);s.strength=v(p,STR);
  static const char*sh[]={"dot","square","diamond","cross","ring","lineH","lineV","lineD","braille"};s.shape=sh[std::max(0,std::min(8,pop(p,SHAPE)-1))];s.minSize=v(p,MINSZ);s.maxSize=v(p,MAXSZ);s.stroke=v(p,STROKE);s.levels=v(p,LEVELS);s.colorMode=pop(p,CMODE)==2?"original":pop(p,CMODE)==3?"palette":"single";s.fg=hex(p,FG);s.bg=pop(p,BGMODE)==2?"color":"none";s.bgColor=hex(p,BGCOLOR);
  s.brightness=v(p,BRIGHT);s.contrast=v(p,CONTRAST);s.gamma=v(p,GAMMA);s.emptyBelow=v(p,EMPTY);s.alphaCut=v(p,ALPHACUT);s.invert=ck(p,INVERT);s.seed=v(p,SEED);s.grain=v(p,GRAIN);
