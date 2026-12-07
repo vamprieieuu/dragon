@@ -106,7 +106,9 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_START_COLLAPSED;PF_ADD_TOPIC("Custom Palette",PALETTE_START);
  F("Custom palette colours",2,8,3,PALCOUNT);C("Custom colour 1",2,3,30,CP1);C("Custom colour 2",237,20,56,CP2);C("Custom colour 3",246,237,219,CP3);
  C("Custom colour 4",255,255,255,CP4);C("Custom colour 5",255,255,255,CP5);C("Custom colour 6",255,255,255,CP6);C("Custom colour 7",255,255,255,CP7);C("Custom colour 8",255,255,255,CP8);
-\n AEFX_CLR_STRUCT(def);PF_END_TOPIC(PALETTE_END);\n out_data->num_params=NP;return e;
+
+ AEFX_CLR_STRUCT(def);PF_END_TOPIC(PALETTE_END);
+ out_data->num_params=NP;return e;
 }
 static double v(PF_ParamDef**p,int i){return p[i]->u.fs_d.value;}static int pop(PF_ParamDef**p,int i){return p[i]->u.pd.value;}static bool ck(PF_ParamDef**p,int i){return p[i]->u.bd.value!=0;}
 static std::string hex(PF_ParamDef**p,int i){auto c=p[i]->u.cd.value;char b[16];std::snprintf(b,sizeof(b),"#%02x%02x%02x",c.red,c.green,c.blue);return b;}
