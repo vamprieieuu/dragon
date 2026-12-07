@@ -40,11 +40,22 @@ static std::vector<PathCmd> outlineGlyph(HDC dc,WORD glyph,int em){MAT2 mat{};ma
 static std::vector<PathCmd> cachedOutlineGlyph(HDC dc,WORD glyph,int em,const std::wstring&fontKey){static std::mutex cacheMutex;static std::map<std::pair<std::wstring,WORD>,std::vector<PathCmd>> cache;auto key=std::make_pair(fontKey,glyph);{std::lock_guard<std::mutex>lock(cacheMutex);auto it=cache.find(key);if(it!=cache.end())return it->second;}auto outline=outlineGlyph(dc,glyph,em);{std::lock_guard<std::mutex>lock(cacheMutex);if(cache.size()>4096)cache.clear();cache.emplace(std::move(key),outline);}return outline;}
 static void translate(std::vector<PathCmd>&p,double dx,double dy,double scale){for(auto&c:p){c.x=c.x*scale+dx;c.y=c.y*scale+dy;c.x1=c.x1*scale+dx;c.y1=c.y1*scale+dy;c.x2=c.x2*scale+dx;c.y2=c.y2*scale+dy;}}
 }
-static std::vector<Glyph> shapeTextWindowsSingle(const std::wstring&text,const std::wstring&fontFile,double cellW,double cellH,double glyphScale,const std::string&fit,const std::string&detail,int pixelResolution,bool sortByInk){
+static std::vector<Glyph> shapeTextWindowsSingle(const std::wstring&text,const std::wstring&fontFile,double cellW,double cellH,double glyphScale,const std::string&fit,const std::string&detail,int pixelResolution,bool sortByInk,bool mergeRun=false){
  std::vector<Glyph>out;if(text.empty()||cellW<=0||cellH<=0)return out;bool systemFont=fontFile.rfind(L"system:",0)==0;std::wstring lower=fontFile;for(auto&ch:lower)ch=static_cast<wchar_t>(towlower(ch));bool forceBold=lower.find(L"|bold")!=std::wstring::npos;std::wstring family=systemFont?fontFile.substr(7,(forceBold?fontFile.size()-12:std::wstring::npos)):fontFamilyFromFile(fontFile);int added=systemFont?0:AddFontResourceExW(fontFile.c_str(),FR_PRIVATE,nullptr);HDC dc=CreateCompatibleDC(nullptr);LONG weight=(forceBold||lower.find(L"bold")!=std::wstring::npos||lower.find(L"black")!=std::wstring::npos||lower.find(L"heavy")!=std::wstring::npos)?FW_BOLD:FW_NORMAL;HFONT font=CreateFontW(-1000,0,0,0,weight,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_TT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH|FF_DONTCARE,family.c_str());HGDIOBJ old=SelectObject(dc,font);TEXTMETRICW tm{};GetTextMetricsW(dc,&tm);
  int len=int(text.size()),maxItems=len+2;std::vector<SCRIPT_ITEM>items(maxItems);int itemCount=0;SCRIPT_CONTROL control{};SCRIPT_STATE state{};HRESULT hr=ScriptItemize(text.c_str(),len,maxItems,&control,&state,items.data(),&itemCount);if(FAILED(hr)||itemCount<=0)goto cleanup;
  {std::vector<RunData>runs(itemCount);for(int ri=0;ri<itemCount;ri++){auto&r=runs[ri];r.start=items[ri].iCharPos;r.len=items[ri+1].iCharPos-r.start;r.analysis=items[ri].a;if(r.len<=0)continue;int cap=r.len*3/2+16;r.glyphs.resize(cap);r.clusters.resize(r.len);std::vector<SCRIPT_VISATTR>vis(cap);SCRIPT_CACHE cache=nullptr;hr=ScriptShape(dc,&cache,text.data()+r.start,r.len,cap,&r.analysis,r.glyphs.data(),r.clusters.data(),vis.data(),&r.glyphCount);if(FAILED(hr)){ScriptFreeCache(&cache);continue;}r.glyphs.resize(r.glyphCount);r.advances.resize(r.glyphCount);r.offsets.resize(r.glyphCount);r.abc.resize(r.glyphCount);hr=ScriptPlace(dc,&cache,r.glyphs.data(),r.glyphCount,vis.data(),&r.analysis,r.advances.data(),r.offsets.data(),r.abc.data());ScriptFreeCache(&cache);if(FAILED(hr))continue;}
   std::vector<int>logicalToVisual(itemCount),visualToLogical(itemCount);std::vector<BYTE>levels(itemCount);for(int i=0;i<itemCount;i++)levels[i]=BYTE(runs[i].analysis.s.uBidiLevel);ScriptLayout(itemCount,levels.data(),visualToLogical.data(),logicalToVisual.data());
+  if(mergeRun){
+   Glyph g;g.label=utf8(text.substr(r.start,r.len));std::vector<PathCmd>raw;double advance=0;
+   for(int gi=0;gi<r.glyphCount;gi++){auto part=cachedOutlineGlyph(dc,r.glyphs[gi],1000,fontFile);translate(part,advance+r.offsets[gi].du,-r.offsets[gi].dv,1);raw.insert(raw.end(),part.begin(),part.end());advance+=r.advances[gi];}
+   if(raw.empty()){g.ink=0;out.push_back(std::move(g));continue;}
+   double minx=1e30,miny=1e30,maxx=-1e30,maxy=-1e30;auto flat=flatten(raw);for(auto&poly:flat)for(auto&pt:poly){minx=std::min(minx,pt.x);miny=std::min(miny,pt.y);maxx=std::max(maxx,pt.x);maxy=std::max(maxy,pt.y);}
+   double bw=std::max(1e-6,maxx-minx),bh=std::max(1e-6,maxy-miny);
+   if(fit=="grid"){double k=(cellH*glyphScale)/1000.;translate(raw,-advance*.5*k,(tm.tmAscent-tm.tmDescent)*.5*k,k);}
+   else{double k=std::min(cellW*glyphScale/bw,cellH*glyphScale/bh);translate(raw,-(minx+maxx)*.5*k,-(miny+maxy)*.5*k,k);}
+   if(detail=="simple")g.commands=simplify(raw,std::max(cellW,cellH)*.02);else if(detail=="pixel")g.commands=pixelize(raw,cellW,cellH,pixelResolution);else g.commands=std::move(raw);
+   auto metricPolys=flatten(g.commands,8);double sc=48./std::max(cellW,cellH),sum=0;for(int py=0;py<48;py++)for(int px=0;px<48;px++){double x=(px+.5-24.)/sc,y=(py+.5-24.)/sc;sum+=coverageFlat(metricPolys,x/cellW+.5,y/cellH+.5,cellW,cellH,4);}g.ink=sum/std::max(1.,cellW*sc*cellH*sc);out.push_back(std::move(g));continue;
+  }
   // Preserve logical text order for the character ramp while using the already-shaped visual glyph clusters.
   for(int ri=0;ri<itemCount;ri++){auto&r=runs[ri];if(r.glyphCount<=0)continue;std::map<int,std::vector<int>>clusterChars;for(int ci=0;ci<r.len;ci++)clusterChars[r.clusters[ci]].push_back(ci);std::vector<int>starts;for(auto&kv:clusterChars)starts.push_back(kv.first);std::sort(starts.begin(),starts.end());std::vector<std::pair<int,int>>logicalClusters;for(auto&kv:clusterChars)logicalClusters.push_back({kv.second.empty()?r.len:*std::min_element(kv.second.begin(),kv.second.end()),kv.first});std::sort(logicalClusters.begin(),logicalClusters.end());for(auto logical:logicalClusters){int start=logical.second;auto&charIndices=clusterChars[start];int end=r.glyphCount;for(int next:starts)if(next>start){end=next;break;}start=std::max(0,std::min(start,r.glyphCount));end=std::max(start,std::min(end,r.glyphCount));if(start>=end)continue;bool missing=false;for(int gi=start;gi<end;gi++)if(r.glyphs[gi]==0)missing=true;std::wstring label;for(int ci:charIndices)label.push_back(text[r.start+ci]);if(missing){Glyph mg;mg.label=utf8(label);mg.ink=-1;out.push_back(std::move(mg));continue;}Glyph g;g.label=utf8(label);double advance=0;for(int gi=start;gi<end;gi++)advance+=r.advances[gi];double scale=(cellH*glyphScale)/1000.;std::vector<PathCmd>raw;double pen=0;for(int gi=start;gi<end;gi++){auto p=cachedOutlineGlyph(dc,r.glyphs[gi],1000,fontFile);double dx=pen+r.offsets[gi].du,dy=-r.offsets[gi].dv;translate(p,dx,dy,1);raw.insert(raw.end(),p.begin(),p.end());pen+=r.advances[gi];}
    if(raw.empty()){bool whitespace=true;for(wchar_t ch:label)if(!std::iswspace(ch)){whitespace=false;break;}g.ink=whitespace?0.0:-1.0;out.push_back(std::move(g));continue;}double minx=1e30,miny=1e30,maxx=-1e30,maxy=-1e30;auto flat=flatten(raw);for(auto&poly:flat)for(auto&p:poly){minx=std::min(minx,p.x);miny=std::min(miny,p.y);maxx=std::max(maxx,p.x);maxy=std::max(maxy,p.y);}double bw=std::max(1e-6,maxx-minx),bh=std::max(1e-6,maxy-miny);double tx=0,ty=0;if(fit=="grid"){tx=-advance/2;ty=(tm.tmAscent-tm.tmDescent)/2.;translate(raw,tx*scale,ty*scale,scale);}else{double k=std::min(cellW*glyphScale/bw,cellH*glyphScale/bh);translate(raw,-(minx+maxx)/2.*k,-(miny+maxy)/2.*k,k);}
@@ -56,7 +67,7 @@ static std::vector<Glyph> shapeTextWindowsSingle(const std::wstring&text,const s
 cleanup:
  if(old)SelectObject(dc,old);if(font)DeleteObject(font);if(dc)DeleteDC(dc);if(added)RemoveFontResourceExW(fontFile.c_str(),FR_PRIVATE,nullptr);return out;
 }
-std::vector<Glyph> shapeTextWindows(const std::wstring&text,const std::wstring&fontFile,double cellW,double cellH,double glyphScale,const std::string&fit,const std::string&detail,int pixelResolution,bool sortByInk){
+std::vector<Glyph> shapeTextWindows(const std::wstring&text,const std::wstring&fontFile,double cellW,double cellH,double glyphScale,const std::string&fit,const std::string&detail,int pixelResolution,bool sortByInk,bool connectArabicWords){
  std::vector<Glyph> out;if(text.empty())return out;
  auto arabic=[](wchar_t c){unsigned u=static_cast<unsigned>(c);return (u>=0x0600&&u<=0x06FF)||(u>=0x0750&&u<=0x077F)||(u>=0x08A0&&u<=0x08FF)||(u>=0xFB50&&u<=0xFDFF)||(u>=0xFE70&&u<=0xFEFF)||(u>=0x1EE00&&u<=0x1EEFF);};
  auto combining=[](wchar_t c){unsigned u=static_cast<unsigned>(c);return (u>=0x0300&&u<=0x036F)||(u>=0x064B&&u<=0x065F)||(u>=0x0670&&u<=0x0670)||(u>=0x06D6&&u<=0x06ED);};
@@ -64,14 +75,23 @@ std::vector<Glyph> shapeTextWindows(const std::wstring&text,const std::wstring&f
   bool scriptArabic=arabic(text[pos]);size_t end=pos+1;
   while(end<text.size()){if(combining(text[end])){end++;continue;}if(arabic(text[end])!=scriptArabic)break;end++;}
   std::wstring part=text.substr(pos,end-pos);
-  auto shaped=shapeTextWindowsSingle(part,fontFile,cellW,cellH,glyphScale,fit,detail,pixelResolution,false);
+  std::vector<Glyph> shaped;
+  if(scriptArabic&&connectArabicWords){
+   shaped=shapeTextWindowsSingle(part,fontFile,cellW,cellH,glyphScale,fit,detail,pixelResolution,false,true);
+  }else if(scriptArabic){
+   for(size_t ci=0;ci<part.size();){
+    size_t ce=ci+1;while(ce<part.size()&&combining(part[ce]))ce++;
+    auto one=shapeTextWindowsSingle(part.substr(ci,ce-ci),fontFile,cellW,cellH,glyphScale,fit,detail,pixelResolution,false,false);
+    shaped.insert(shaped.end(),std::make_move_iterator(one.begin()),std::make_move_iterator(one.end()));ci=ce;
+   }
+  }else shaped=shapeTextWindowsSingle(part,fontFile,cellW,cellH,glyphScale,fit,detail,pixelResolution,false,false);
   bool missing=std::any_of(shaped.begin(),shaped.end(),[](const Glyph&g){return g.ink<0;});
   if(missing){
-   auto fallback=shapeTextWindowsSingle(part,L"system:Segoe UI",cellW,cellH,glyphScale,fit,detail,pixelResolution,false);
+   auto fallback=shapeTextWindowsSingle(part,L"system:Segoe UI",cellW,cellH,glyphScale,fit,detail,pixelResolution,false,scriptArabic&&connectArabicWords);
    bool fallbackMissing=std::any_of(fallback.begin(),fallback.end(),[](const Glyph&g){return g.ink<0;});
    if(!fallback.empty()&&!fallbackMissing)shaped=std::move(fallback);
    else{
-    auto alternate=shapeTextWindowsSingle(part,L"system:Arial",cellW,cellH,glyphScale,fit,detail,pixelResolution,false);
+    auto alternate=shapeTextWindowsSingle(part,L"system:Arial",cellW,cellH,glyphScale,fit,detail,pixelResolution,false,scriptArabic&&connectArabicWords);
     bool alternateMissing=std::any_of(alternate.begin(),alternate.end(),[](const Glyph&g){return g.ink<0;});
     if(!alternate.empty()&&!alternateMissing)shaped=std::move(alternate);
    }
