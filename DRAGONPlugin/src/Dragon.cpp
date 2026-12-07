@@ -93,7 +93,9 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  F("Cleanup",0,3,1,CLEAN);P("Outline",3,1,"None|Darkest|Custom",OUTLINE);C("Outline Colour",0,0,0,OUTCOLOR);
  AEFX_CLR_STRUCT(def);PF_END_TOPIC(PIXEL_END);
 
- AEFX_CLR_STRUCT(def);def.flags=0;PF_ADD_TOPIC("Colour",COLOR_START);\n P("Colour Mode",3,1,"Single|Original|Palette",CMODE);C("Ink Colour",238,55,69,FG);P("Background",2,1,"Transparent|Colour",BGMODE);C("Background Colour",255,255,255,BGCOLOR);\n AEFX_CLR_STRUCT(def);PF_END_TOPIC(COLOR_END);
+ AEFX_CLR_STRUCT(def);def.flags=0;PF_ADD_TOPIC("Colour",COLOR_START);
+ P("Colour Mode",3,1,"Single|Original|Palette",CMODE);C("Ink Colour",238,55,69,FG);P("Background",2,1,"Transparent|Colour",BGMODE);C("Background Colour",255,255,255,BGCOLOR);
+ AEFX_CLR_STRUCT(def);PF_END_TOPIC(COLOR_END);
  P("Empty colour",3,1,"None|Lightest|Darkest",DROP);
  F("Brightness",-.6,.6,0,BRIGHT);F("Contrast",.2,4,1,CONTRAST);F("Gamma",.3,3,1,GAMMA);F("Empty Below",0,.95,.05,EMPTY);F("Alpha Cut",0,1,.02,ALPHACUT);
  AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Invert","On",0,PF_ParamFlag_SUPERVISE,INVERT);F("Seed",1,99,7,SEED);F("Grain",0,1,0,GRAIN);
@@ -101,7 +103,8 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  F("Chromatic Aberration",0,12,0,ABER);F("Aberration Opacity",0,1,.8,ABEROP);
  AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Bloom","On",0,PF_ParamFlag_SUPERVISE,BLOOM);F("Bloom Radius",.5,30,4,BLOOMRAD);F("Bloom Intensity",0,2,.8,BLOOMINT);
  P("Aberration blend",3,1,"Screen|Multiply|Normal",ABBLEND);P("Bloom blend",3,1,"Screen|Lighten|Normal",BLEND);
- AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_START_COLLAPSED;PF_ADD_TOPIC("Custom Palette",PALETTE_START);\n F("Custom palette colours",2,8,3,PALCOUNT);C("Custom colour 1",2,3,30,CP1);C("Custom colour 2",237,20,56,CP2);C("Custom colour 3",246,237,219,CP3);
+ AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_START_COLLAPSED;PF_ADD_TOPIC("Custom Palette",PALETTE_START);
+ F("Custom palette colours",2,8,3,PALCOUNT);C("Custom colour 1",2,3,30,CP1);C("Custom colour 2",237,20,56,CP2);C("Custom colour 3",246,237,219,CP3);
  C("Custom colour 4",255,255,255,CP4);C("Custom colour 5",255,255,255,CP5);C("Custom colour 6",255,255,255,CP6);C("Custom colour 7",255,255,255,CP7);C("Custom colour 8",255,255,255,CP8);
 \n AEFX_CLR_STRUCT(def);PF_END_TOPIC(PALETTE_END);\n out_data->num_params=NP;return e;
 }
