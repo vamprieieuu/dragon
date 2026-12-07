@@ -1,0 +1,56 @@
+name: DRAGON Native Core CI
+
+on:
+  push:
+    branches: [dragon-phase2-cpp]
+    paths:
+      - 'DRAGON_PHASE2_REPOSITORY_PATCH.zip'
+      - '.github/workflows/dragon-native-core.yml'
+  pull_request:
+    paths:
+      - 'DRAGON_PHASE2_REPOSITORY_PATCH.zip'
+      - '.github/workflows/dragon-native-core.yml'
+
+jobs:
+  windows-native-core:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Phase 2 source patch
+        shell: pwsh
+        run: |
+          if (!(Test-Path 'DRAGON_PHASE2_REPOSITORY_PATCH.zip')) {
+            throw 'Missing DRAGON_PHASE2_REPOSITORY_PATCH.zip at repository root.'
+          }
+          Expand-Archive -LiteralPath 'DRAGON_PHASE2_REPOSITORY_PATCH.zip' -DestinationPath . -Force
+          if (!(Test-Path 'NativeCore/CMakeLists.txt')) {
+            throw 'Patch extraction did not produce NativeCore/CMakeLists.txt.'
+          }
+          if (!(Test-Path 'Dungeon/js/engine.js')) {
+            throw 'Original Dungeon/js/engine.js is missing from the repository.'
+          }
+
+      - name: Configure C++ core
+        run: cmake -S NativeCore -B build/NativeCore -A x64
+
+      - name: Build C++ core and Unicode shaper
+        run: cmake --build build/NativeCore --config Release --parallel
+
+      - name: Run C++ fixtures (including bundled-font Arabic shaping)
+        run: ctest --test-dir build/NativeCore -C Release --output-on-failure
+
+      - name: Differential check against original JavaScript engine
+        run: node NativeCore/tests/reference_fixture.js Dungeon/js/engine.js build/NativeCore/Release/dragon_engine_fixture.exe
+
+      - name: Validate original presets
+        run: node NativeCore/tools/validate_presets.js NativeCore/data/presets.json
+
+      - name: Validate JavaScript syntax
+        shell: pwsh
+        run: |
+          Get-ChildItem Dungeon/js -Filter *.js | ForEach-Object {
+            node --check $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "JavaScript syntax check failed: $($_.FullName)" }
+          }
