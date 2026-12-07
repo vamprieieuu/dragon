@@ -30,6 +30,8 @@
 #include <mutex>
 #include <sstream>
 #include <memory>
+#include <chrono>
+#include <atomic>
 #pragma comment(lib,"gdiplus.lib")
 enum{INPUT_LAYER=0,PRESET,RANDOMIZE,ENG,ASCII_START,CELL,ASPECT,CHARSET,INJECT,AUTOSORT,FIT,DETAIL,GLYPHSCALE,OFFSET,PIXELRES,JITTER,GLITCH,DEPTH,DITHER,DAMT,FONT,ASCII_END,DITHER_START,PIXEL,ALGO,PAL,CHROMA,THRESH,STR,DITHER_END,SHAPES_START,SHAPE,SHAPECELL,MINSZ,MAXSZ,STROKE,LEVELS,SHAPE_DITHER,SHAPE_DAMT,SHAPES_END,PIXEL_START,PXSIZE,PXPAL,COLORS,PXALGO,CLEAN,OUTLINE,OUTCOLOR,PIXEL_END,COLOR_START,CMODE,CPAL,FG,BGMODE,BGCOLOR,COLOR_END,DROP,BRIGHT,CONTRAST,GAMMA,EMPTY,ALPHACUT,INVERT,SEED,GRAIN,DISP,DISPAMT,DISPSCALE,ABER,ABEROP,BLOOM,BLOOMRAD,BLOOMINT,ABBLEND,BLEND,PALETTE_START,PALCOUNT,CP1,CP2,CP3,CP4,CP5,CP6,CP7,CP8,PALETTE_END,FONT_CATEGORY,EN_FONT,SYMBOL_FONT,ARABIC_JOIN,ARABIC_FONT_TOPIC,ENGLISH_FONT_TOPIC,SYMBOL_FONT_TOPIC,NP};
 
@@ -165,7 +167,7 @@ static std::string presetObject(const std::string&name){static std::string all;s
 static std::map<std::string,std::string> parsePreset(const std::string&obj){std::map<std::string,std::string>m;std::regex re("\"([^\"]+)\"\\s*:\\s*(\"(?:\\\\.|[^\"])*\"|true|false|-?[0-9]+(?:\\.[0-9]+)?)");for(std::sregex_iterator i(obj.begin(),obj.end(),re),e;i!=e;++i){std::string v=(*i)[2].str();if(v.size()>=2&&v.front()=='"')v=v.substr(1,v.size()-2);m[(*i)[1].str()]=v;}return m;}
 static void applyPresetToParams(PF_InData*in_data,PF_ParamDef**p,int presetIndex){
  static const char*names[]={"Golden Grimoire","Pixel Crypt","Arcade Tomb","CRT Ghost","Blood Fraktur","Paper Fraktur","Green Terminal","Matrix Hex","VHS Blocks","Game Boy","Macintosh 1-bit","Synthwave","Riso Print","8-bit Hero","Game Boy Sprite","Pico Dungeon","Glitch Terminal","VHS Static","Newsprint","Braille Ghost","Crosshatch Crypt","Neon Rings","Engraving"};
- if(!p||presetIndex<2||presetIndex>24)return;auto m=parsePreset(presetObject(names[presetIndex-2]));if(m.empty())return;
+ if(!p||presetIndex<2||presetIndex>24)return;auto m=parsePreset(presetObject(names[presetIndex-2]));if(m.empty())return;resetEngineDefaults(p,1);
  auto mark=[&](int id){if(p[id])p[id]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;};
  auto setN=[&](const char*k,int id){auto i=m.find(k);if(i!=m.end()&&p[id]){p[id]->u.fs_d.value=std::atof(i->second.c_str());mark(id);}};
  auto setB=[&](const char*k,int id){auto i=m.find(k);if(i!=m.end()&&p[id]){p[id]->u.bd.value=i->second=="true";mark(id);}};
@@ -295,7 +297,7 @@ static void setRollParams(PF_ParamDef**p,const RollChoice&c){
  popv(PRESET,1);
 }
 static void randomizeNative(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef**p){
- if(!p)return;std::random_device rd;std::mt19937 rng(rd());
+ if(!p)return;static std::atomic<uint64_t>rollCounter{0};std::random_device rd;auto tick=uint64_t(std::chrono::high_resolution_clock::now().time_since_epoch().count());uint64_t seq=++rollCounter;std::seed_seq seed{rd(),rd(),rd(),uint32_t(tick),uint32_t(tick>>32),uint32_t(seq),uint32_t(seq>>32)};std::mt19937 rng(seed);
  double W=300,sourceLuma=.5;bool hasSource=p[INPUT_LAYER]&&p[INPUT_LAYER]->u.ld.data;
  if(hasSource){W=p[INPUT_LAYER]->u.ld.width;auto*src=&p[INPUT_LAYER]->u.ld;double sum=0,n=0;for(int y=0;y<src->height;y++){auto*r=(PF_Pixel*)((char*)src->data+y*src->rowbytes);for(int x=0;x<src->width;x++)if(((y*src->width+x)&15)==0&&r[x].alpha>25){double a=r[x].alpha/255.;sum+=(.2126*r[x].red+.7152*r[x].green+.0722*r[x].blue)/255.*a;n+=a;}}sourceLuma=n?sum/n:.5;}
  double bloom=ck(p,BLOOM)?1:0,bloomRadius=v(p,BLOOMRAD),bloomIntensity=v(p,BLOOMINT);std::string blend=pop(p,BLEND)==2?"lighten":pop(p,BLEND)==3?"normal":"screen";
