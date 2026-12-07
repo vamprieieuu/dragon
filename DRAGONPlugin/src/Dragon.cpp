@@ -66,7 +66,7 @@ static PF_Err Setup(PF_InData*,PF_OutData*o,PF_ParamDef*[],PF_LayerDef*){o->my_v
 static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],PF_LayerDef*output){
  PF_Err e=PF_Err_NONE;PF_ParamDef def;(void)params;(void)output;
  P("Choose a spell",24,1,"Custom|Golden Grimoire|Pixel Crypt|Arcade Tomb|CRT Ghost|Blood Fraktur|Paper Fraktur|Green Terminal|Matrix Hex|VHS Blocks|Game Boy|Macintosh 1-bit|Synthwave|Riso Print|8-bit Hero|Game Boy Sprite|Pico Dungeon|Glitch Terminal|VHS Static|Newsprint|Braille Ghost|Crosshatch Crypt|Neon Rings|Engraving",PRESET);
- AEFX_CLR_STRUCT(def);def.param_type=PF_Param_NO_DATA;PF_STRCPY(def.name,"Randomize");def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_CONTROL;def.ui_width=164;def.ui_height=52;def.uu.id=RANDOMIZE;if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
+ AEFX_CLR_STRUCT(def);def.param_type=PF_Param_BUTTON;PF_STRCPY(def.name,"Randomize");def.flags=PF_ParamFlag_SUPERVISE;def.u.button_d.u.namesptr="Roll";def.uu.id=RANDOMIZE;if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
  P("Engine",4,1,"ASCII|Dither|Shapes|Pixel Art",ENG);
 
  AEFX_CLR_STRUCT(def);def.flags=0;PF_ADD_TOPIC("ASCII",ASCII_START);
@@ -421,7 +421,9 @@ extern "C" DllExport PF_Err EffectMain(
         case PF_Cmd_UPDATE_PARAMS_UI:
             return UpdateParamsUI(i, o, p, l);
         case PF_Cmd_EVENT:
-            return DragonEvent(i, o, p, reinterpret_cast<PF_EventExtra*>(extra));
+            // Keep AE event dispatch inert while using a standard PF button for Randomize.
+            // The manually declared Drawbot ABI was not safe to invoke across AE 23 contexts.
+            return PF_Err_NONE;
         case PF_Cmd_RENDER:
             return Render(i, o, p, l);
         default:
