@@ -17,13 +17,14 @@
 #include <fstream>
 #include <regex>
 #include <map>
+#include <random>
 #include <string>
 #include <vector>
 #include <map>
 #include <mutex>
 #include <sstream>
 #pragma comment(lib,"gdiplus.lib")
-enum{INPUT_LAYER=0,PRESET,ENG,CELL,ASPECT,CHARSET,INJECT,AUTOSORT,FIT,DETAIL,GLYPHSCALE,OFFSET,PIXELRES,JITTER,GLITCH,DEPTH,DITHER,DAMT,PIXEL,ALGO,PAL,CHROMA,THRESH,STR,SHAPE,MINSZ,MAXSZ,STROKE,LEVELS,CMODE,FG,BGMODE,BGCOLOR,BRIGHT,CONTRAST,GAMMA,EMPTY,ALPHACUT,INVERT,SEED,GRAIN,DISP,DISPAMT,DISPSCALE,ABER,ABEROP,BLOOM,BLOOMRAD,BLOOMINT,PXSIZE,PXPAL,COLORS,PXALGO,CLEAN,OUTLINE,OUTCOLOR,DROP,FONT,ABBLEND,BLEND,PALCOUNT,CP1,CP2,CP3,CP4,CP5,CP6,CP7,CP8,NP};
+enum{INPUT_LAYER=0,PRESET,RANDOMIZE,ENG,CELL,ASPECT,CHARSET,INJECT,AUTOSORT,FIT,DETAIL,GLYPHSCALE,OFFSET,PIXELRES,JITTER,GLITCH,DEPTH,DITHER,DAMT,PIXEL,ALGO,PAL,CHROMA,THRESH,STR,SHAPE,MINSZ,MAXSZ,STROKE,LEVELS,CMODE,FG,BGMODE,BGCOLOR,BRIGHT,CONTRAST,GAMMA,EMPTY,ALPHACUT,INVERT,SEED,GRAIN,DISP,DISPAMT,DISPSCALE,ABER,ABEROP,BLOOM,BLOOMRAD,BLOOMINT,PXSIZE,PXPAL,COLORS,PXALGO,CLEAN,OUTLINE,OUTCOLOR,DROP,FONT,ABBLEND,BLEND,PALCOUNT,CP1,CP2,CP3,CP4,CP5,CP6,CP7,CP8,NP};
 
 struct CharDialogState{std::wstring value;HWND edit=nullptr;bool accepted=false;};
 static LRESULT CALLBACK charDialogProc(HWND h,UINT m,WPARAM w,LPARAM l){
@@ -43,8 +44,8 @@ static std::wstring utf8Wide(const std::string&v){if(v.empty())return L"";int n=
 static std::wstring customCharsFile(){wchar_t app[MAX_PATH]={};DWORD n=GetEnvironmentVariableW(L"APPDATA",app,MAX_PATH);std::wstring dir=n&&n<MAX_PATH?std::wstring(app):L".";if(n&&n<MAX_PATH){dir+=L"\\DRAGON";CreateDirectoryW(dir.c_str(),nullptr);}return dir+L"\\DRAGON_CustomChars.txt";}
 static std::wstring loadSavedCustomChars(){std::ifstream f(customCharsFile(),std::ios::binary);if(!f)return L"";std::string bytes((std::istreambuf_iterator<char>(f)),{});return utf8Wide(bytes);}
 static void saveCustomChars(const std::wstring&v){int n=WideCharToMultiByte(CP_UTF8,0,v.data(),int(v.size()),nullptr,0,nullptr,nullptr);if(n<=0)return;std::string bytes(n,'\0');WideCharToMultiByte(CP_UTF8,0,v.data(),int(v.size()),bytes.data(),n,nullptr,nullptr);std::ofstream f(customCharsFile(),std::ios::binary|std::ios::trunc);if(f)f.write(bytes.data(),bytes.size());}
-static std::string presetObject(const std::string&name);static std::map<std::string,std::string> parsePreset(const std::string&obj);static void applyPresetToParams(PF_InData*,PF_ParamDef**,int);
-static PF_Err UserChanged(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef**params,const PF_UserChangedParamExtra*extra){if(!extra)return PF_Err_NONE;if(extra->param_index==INJECT||(extra->param_index==CHARSET&&params&&params[CHARSET]&&params[CHARSET]->u.pd.value==10)){std::wstring value=loadSavedCustomChars();if(value.empty())value=L" .:-=+*#%@";{std::lock_guard<std::mutex>lock(customCharsMutex);auto it=customCharsByEffect.find(in_data->effect_ref);if(it!=customCharsByEffect.end())value=it->second;}if(editCharsDialog(value)){if(value.empty())value=L" .:-=+*#%@";saveCustomChars(value);{std::lock_guard<std::mutex>lock(customCharsMutex);customCharsByEffect[in_data->effect_ref]=value;}if(params&&params[CHARSET]){params[CHARSET]->u.pd.value=10;params[CHARSET]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}if(params&&params[PRESET]){params[PRESET]->u.pd.value=1;params[PRESET]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}out_data->out_flags|=PF_OutFlag_FORCE_RERENDER|PF_OutFlag_REFRESH_UI;}return PF_Err_NONE;}if(extra->param_index==PRESET&&params){applyPresetToParams(in_data,params,params[PRESET]->u.pd.value);out_data->out_flags|=PF_OutFlag_FORCE_RERENDER|PF_OutFlag_REFRESH_UI;return PF_Err_NONE;}if(extra->param_index!=PRESET&&extra->param_index!=INPUT_LAYER&&params&&params[PRESET]&&params[PRESET]->u.pd.value!=1){params[PRESET]->u.pd.value=1;params[PRESET]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}return PF_Err_NONE;}
+static std::string presetObject(const std::string&name);static std::map<std::string,std::string> parsePreset(const std::string&obj);static void applyPresetToParams(PF_InData*,PF_ParamDef**,int);static void randomizeNative(PF_InData*,PF_OutData*,PF_ParamDef**);
+static PF_Err UserChanged(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef**params,const PF_UserChangedParamExtra*extra){if(!extra)return PF_Err_NONE;if(extra->param_index==INJECT||(extra->param_index==CHARSET&&params&&params[CHARSET]&&params[CHARSET]->u.pd.value==10)){std::wstring value=loadSavedCustomChars();if(value.empty())value=L" .:-=+*#%@";{std::lock_guard<std::mutex>lock(customCharsMutex);auto it=customCharsByEffect.find(in_data->effect_ref);if(it!=customCharsByEffect.end())value=it->second;}if(editCharsDialog(value)){if(value.empty())value=L" .:-=+*#%@";saveCustomChars(value);{std::lock_guard<std::mutex>lock(customCharsMutex);customCharsByEffect[in_data->effect_ref]=value;}if(params&&params[CHARSET]){params[CHARSET]->u.pd.value=10;params[CHARSET]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}if(params&&params[PRESET]){params[PRESET]->u.pd.value=1;params[PRESET]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}out_data->out_flags|=PF_OutFlag_FORCE_RERENDER|PF_OutFlag_REFRESH_UI;}return PF_Err_NONE;}if(extra->param_index==RANDOMIZE){randomizeNative(in_data,out_data,params);return PF_Err_NONE;}if(extra->param_index==PRESET&&params){applyPresetToParams(in_data,params,params[PRESET]->u.pd.value);out_data->out_flags|=PF_OutFlag_FORCE_RERENDER|PF_OutFlag_REFRESH_UI;return PF_Err_NONE;}if(extra->param_index!=PRESET&&extra->param_index!=INPUT_LAYER&&params&&params[PRESET]&&params[PRESET]->u.pd.value!=1){params[PRESET]->u.pd.value=1;params[PRESET]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}return PF_Err_NONE;}
 
 static ULONG_PTR gt=0;static std::once_flag gdiOnce;static void initGdi(){std::call_once(gdiOnce,[]{Gdiplus::GdiplusStartupInput i;Gdiplus::GdiplusStartup(&gt,&i,nullptr);});}
 static PF_Err About(PF_InData*in_data,PF_OutData*o,PF_ParamDef*[],PF_LayerDef*){PF_SPRINTF(o->return_msg,"DRAGON Native 2.0\rFour native image engines");return PF_Err_NONE;}
@@ -54,6 +55,7 @@ static PF_Err Setup(PF_InData*,PF_OutData*o,PF_ParamDef*[],PF_LayerDef*){o->my_v
 #define C(n,r,g,b,id) do{AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;PF_ADD_COLOR(n,r,g,b,id);}while(0)
 static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],PF_LayerDef*output){PF_Err e=PF_Err_NONE;PF_ParamDef def;(void)params;(void)output;
 P("Choose a spell",24,1,"Custom|Golden Grimoire|Pixel Crypt|Arcade Tomb|CRT Ghost|Blood Fraktur|Paper Fraktur|Green Terminal|Matrix Hex|VHS Blocks|Game Boy|Macintosh 1-bit|Synthwave|Riso Print|8-bit Hero|Game Boy Sprite|Pico Dungeon|Glitch Terminal|VHS Static|Newsprint|Braille Ghost|Crosshatch Crypt|Neon Rings|Engraving",PRESET);
+AEFX_CLR_STRUCT(def);def.param_type=PF_Param_BUTTON;PF_STRCPY(def.name,"Randomize");def.flags=PF_ParamFlag_SUPERVISE;def.u.button_d.u.namesptr="Roll";def.uu.id=RANDOMIZE;if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
 P("Engine",4,1,"ASCII|Dither|Shapes|Pixel Art",ENG);F("Cell Size",1,300,6,CELL);F("Cell Width",.3,3.0,.8,ASPECT);
 P("Character Set",10,4,"Standard|Dense|Blocks|Fraktur|Capitals|Binary|Hex|Symbols|Slashes|Custom",CHARSET);AEFX_CLR_STRUCT(def);def.param_type=PF_Param_BUTTON;PF_STRCPY(def.name,"Inject chars");def.flags=PF_ParamFlag_SUPERVISE;def.u.button_d.u.namesptr="Edit...";def.uu.id=INJECT;if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Sort by ink","On",1,PF_ParamFlag_SUPERVISE,AUTOSORT);P("Glyph fit",2,1,"Fill cell|Font size grid",FIT);P("Glyph detail",3,1,"Simplified|Pixel blocks|Full curves",DETAIL);F("Glyph scale",.4,4.0,.96,GLYPHSCALE);F("Character offset",-12,12,0,OFFSET);F("Pixel grid",3,14,6,PIXELRES);F("Jitter",0,.6,0,JITTER);F("Glitch rows",0,1,0,GLITCH);F("Depth",.3,3,1,DEPTH);
 P("Dither",16,5,"None|Bayer 2|Bayer 4|Bayer 8|Bayer 16|Halftone|Radial|Horizontal|Vertical|Diagonal|White Noise|Blue Noise|Floyd|Atkinson|Stucki|Sierra Lite",DITHER);F("Dither Amount",0,1.5,.8,DAMT);
@@ -106,6 +108,124 @@ static void applyPresetToParams(PF_InData*in_data,PF_ParamDef**p,int presetIndex
  {auto i=m.find("customPalette");if(i!=m.end()){std::regex re("#[0-9a-fA-F]{6}");std::vector<std::string>cols;for(std::sregex_iterator q(i->second.begin(),i->second.end(),re),e;q!=e;++q)cols.push_back(q->str());int ids[]={CP1,CP2,CP3,CP4,CP5,CP6,CP7,CP8};if(!cols.empty()){p[PALCOUNT]->u.fs_d.value=double(std::min(8,int(cols.size())));mark(PALCOUNT);for(int k=0;k<std::min(8,int(cols.size()));k++){BYTE r=0,g=0,b=0;if(color(cols[k],r,g,b)){p[ids[k]]->u.cd.value.red=r;p[ids[k]]->u.cd.value.green=g;p[ids[k]]->u.cd.value.blue=b;mark(ids[k]);}}}}}
  {auto i=m.find("customChars");if(i!=m.end()){std::lock_guard<std::mutex>lock(customCharsMutex);customCharsByEffect[in_data->effect_ref]=utf8Wide(i->second);}}
  if(p[PRESET]){p[PRESET]->u.pd.value=presetIndex;p[PRESET]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
+}
+
+static double rollRandom(std::mt19937&g){return std::generate_canonical<double,32>(g);}
+static double rollRnd(std::mt19937&g,double a,double b,double step=0){double v=a+rollRandom(g)*(b-a);return step?std::round(v/step)*step:v;}
+static bool rollChance(std::mt19937&g,double p){return rollRandom(g)<p;}
+static std::string rollPick(std::mt19937&g,const std::vector<std::string>&v){return v.empty()?std::string():v[std::min(v.size()-1,size_t(rollRandom(g)*v.size()))];}
+static double rollLum(const std::string&h){BYTE r=0,g=0,b=0;if(!color(h,r,g,b))return 0.5;return(.2126*r+.7152*g+.0722*b)/255.;}
+struct RollChoice{dragon::Settings s;int font=40;};
+static std::vector<std::string> rollPalette(const std::string&name){
+ static const std::map<std::string,std::vector<std::string>>p={
+ {"grey4",{"#000000","#555555","#aaaaaa","#ffffff"}},
+ {"grey8",{"#000000","#242424","#494949","#6d6d6d","#929292","#b6b6b6","#dbdbdb","#ffffff"}},
+ {"gameboy",{"#0f380f","#306230","#8bac0f","#9bbc0f"}},
+ {"cga0",{"#000000","#00aa00","#aa0000","#aa5500"}},
+ {"cga1",{"#000000","#00aaaa","#aa00aa","#aaaaaa"}},
+ {"pico8",{"#000000","#1d2b53","#7e2553","#008751","#ab5236","#5f574f","#c2c3c7","#fff1e8","#ff004d","#ffa300","#ffec27","#00e436","#29adff","#83769c","#ff77a8","#ffccaa"}},
+ {"rgb3",{"#000000","#ff0000","#00ff00","#0000ff","#ffff00","#00ffff","#ff00ff","#ffffff"}},
+ {"sepia",{"#2b1d0e","#6b4f2a","#b08d57","#e8d5b0"}},
+ {"riso",{"#1a1a1a","#0078bf","#ff48b0","#ffe800","#f2efe6"}},
+ {"cyber",{"#0d0221","#261447","#ff3864","#2de2e6","#f6019d","#ffffff"}}
+ };
+ auto i=p.find(name);return i==p.end()?std::vector<std::string>{}:i->second;
+}
+static RollChoice rollSettings(std::mt19937&g,double W,double sourceLuma,bool hasSource,
+ double keepBloom,double keepBloomRadius,double keepBloomIntensity,const std::string&keepBloomBlend){
+ RollChoice c;auto&s=c.s;s.bloom=keepBloom!=0;s.bloomRadius=keepBloomRadius;s.bloomIntensity=keepBloomIntensity;s.bloomBlend=keepBloomBlend;
+ s.seed=int(std::floor(rollRnd(g,1,99)));
+ s.engine=rollPick(g,{"ascii","ascii","ascii","ascii","pixel","pixel","dither","dither","shapes","shapes"});
+ bool dark=hasSource?sourceLuma<.5:rollChance(g,.5);s.invert=rollChance(g,.85)?dark:!dark;
+ std::string look=rollPick(g,{"dark","dark","paper","paper","colour"});
+ s.bg=look=="dark"?"color":(rollChance(g,.5)?"color":"none");
+ s.bgColor=look=="dark"?rollPick(g,{"#07050b","#000000","#0d0221","#020a04","#0a0500","#110c17"}):rollPick(g,{"#ffffff","#f2efe6","#ece2cb","#e8e4f0"});
+ double ground=s.bg=="color"?rollLum(s.bgColor):1.0;bool onDark=ground<.5;
+ s.fg=onDark?rollPick(g,{"#ff2a45","#39ff6a","#ffb000","#2fbfc5","#d9d0ff","#ffffff","#ff77a8","#b14dff"}):rollPick(g,{"#111111","#b8142f","#1d2b53","#2b1d0e","#0d0221","#3a0ca3"});
+ s.colorMode=look=="colour"?"original":rollPick(g,{"single","single","palette"});
+ static const std::vector<std::string>palNames={"grey4","grey8","gameboy","cga0","cga1","pico8","rgb3","sepia","riso","cyber"};
+ for(int tries=0;tries<12;tries++){std::string pn=rollPick(g,palNames);auto cols=rollPalette(pn);std::vector<std::string>kept;for(auto&x:cols)if(std::abs(rollLum(x)-ground)>.22)kept.push_back(x);if(kept.size()<2)continue;if(s.engine=="dither"||s.engine=="pixel")s.palette=pn;else{s.palette="custom";s.customPalette.clear();for(auto&x:kept){if(!s.customPalette.empty())s.customPalette+=" ";s.customPalette+=x;}}break;}
+ s.contrast=rollRnd(g,1,1.45,.05);s.gamma=rollRnd(g,.85,1.2,.05);s.brightness=rollRnd(g,-.05,.05,.01);s.emptyBelow=rollRnd(g,.03,.12,.01);
+ double cellPt=0;
+ if(s.engine=="ascii"){
+  s.charset=rollPick(g,{"fraktur","fraktur","caps","standard","standard","dense","blocks","binary","hex","symbols","slashes"});
+  c.font=(s.charset=="fraktur"||s.charset=="caps")?int(std::stoi(rollPick(g,{"40","40","30","30"}))):int(std::stoi(rollPick(g,{"46","30","46"})));
+  s.fit=rollChance(g,.75)?"fill":"grid";s.detail=rollChance(g,.75)?"simple":"pixel";s.pixelRes=int(std::round(rollRnd(g,5,8)));
+  s.aspect=rollRnd(g,.6,.9,.05);s.cell=std::max(1.0,std::min(40.0,std::round(W/rollRnd(g,55,110)/s.aspect*4)/4));
+  s.depth=rollRnd(g,.9,1.3,.05);s.glyphScale=rollRnd(g,.9,1.05,.01);
+  s.dither=rollPick(g,{"none","bayer4","bayer8","halftone","blue","floyd","atkinson"});s.ditherStrength=rollRnd(g,.5,1,.05);
+  s.jitter=rollChance(g,.15)?rollRnd(g,.03,.1,.01):0;s.glitch=rollChance(g,.15)?rollRnd(g,.1,.3,.05):0;cellPt=s.cell*s.aspect;
+ }else if(s.engine=="dither"){
+  s.pixel=std::max(.25,std::min(30.0,std::round(W/rollRnd(g,90,200)*4)/4));s.algo=rollPick(g,{"bayer2","bayer4","bayer8","bayer16","halftone","radial","linesH","linesV","linesD","white","blue","floyd","atkinson","stucki","sierraLite"});
+  s.chroma=rollChance(g,.6)?"luma":"nearest";s.strength=rollRnd(g,.7,1.1,.05);s.threshold=rollRnd(g,-.08,.08,.01);s.dropColor=s.bg=="none"?"lightest":"none";cellPt=s.pixel*3;
+ }else if(s.engine=="pixel"){
+  s.pxSize=std::max(2.0,std::min(40.0,std::round(W/rollRnd(g,32,80)*2)/2));s.pxPalette=rollChance(g,.6)?"auto":s.palette;s.colors=int(std::round(rollRnd(g,5,14)));
+  s.pxAlgo=rollChance(g,.65)?"none":rollPick(g,{"bayer2","bayer4","floyd","atkinson"});s.strength=rollRnd(g,.5,.9,.05);s.cleanup=int(std::round(rollRnd(g,1,2)));s.outline=rollChance(g,.3)?"dark":"none";s.dropColor=s.bg=="none"&&rollChance(g,.5)?"lightest":"none";cellPt=s.pxSize;
+ }else{
+  s.shape=rollPick(g,{"dot","dot","square","diamond","cross","ring","lineH","lineV","lineD","braille"});
+  s.cell=std::max(1.0,std::min(40.0,std::round(W/rollRnd(g,45,100)*4)/4));s.minSize=rollRnd(g,0,.2,.05);s.maxSize=rollRnd(g,.85,1.2,.05);s.stroke=rollRnd(g,.15,.3,.01);
+  s.levels=rollChance(g,.4)?int(std::round(rollRnd(g,3,6))):0;s.dither=rollPick(g,{"bayer4","bayer8","bayer16","halftone","radial","linesH","linesV","linesD","white","blue","floyd","atkinson","stucki","sierraLite"});s.ditherStrength=rollRnd(g,.6,1,.05);
+  if(s.colorMode=="original"&&rollChance(g,.5))s.colorMode="palette";cellPt=s.cell;
+ }
+ s.grain=rollChance(g,.25)?rollRnd(g,.04,.18,.01):0;
+ std::string fx=rollPick(g,{"none","none","none","none","noise","wave","glitch","aberration"});
+ if(fx=="noise"||fx=="wave"||fx=="glitch"){s.dispType=fx;s.dispAmount=std::max(.5,std::min(80.0,std::round(cellPt*rollRnd(g,1,2.5)*2)/2));s.dispScale=std::max(4.0,std::min(300.0,std::round(cellPt*rollRnd(g,10,30))));}
+ if(fx=="aberration"){s.aberration=std::max(.25,std::min(4.0,std::round(cellPt*rollRnd(g,.3,.7)*4)/4));s.aberrationOpacity=rollRnd(g,.6,.85,.05);}
+ s.aberrationBlend=look=="dark"?"screen":"multiply";return c;
+}
+static std::wstring rollFontPath(int index){
+ if(index>=46)return L"system:Consolas";
+ wchar_t module[MAX_PATH]={};HMODULE m=nullptr;GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,reinterpret_cast<LPCWSTR>(&Render),&m);GetModuleFileNameW(m,module,MAX_PATH);std::wstring root=module;size_t cut=root.find_last_of(L"\\/");root.resize(cut==std::wstring::npos?0:cut+1);root+=L"Fonts\\";
+ if(index==40)return root+L"weird/Old_Skull_Hellron.ttf";if(index==30)return root+L"english/Minecraft.ttf";return L"system:Consolas";
+}
+static std::wstring rollRamp(const std::string&cs){
+ if(cs=="standard")return L" .:-=+*#%@";if(cs=="dense")return L" .'^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+ if(cs=="blocks")return L" ░▒▓█";if(cs=="fraktur")return L"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";if(cs=="caps")return L"ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+ if(cs=="binary")return L" 01";if(cs=="hex")return L" 0123456789ABCDEF";if(cs=="symbols")return L" ·:+×*#";return L" .-/\\|X#";
+}
+static bool rollMeasure(PF_ParamDef**p,const RollChoice&c,double&sourceLuma,dragon::Result&result){
+ if(!p||!p[INPUT_LAYER]||!p[INPUT_LAYER]->u.ld.data)return false;auto*src=&p[INPUT_LAYER]->u.ld;int w=src->width,h=src->height;if(w<=0||h<=0)return false;
+ dragon::Image im;im.width=w;im.height=h;im.pixels.resize(size_t(w)*h);double sum=0,n=0;
+ for(int y=0;y<h;y++){auto*r=(PF_Pixel*)((char*)src->data+y*src->rowbytes);for(int x=0;x<w;x++){im.pixels[size_t(y)*w+x]={r[x].red,r[x].green,r[x].blue,r[x].alpha};if(((y*w+x)&15)==0&&r[x].alpha>25){double a=r[x].alpha/255.0;sum+=(.2126*r[x].red+.7152*r[x].green+.0722*r[x].blue)/255.*a;n+=a;}}}
+ sourceLuma=n?sum/n:.5;std::vector<dragon::Glyph>glyphs;
+ if(c.s.engine=="ascii"){std::wstring font=rollFontPath(c.font);glyphs=dragon::shapeTextWindows(rollRamp(c.s.charset),font,c.s.cell*c.s.aspect,c.s.cell,c.s.glyphScale,c.s.fit,c.s.detail,c.s.pixelRes,true);if(glyphs.empty())return false;}
+ result=dragon::build(im,w,h,c.s,glyphs);return true;
+}
+static void setRollParams(PF_ParamDef**p,const RollChoice&c){
+ auto&s=c.s;auto mark=[&](int id){if(p[id])p[id]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;};
+ auto num=[&](int id,double v){if(p[id]){p[id]->u.fs_d.value=v;mark(id);}};
+ auto popv=[&](int id,int v){if(p[id]){p[id]->u.pd.value=v;mark(id);}};
+ auto check=[&](int id,bool v){if(p[id]){p[id]->u.bd.value=v;mark(id);}};
+ auto col=[&](int id,const std::string&v){BYTE r=0,g=0,b=0;if(p[id]&&color(v,r,g,b)){p[id]->u.cd.value.red=r;p[id]->u.cd.value.green=g;p[id]->u.cd.value.blue=b;mark(id);}};
+ auto indexOf=[](const std::string&v,const std::vector<std::string>&a){auto i=std::find(a.begin(),a.end(),v);return i==a.end()?1:int(i-a.begin())+1;};
+ popv(ENG,indexOf(s.engine,{"ascii","dither","shapes","pixel"}));popv(CHARSET,indexOf(s.charset,{"standard","dense","blocks","fraktur","caps","binary","hex","symbols","slashes","custom"}));
+ popv(FONT,c.font);popv(FIT,indexOf(s.fit,{"fill","grid"}));popv(DETAIL,indexOf(s.detail,{"simple","pixel","full"}));popv(DITHER,indexOf(s.dither,{"none","bayer2","bayer4","bayer8","bayer16","halftone","radial","linesH","linesV","linesD","white","blue","floyd","atkinson","stucki","sierraLite"}));
+ popv(ALGO,indexOf(s.algo,{"bayer2","bayer4","bayer8","bayer16","halftone","radial","linesH","linesV","linesD","white","blue","floyd","atkinson","stucki","sierraLite"}));
+ popv(PAL,indexOf(s.palette,{"mono","grey4","grey8","gameboy","cga0","cga1","pico8","rgb3","sepia","riso","cyber","custom"}));popv(CHROMA,indexOf(s.chroma,{"luma","nearest"}));
+ popv(SHAPE,indexOf(s.shape,{"dot","square","diamond","cross","ring","lineH","lineV","lineD","braille"}));popv(CMODE,indexOf(s.colorMode,{"single","original","palette"}));popv(BGMODE,indexOf(s.bg,{"none","color"}));
+ popv(DISP,indexOf(s.dispType,{"none","noise","wave","glitch"}));popv(OUTLINE,indexOf(s.outline,{"none","dark","color"}));popv(DROP,indexOf(s.dropColor,{"none","lightest","darkest"}));
+ popv(PXPAL,s.pxPalette=="auto"?1:indexOf(s.pxPalette,{"mono","grey4","grey8","gameboy","cga0","cga1","pico8","rgb3","sepia","riso","cyber","custom"})+1);
+ popv(PXALGO,indexOf(s.pxAlgo,{"none","bayer2","bayer4","bayer8","bayer16","halftone","radial","linesH","linesV","linesD","white","blue","floyd","atkinson","stucki","sierraLite"}));
+ popv(ABBLEND,indexOf(s.aberrationBlend,{"screen","multiply","normal"}));popv(BLEND,indexOf(s.bloomBlend,{"screen","lighten","normal"}));
+ const std::pair<int,double>nums[]={{CELL,s.cell},{ASPECT,s.aspect},{GLYPHSCALE,s.glyphScale},{OFFSET,s.offset},{PIXELRES,double(s.pixelRes)},{JITTER,s.jitter},{GLITCH,s.glitch},{DEPTH,s.depth},{DAMT,s.ditherStrength},{PIXEL,s.pixel},{THRESH,s.threshold},{STR,s.strength},{MINSZ,s.minSize},{MAXSZ,s.maxSize},{STROKE,s.stroke},{LEVELS,s.levels},{BRIGHT,s.brightness},{CONTRAST,s.contrast},{GAMMA,s.gamma},{EMPTY,s.emptyBelow},{ALPHACUT,s.alphaCut},{SEED,double(s.seed)},{GRAIN,s.grain},{DISPAMT,s.dispAmount},{DISPSCALE,s.dispScale},{ABER,s.aberration},{ABEROP,s.aberrationOpacity},{PXSIZE,s.pxSize},{COLORS,s.colors},{CLEAN,s.cleanup}};
+ for(auto&x:nums)num(x.first,x.second);
+ check(INVERT,s.invert);check(AUTOSORT,s.autoSort);check(BLOOM,s.bloom);num(BLOOMRAD,s.bloomRadius);num(BLOOMINT,s.bloomIntensity);
+ col(FG,s.fg);col(BGCOLOR,s.bgColor);int ids[]={CP1,CP2,CP3,CP4,CP5,CP6,CP7,CP8};std::regex re("#[0-9a-fA-F]{6}");std::vector<std::string>cols;for(std::sregex_iterator i(s.customPalette.begin(),s.customPalette.end(),re),e;i!=e;++i)cols.push_back(i->str());if(!cols.empty()){num(PALCOUNT,std::min(8,int(cols.size())));for(int k=0;k<std::min(8,int(cols.size()));k++)col(ids[k],cols[k]);}
+ popv(PRESET,1);
+}
+static void randomizeNative(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef**p){
+ if(!p)return;std::random_device rd;std::mt19937 rng(rd());
+ double W=300,sourceLuma=.5;bool hasSource=p[INPUT_LAYER]&&p[INPUT_LAYER]->u.ld.data;
+ if(hasSource){W=p[INPUT_LAYER]->u.ld.width;auto*src=&p[INPUT_LAYER]->u.ld;double sum=0,n=0;for(int y=0;y<src->height;y++){auto*r=(PF_Pixel*)((char*)src->data+y*src->rowbytes);for(int x=0;x<src->width;x++)if(((y*src->width+x)&15)==0&&r[x].alpha>25){double a=r[x].alpha/255.;sum+=(.2126*r[x].red+.7152*r[x].green+.0722*r[x].blue)/255.*a;n+=a;}}sourceLuma=n?sum/n:.5;}
+ double bloom=ck(p,BLOOM)?1:0,bloomRadius=v(p,BLOOMRAD),bloomIntensity=v(p,BLOOMINT);std::string blend=pop(p,BLEND)==2?"lighten":pop(p,BLEND)==3?"normal":"screen";
+ RollChoice best,prev;bool haveBest=false;
+ for(int t=0;t<5;t++){RollChoice candidate=rollSettings(rng,W,sourceLuma,hasSource,bloom,bloomRadius,bloomIntensity,blend);if(!haveBest){best=candidate;haveBest=true;}
+  if(!hasSource){best=candidate;break;}
+  double lm=sourceLuma;dragon::Result r;if(!rollMeasure(p,candidate,lm,r)){best=candidate;break;}
+  int cells=r.cols*r.rows;double k=double(r.count)/std::max(1,cells);bool perCell=candidate.s.engine=="ascii"||candidate.s.engine=="shapes";
+  if(r.points<1500000&&r.count>200&&(!perCell||(k>.12&&k<.92))){best=candidate;break;}
+ }
+ if(haveBest){setRollParams(p,best);out_data->out_flags|=PF_OutFlag_FORCE_RERENDER|PF_OutFlag_REFRESH_UI;}
 }
 static void applyPreset(dragon::Settings&s,const std::string&name){auto m=parsePreset(presetObject(name));if(m.empty())return;auto st=[&](const char*k,std::string&v){auto i=m.find(k);if(i!=m.end())v=i->second;};auto nu=[&](const char*k,double&v){auto i=m.find(k);if(i!=m.end())v=std::atof(i->second.c_str());};auto bo=[&](const char*k,bool&v){auto i=m.find(k);if(i!=m.end())v=i->second=="true";};
  st("engine",s.engine);st("pxPalette",s.pxPalette);st("pxAlgo",s.pxAlgo);st("detail",s.detail);st("bloomMode",s.bloomMode);st("charset",s.charset);st("customChars",s.customChars);st("fit",s.fit);st("dither",s.dither);st("algo",s.algo);st("palette",s.palette);st("customPalette",s.customPalette);st("chroma",s.chroma);st("dropColor",s.dropColor);st("shape",s.shape);st("colorMode",s.colorMode);st("fg",s.fg);st("bg",s.bg);st("bgColor",s.bgColor);st("dispType",s.dispType);st("outline",s.outline);st("outlineColor",s.outlineColor);st("aberrationBlend",s.aberrationBlend);st("bloomBlend",s.bloomBlend);
