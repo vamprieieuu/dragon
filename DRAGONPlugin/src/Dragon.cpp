@@ -3,6 +3,8 @@
 #include "entry.h"
 #include "AE_Effect.h"
 #include "AE_EffectCB.h"
+#include "AE_EffectSuites.h"
+#include "AE_EffectUI.h"
 #include "AE_Macros.h"
 #include "Param_Utils.h"
 #include "dragon/engine.hpp"
@@ -11,6 +13,7 @@
 #include <windows.h>
 #include <gdiplus.h>
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
@@ -22,6 +25,7 @@
 #include <random>
 #include <string>
 #include <vector>
+#include <unordered_map>
 #include <map>
 #include <mutex>
 #include <sstream>
@@ -53,14 +57,14 @@ static PF_Err UserChanged(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef**par
 
 static ULONG_PTR gt=0;static std::once_flag gdiOnce;static void initGdi(){std::call_once(gdiOnce,[]{Gdiplus::GdiplusStartupInput i;Gdiplus::GdiplusStartup(&gt,&i,nullptr);});}
 static PF_Err About(PF_InData*in_data,PF_OutData*o,PF_ParamDef*[],PF_LayerDef*){PF_SPRINTF(o->return_msg,"DRAGON Native 2.0\rFour native image engines");return PF_Err_NONE;}
-static PF_Err Setup(PF_InData*,PF_OutData*o,PF_ParamDef*[],PF_LayerDef*){o->my_version=PF_VERSION(5,6,0,PF_Stage_DEVELOP,2);o->out_flags=PF_OutFlag_SEND_UPDATE_PARAMS_UI;o->out_flags2=PF_OutFlag2_SUPPORTS_THREADED_RENDERING|PF_OutFlag2_PARAM_GROUP_START_COLLAPSED_FLAG;return PF_Err_NONE;}
+static PF_Err Setup(PF_InData*,PF_OutData*o,PF_ParamDef*[],PF_LayerDef*){o->my_version=PF_VERSION(5,6,0,PF_Stage_DEVELOP,2);o->out_flags=PF_OutFlag_SEND_UPDATE_PARAMS_UI|PF_OutFlag_CUSTOM_UI;o->out_flags2=PF_OutFlag2_SUPPORTS_THREADED_RENDERING|PF_OutFlag2_PARAM_GROUP_START_COLLAPSED_FLAG;return PF_Err_NONE;}
 #define F(n,a,b,d,id) do{AEFX_CLR_STRUCT(def);PF_ADD_FLOAT_SLIDERX(n,a,b,a,b,d,2,0,PF_ParamFlag_SUPERVISE,id);}while(0)
 #define P(n,c,d,s,id) do{AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;PF_ADD_POPUP(n,c,d,s,id);}while(0)
 #define C(n,r,g,b,id) do{AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;PF_ADD_COLOR(n,r,g,b,id);}while(0)
 static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],PF_LayerDef*output){
  PF_Err e=PF_Err_NONE;PF_ParamDef def;(void)params;(void)output;
  P("Choose a spell",24,1,"Custom|Golden Grimoire|Pixel Crypt|Arcade Tomb|CRT Ghost|Blood Fraktur|Paper Fraktur|Green Terminal|Matrix Hex|VHS Blocks|Game Boy|Macintosh 1-bit|Synthwave|Riso Print|8-bit Hero|Game Boy Sprite|Pico Dungeon|Glitch Terminal|VHS Static|Newsprint|Braille Ghost|Crosshatch Crypt|Neon Rings|Engraving",PRESET);
- AEFX_CLR_STRUCT(def);def.param_type=PF_Param_BUTTON;PF_STRCPY(def.name,"Randomize");def.flags=PF_ParamFlag_SUPERVISE;def.u.button_d.u.namesptr="Roll";def.uu.id=RANDOMIZE;if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
+ AEFX_CLR_STRUCT(def);def.param_type=PF_Param_BUTTON;PF_STRCPY(def.name,"Randomize");def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_CONTROL;def.ui_width=164;def.ui_height=52;def.u.button_d.u.namesptr="Roll";def.uu.id=RANDOMIZE;if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
  P("Engine",4,1,"ASCII|Dither|Shapes|Pixel Art",ENG);
 
  AEFX_CLR_STRUCT(def);def.flags=0;PF_ADD_TOPIC("ASCII",ASCII_START);
@@ -267,6 +271,80 @@ static void randomizeNative(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef**p
  }
  if(haveBest){setRollParams(p,best);out_data->out_flags|=PF_OutFlag_FORCE_RERENDER|PF_OutFlag_REFRESH_UI;}
 }
+
+struct DragonDrawbotSuite1{
+ SPAPI PF_Err(*GetSupplier)(DRAWBOT_DrawRef,DRAWBOT_SupplierRef*);
+ SPAPI PF_Err(*GetSurface)(DRAWBOT_DrawRef,DRAWBOT_SurfaceRef*);
+};
+struct DragonDrawbotSupplierSuite1{
+ SPAPI PF_Err(*NewPen)(DRAWBOT_SupplierRef,const DRAWBOT_ColorRGBA*,float,DRAWBOT_PenRef*);
+ SPAPI PF_Err(*NewBrush)(DRAWBOT_SupplierRef,const DRAWBOT_ColorRGBA*,DRAWBOT_BrushRef*);
+ SPAPI PF_Err(*SupportsText)(DRAWBOT_SupplierRef,DRAWBOT_Boolean*);
+ SPAPI PF_Err(*GetDefaultFontSize)(DRAWBOT_SupplierRef,float*);
+ SPAPI PF_Err(*NewDefaultFont)(DRAWBOT_SupplierRef,float,DRAWBOT_FontRef*);
+ SPAPI PF_Err(*NewImageFromBuffer)(DRAWBOT_SupplierRef,int,int,int,int,const void*,DRAWBOT_ImageRef*);
+ SPAPI PF_Err(*NewPath)(DRAWBOT_SupplierRef,DRAWBOT_PathRef*);
+ SPAPI PF_Err(*SupportsPixelLayoutBGRA)(DRAWBOT_SupplierRef,DRAWBOT_Boolean*);
+ SPAPI PF_Err(*PrefersPixelLayoutBGRA)(DRAWBOT_SupplierRef,DRAWBOT_Boolean*);
+ SPAPI PF_Err(*SupportsPixelLayoutARGB)(DRAWBOT_SupplierRef,DRAWBOT_Boolean*);
+ SPAPI PF_Err(*PrefersPixelLayoutARGB)(DRAWBOT_SupplierRef,DRAWBOT_Boolean*);
+ SPAPI PF_Err(*RetainObject)(DRAWBOT_ObjectRef);
+ SPAPI PF_Err(*ReleaseObject)(DRAWBOT_ObjectRef);
+};
+struct DragonDrawbotSurfaceSuite1{
+ SPAPI PF_Err(*PushStateStack)(DRAWBOT_SurfaceRef);
+ SPAPI PF_Err(*PopStateStack)(DRAWBOT_SurfaceRef);
+ SPAPI PF_Err(*PaintRect)(DRAWBOT_SurfaceRef,const DRAWBOT_ColorRGBA*,const DRAWBOT_RectF32*);
+ SPAPI PF_Err(*FillPath)(DRAWBOT_SurfaceRef,DRAWBOT_BrushRef,DRAWBOT_PathRef,int);
+ SPAPI PF_Err(*StrokePath)(DRAWBOT_SurfaceRef,DRAWBOT_PenRef,DRAWBOT_PathRef);
+ SPAPI PF_Err(*Clip)(DRAWBOT_SurfaceRef,DRAWBOT_SupplierRef,const DRAWBOT_Rect32*);
+ SPAPI PF_Err(*GetClipBounds)(DRAWBOT_SurfaceRef,DRAWBOT_Rect32*);
+ SPAPI PF_Err(*IsWithinClipBounds)(DRAWBOT_SurfaceRef,const DRAWBOT_Rect32*,DRAWBOT_Boolean*);
+ SPAPI PF_Err(*Transform)(DRAWBOT_SurfaceRef,const DRAWBOT_MatrixF32*);
+ SPAPI PF_Err(*DrawString)(DRAWBOT_SurfaceRef,DRAWBOT_BrushRef,DRAWBOT_FontRef,const DRAWBOT_UTF16Char*,const DRAWBOT_PointF32*,int,int,float);
+ SPAPI PF_Err(*DrawImage)(DRAWBOT_SurfaceRef,DRAWBOT_ImageRef,const DRAWBOT_PointF32*,float);
+ SPAPI PF_Err(*SetInterpolationPolicy)(DRAWBOT_SurfaceRef,int);
+ SPAPI PF_Err(*GetInterpolationPolicy)(DRAWBOT_SurfaceRef,int*);
+ SPAPI PF_Err(*SetAntiAliasPolicy)(DRAWBOT_SurfaceRef,int);
+ SPAPI PF_Err(*GetAntiAliasPolicy)(DRAWBOT_SurfaceRef,int*);
+ SPAPI PF_Err(*Flush)(DRAWBOT_SurfaceRef);
+ SPAPI PF_Err(*GetTransformToScreenScale)(DRAWBOT_SurfaceRef,float*);
+};
+struct D20Vec{double x=0,y=0,z=0;};
+struct D20Mat{double m[3][3]={{1,0,0},{0,1,0},{0,0,1}};};
+static D20Vec d20Norm(D20Vec v){double l=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);if(l<1e-12)return {};return {v.x/l,v.y/l,v.z/l};}
+static D20Vec d20Sub(D20Vec a,D20Vec b){return {a.x-b.x,a.y-b.y,a.z-b.z};}
+static D20Vec d20Cross(D20Vec a,D20Vec b){return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
+static double d20Dot(D20Vec a,D20Vec b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+static D20Vec d20Apply(const D20Mat&M,D20Vec v){return {M.m[0][0]*v.x+M.m[0][1]*v.y+M.m[0][2]*v.z,M.m[1][0]*v.x+M.m[1][1]*v.y+M.m[1][2]*v.z,M.m[2][0]*v.x+M.m[2][1]*v.y+M.m[2][2]*v.z};}
+static D20Mat d20Mul(const D20Mat&A,const D20Mat&B){D20Mat C{};for(int i=0;i<3;i++)for(int j=0;j<3;j++){C.m[i][j]=0;for(int k=0;k<3;k++)C.m[i][j]+=A.m[i][k]*B.m[k][j];}return C;}
+static D20Mat d20Rot(int axis,double a){D20Mat M{};double c=std::cos(a),q=std::sin(a);if(axis==0){M.m[1][1]=c;M.m[1][2]=-q;M.m[2][1]=q;M.m[2][2]=c;}else if(axis==1){M.m[0][0]=c;M.m[0][2]=q;M.m[2][0]=-q;M.m[2][2]=c;}else{M.m[0][0]=c;M.m[0][1]=-q;M.m[1][0]=q;M.m[1][1]=c;}return M;}
+static const std::vector<D20Vec>&d20Vertices(){static const std::vector<D20Vec>v=[](){double p=(1+std::sqrt(5.0))/2;std::vector<D20Vec>o;for(int a:{-1,1})for(int b:{-1,1}){o.push_back({0.,double(a),b*p});o.push_back({double(a),b*p,0.});o.push_back({b*p,0.,double(a)});}return o;}();return v;}
+static const std::vector<std::array<int,3>>&d20Faces(){static const std::vector<std::array<int,3>>f=[](){const auto&v=d20Vertices();std::vector<std::array<int,3>>o;auto edge=[&](int i,int j){auto d=d20Sub(v[i],v[j]);return std::abs(d20Dot(d,d)-4.0)<1e-6;};for(int i=0;i<12;i++)for(int j=i+1;j<12;j++)for(int k=j+1;k<12;k++)if(edge(i,j)&&edge(j,k)&&edge(i,k))o.push_back({i,j,k});return o;}();return f;}
+static D20Mat d20RestOn(int face,double twist){const auto&v=d20Vertices();const auto&f=d20Faces();D20Vec c{};for(int i:f[std::max(0,std::min(19,face))]){c.x+=v[i].x/3.;c.y+=v[i].y/3.;c.z+=v[i].z/3.;}D20Vec n=d20Norm(c),ax=d20Norm({n.y,-n.x,1e-7});double a=std::acos(std::max(-1.0,std::min(1.0,n.z))),x=ax.x,y=ax.y,z=ax.z,C=std::cos(a),S=std::sin(a),t=1-C;D20Mat M{};M.m[0][0]=t*x*x+C;M.m[0][1]=t*x*y-S*z;M.m[0][2]=t*x*z+S*y;M.m[1][0]=t*x*y+S*z;M.m[1][1]=t*y*y+C;M.m[1][2]=t*y*z-S*x;M.m[2][0]=t*x*z-S*y;M.m[2][1]=t*y*z+S*x;M.m[2][2]=t*z*z+C;return d20Mul(d20Rot(2,twist),M);}
+struct D20UIState{bool rolling=false,hover=false;DWORD start=0;int frame=0;D20Mat target{};std::array<double,8>rx{},ry{};};
+static std::unordered_map<PF_ContextH,D20UIState>gD20States;
+static std::vector<unsigned char>d20Image(const D20Mat&M,bool bright){
+ constexpr int N=19,SZ=48;const auto&V=d20Vertices();const auto&F=d20Faces();int ids[N*N];std::fill(ids,ids+N*N,-1);int tones[20]{};double p=(N/2.0-1.2)/1.902,cx=N/2.0,cy=N/2.0;D20Vec light=d20Norm({-.45,.7,1});std::array<std::array<double,2>,12>P{};
+ for(int i=0;i<12;i++){auto q=d20Apply(M,V[i]);P[i]={{cx+q.x*p,cy-q.y*p}};}
+ for(int fi=0;fi<(int)F.size();fi++){auto f=F[fi];D20Vec a=d20Apply(M,V[f[0]]),b=d20Apply(M,V[f[1]]),c=d20Apply(M,V[f[2]]);D20Vec n=d20Norm(d20Cross(d20Sub(b,a),d20Sub(c,a))),mid{(a.x+b.x+c.x)/3.,(a.y+b.y+c.y)/3.,(a.z+b.z+c.z)/3.};if(d20Dot(n,mid)<0)n={-n.x,-n.y,-n.z};if(n.z<=0)continue;double l=std::max(0.0,d20Dot(n,light));tones[fi]=std::min(4,int(std::floor(l*l*5*1.05)));auto A=P[f[0]],B=P[f[1]],C=P[f[2]];for(int y=0;y<N;y++)for(int x=0;x<N;x++){double xx=x+.5,yy=y+.5;double w0=(B[0]-A[0])*(yy-A[1])-(B[1]-A[1])*(xx-A[0]),w1=(C[0]-B[0])*(yy-B[1])-(C[1]-B[1])*(xx-B[0]),w2=(A[0]-C[0])*(yy-C[1])-(A[1]-C[1])*(xx-C[0]);if((w0>=0&&w1>=0&&w2>=0)||(w0<=0&&w1<=0&&w2<=0))ids[y*N+x]=fi;}}
+ auto inside=[&](int x,int y){return x>=0&&y>=0&&x<N&&y<N&&ids[y*N+x]>=0;};for(int pass=0;pass<2;pass++)for(int q=0;q<N*N;q++){if(ids[q]<0)continue;int x=q%N,y=q/N;if(int(inside(x-1,y))+int(inside(x+1,y))+int(inside(x,y-1))+int(inside(x,y+1))<2)ids[q]=-1;}
+ unsigned char rgb[N*N][4]{};const int tone[5][3]={{58,4,14},{106,10,28},{163,18,45},{216,29,63},{255,102,128}};for(int i=0;i<N*N;i++){if(ids[i]<0)continue;int x=i%N,y=i/N;bool edge=!inside(x-1,y)||!inside(x+1,y)||!inside(x,y-1)||!inside(x,y+1);bool seam=!edge&&(ids[i+1]!=ids[i]||ids[i+N]!=ids[i]);int t=edge? -1:std::max(0,tones[ids[i]]-(seam?2:0));if(t<0){rgb[i][0]=22;rgb[i][1]=2;rgb[i][2]=10;}else{rgb[i][0]=tone[t][0];rgb[i][1]=tone[t][1];rgb[i][2]=tone[t][2];}rgb[i][3]=255;}
+ std::vector<unsigned char>out(SZ*SZ*4,0);double sigma=bright?3.2:2.6,glow=bright?.82:.48;for(int y=0;y<SZ;y++)for(int x=0;x<SZ;x++){int best=-1;double bestD=1e9;for(int yy=0;yy<N;yy++)for(int xx=0;xx<N;xx++)if(rgb[yy*N+xx][3]){double dx=x-(5+xx*2+1),dy=y-(5+yy*2+1),d=dx*dx+dy*dy;if(d<bestD){bestD=d;best=yy*N+xx;}}size_t o=(size_t(y)*SZ+x)*4;if(best>=0&&bestD<=1.5){out[o]=rgb[best][2];out[o+1]=rgb[best][1];out[o+2]=rgb[best][0];out[o+3]=255;}else if(best>=0&&bestD<100){double a=glow*std::exp(-bestD/(2*sigma*sigma));out[o]=47;out[o+1]=51;out[o+2]=bright?255:184;out[o+3]=(unsigned char)std::round(a*255);}}
+ return out;
+}
+static D20Mat d20Current(D20UIState&st){if(!st.rolling)return st.target;DWORD elapsed=GetTickCount()-st.start;int f=std::min(9,int(elapsed/83));st.frame=f;if(f>=9){st.rolling=false;return st.target;}D20Mat M{};for(int i=0;i<f&&i<8;i++)M=d20Mul(d20Mul(d20Rot(0,.7+st.rx[i]),d20Rot(1,.7+st.ry[i])),M);return M;}
+static void d20Invalidate(PF_InData*in_data,PF_EventExtra*extra){if(!in_data||!in_data->pica_basicP||!extra)return;const void*p=nullptr;if(in_data->pica_basicP->AcquireSuite(kPFAppSuite,kPFAppSuiteVersion6,&p)!=kSPNoError||!p)return;auto*app=(const PFAppSuite6*)p;if(app->PF_InvalidateRect)app->PF_InvalidateRect(extra->contextH,&extra->effect_win.current_frame);in_data->pica_basicP->ReleaseSuite(kPFAppSuite,kPFAppSuiteVersion6);}
+static void drawD20Control(PF_InData*in_data,PF_EventExtra*extra,D20UIState&st){if(!in_data||!in_data->pica_basicP||!extra)return;const void*cp=nullptr;if(in_data->pica_basicP->AcquireSuite(kPFEffectCustomUISuite,kPFEffectCustomUISuiteVersion2,&cp)!=kSPNoError||!cp)return;auto*custom=(const PF_EffectCustomUISuite2*)cp;DRAWBOT_DrawRef draw=nullptr;if(custom->PF_GetDrawingReference(extra->contextH,&draw)!=PF_Err_NONE||!draw){in_data->pica_basicP->ReleaseSuite(kPFEffectCustomUISuite,kPFEffectCustomUISuiteVersion2);return;}
+ const void*dp=nullptr,*sp=nullptr,*up=nullptr;auto basic=in_data->pica_basicP;if(basic->AcquireSuite("DRAWBOT Draw Suite",1,&dp)!=kSPNoError||!dp)goto done_custom;if(basic->AcquireSuite("DRAWBOT Supplier Suite",1,&sp)!=kSPNoError||!sp)goto done_draw;if(basic->AcquireSuite("DRAWBOT Surface Suite",1,&up)!=kSPNoError||!up)goto done_supplier;
+ {auto*ds=(const DragonDrawbotSuite1*)dp;auto*ss=(const DragonDrawbotSupplierSuite1*)sp;auto*us=(const DragonDrawbotSurfaceSuite1*)up;DRAWBOT_SupplierRef supplier=nullptr;DRAWBOT_SurfaceRef surface=nullptr;if(ds->GetSupplier(draw,&supplier)!=PF_Err_NONE||ds->GetSurface(draw,&surface)!=PF_Err_NONE)goto done_surface;D20Mat M=d20Current(st);auto pixels=d20Image(M,st.hover||st.rolling);DRAWBOT_ImageRef image=nullptr;if(ss->NewImageFromBuffer(supplier,48,48,48*4,6,pixels.data(),&image)==PF_Err_NONE&&image){DRAWBOT_PointF32 pos{float(extra->effect_win.current_frame.left+2),float(extra->effect_win.current_frame.top+1)};us->DrawImage(surface,image,&pos,1.f);ss->ReleaseObject((DRAWBOT_ObjectRef)image);}DRAWBOT_ColorRGBA tc{.92f,.86f,.89f,1.f};DRAWBOT_BrushRef brush=nullptr;DRAWBOT_FontRef font=nullptr;if(ss->NewBrush(supplier,&tc,&brush)==PF_Err_NONE&&ss->NewDefaultFont(supplier,13.f,&font)==PF_Err_NONE&&brush&&font){const DRAWBOT_UTF16Char label[]={L'R',L'O',L'L',L'L',0};DRAWBOT_PointF32 at{float(extra->effect_win.current_frame.left+58),float(extra->effect_win.current_frame.top+29)};us->DrawString(surface,brush,font,label,&at,0,0,0.f);}if(font)ss->ReleaseObject((DRAWBOT_ObjectRef)font);if(brush)ss->ReleaseObject((DRAWBOT_ObjectRef)brush);}
+ done_surface:basic->ReleaseSuite("DRAWBOT Surface Suite",1);
+ done_supplier:basic->ReleaseSuite("DRAWBOT Supplier Suite",1);
+ done_draw:basic->ReleaseSuite("DRAWBOT Draw Suite",1);
+ done_custom:basic->ReleaseSuite(kPFEffectCustomUISuite,kPFEffectCustomUISuiteVersion2);
+}
+static PF_Err DragonEvent(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef**p,PF_EventExtra*extra){if(!extra)return PF_Err_NONE;if(extra->effect_win.index!=RANDOMIZE)return PF_Err_NONE;auto&st=gD20States[extra->contextH];switch(extra->e_type){case PF_Event_NEW_CONTEXT:st.target=D20Mat{};return PF_Err_NONE;case PF_Event_CLOSE_CONTEXT:gD20States.erase(extra->contextH);return PF_Err_NONE;case PF_Event_DO_CLICK:{std::random_device rd;std::mt19937 g(rd());std::uniform_real_distribution<double>u(0.0,1.0);for(int i=0;i<8;i++){st.rx[i]=u(g);st.ry[i]=u(g);}std::uniform_int_distribution<int>face(0,19);st.target=d20RestOn(face(g),u(g)*6.283185307179586);st.start=GetTickCount();st.frame=0;st.rolling=true;randomizeNative(in_data,out_data,p);updateEngineGroups(p);out_data->out_flags|=PF_OutFlag_FORCE_RERENDER|PF_OutFlag_REFRESH_UI;extra->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;d20Invalidate(in_data,extra);return PF_Err_NONE;}case PF_Event_IDLE:if(st.rolling){d20Current(st);d20Invalidate(in_data,extra);extra->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;}return PF_Err_NONE;case PF_Event_ADJUST_CURSOR:st.hover=true;extra->u.adjust_cursor.set_cursor=PF_Cursor_HAND;return PF_Err_NONE;case PF_Event_MOUSE_EXITED:st.hover=false;d20Invalidate(in_data,extra);return PF_Err_NONE;case PF_Event_DRAW:drawD20Control(in_data,extra,st);extra->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;default:return PF_Err_NONE;}}
+
 static void applyPreset(dragon::Settings&s,const std::string&name){auto m=parsePreset(presetObject(name));if(m.empty())return;auto st=[&](const char*k,std::string&v){auto i=m.find(k);if(i!=m.end())v=i->second;};auto nu=[&](const char*k,double&v){auto i=m.find(k);if(i!=m.end())v=std::atof(i->second.c_str());};auto bo=[&](const char*k,bool&v){auto i=m.find(k);if(i!=m.end())v=i->second=="true";};
  st("engine",s.engine);st("pxPalette",s.pxPalette);st("pxAlgo",s.pxAlgo);st("detail",s.detail);st("bloomMode",s.bloomMode);st("charset",s.charset);st("customChars",s.customChars);st("fit",s.fit);st("dither",s.dither);st("algo",s.algo);st("palette",s.palette);st("customPalette",s.customPalette);st("chroma",s.chroma);st("dropColor",s.dropColor);st("shape",s.shape);st("colorMode",s.colorMode);st("fg",s.fg);st("bg",s.bg);st("bgColor",s.bgColor);st("dispType",s.dispType);st("outline",s.outline);st("outlineColor",s.outlineColor);st("aberrationBlend",s.aberrationBlend);st("bloomBlend",s.bloomBlend);
  nu("brightness",s.brightness);nu("contrast",s.contrast);nu("gamma",s.gamma);nu("emptyBelow",s.emptyBelow);nu("alphaCut",s.alphaCut);nu("cell",s.cell);nu("aspect",s.aspect);nu("glyphScale",s.glyphScale);nu("depth",s.depth);nu("offset",s.offset);nu("ditherStrength",s.ditherStrength);nu("jitter",s.jitter);nu("glitch",s.glitch);nu("pixel",s.pixel);nu("threshold",s.threshold);nu("strength",s.strength);nu("minSize",s.minSize);nu("maxSize",s.maxSize);nu("stroke",s.stroke);nu("levels",s.levels);nu("grain",s.grain);nu("dispAmount",s.dispAmount);nu("dispScale",s.dispScale);nu("aberration",s.aberration);nu("aberrationOpacity",s.aberrationOpacity);nu("bloomRadius",s.bloomRadius);nu("bloomIntensity",s.bloomIntensity);nu("pxSize",s.pxSize);nu("colors",s.colors);nu("cleanup",s.cleanup);{auto i=m.find("seed");if(i!=m.end())s.seed=std::atoi(i->second.c_str());}{auto i=m.find("pixelRes");if(i!=m.end())s.pixelRes=std::atoi(i->second.c_str());}
@@ -312,6 +390,8 @@ extern "C" DllExport PF_Err EffectMain(
             return UserChanged(i, o, p, reinterpret_cast<const PF_UserChangedParamExtra*>(extra));
         case PF_Cmd_UPDATE_PARAMS_UI:
             return UpdateParamsUI(i, o, p, l);
+        case PF_Cmd_EVENT:
+            return DragonEvent(i, o, p, reinterpret_cast<PF_EventExtra*>(extra));
         case PF_Cmd_RENDER:
             return Render(i, o, p, l);
         default:
