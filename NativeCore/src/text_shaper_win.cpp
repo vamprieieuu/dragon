@@ -53,8 +53,7 @@ static std::vector<Glyph> shapeTextWindowsSingle(const std::wstring&text,const s
     if(raw.empty()){g.ink=0;out.push_back(std::move(g));continue;}
     double minx=1e30,miny=1e30,maxx=-1e30,maxy=-1e30;auto flat=flatten(raw);for(auto&poly:flat)for(auto&pt:poly){minx=std::min(minx,pt.x);miny=std::min(miny,pt.y);maxx=std::max(maxx,pt.x);maxy=std::max(maxy,pt.y);}
     double bw=std::max(1e-6,maxx-minx),bh=std::max(1e-6,maxy-miny);
-    if(fit=="grid"){double k=(cellH*glyphScale)/1000.;translate(raw,-advance*.5*k,(tm.tmAscent-tm.tmDescent)*.5*k,k);}
-    else{double k=std::min(cellW*glyphScale/bw,cellH*glyphScale/bh);translate(raw,-(minx+maxx)*.5*k,-(miny+maxy)*.5*k,k);}
+    double k=std::min(cellW*glyphScale/bw,cellH*glyphScale/bh);translate(raw,-(minx+maxx)*.5*k,-(miny+maxy)*.5*k,k);
     if(detail=="simple")g.commands=simplify(raw,std::max(cellW,cellH)*.02);else if(detail=="pixel")g.commands=pixelize(raw,cellW,cellH,pixelResolution);else g.commands=std::move(raw);
     auto metricPolys=flatten(g.commands,8);double sc=48./std::max(cellW,cellH),sum=0;for(int py=0;py<48;py++)for(int px=0;px<48;px++){double x=(px+.5-24.)/sc,y=(py+.5-24.)/sc;sum+=coverageFlat(metricPolys,x/cellW+.5,y/cellH+.5,cellW,cellH,4);}g.ink=sum/std::max(1.,cellW*sc*cellH*sc);out.push_back(std::move(g));continue;
    }
