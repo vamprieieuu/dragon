@@ -25,7 +25,7 @@ std::vector<std::string> palettes();
 Grid sample(const Image&,double Wpt,double Hpt,double cw,double ch,const Settings&);
 std::vector<int> quantize(const std::vector<float>&,int cols,int rows,int n,const std::string& algo,double strength,int seed);
 Image displace(const Image&,double Wpt,const Settings&);
-Result buildAscii(const Image&,double Wpt,double Hpt,const Settings&,const std::vector<Glyph>&);
+Result buildAscii(const Image&,double Wpt,double Hpt,const Settings&,const std::vector<Glyph>&,bool emitPaths=true);
 Result buildDither(const Image&,double Wpt,double Hpt,const Settings&);
 Result buildShapes(const Image&,double Wpt,double Hpt,const Settings&);
 Result buildPixel(const Image&,double Wpt,double Hpt,const Settings&);
