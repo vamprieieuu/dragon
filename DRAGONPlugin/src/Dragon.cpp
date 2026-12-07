@@ -11,9 +11,9 @@
 #include <vector>
 enum { DRAGON_INPUT=0, DRAGON_CELL, DRAGON_LEVELS, DRAGON_ALGO, DRAGON_INVERT, DRAGON_NUM_PARAMS };
 enum { ID_CELL=1, ID_LEVELS, ID_ALGO, ID_INVERT };
-static PF_Err About(PF_InData*,PF_OutData*out_data,PF_ParamDef*[],PF_LayerDef*){PF_SPRINTF(out_data->return_msg,"DRAGON Native 1.0\rNative C++ image-to-dither engine");return PF_Err_NONE;}
+static PF_Err About(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*[],PF_LayerDef*){PF_SPRINTF(out_data->return_msg,"DRAGON Native 1.0\rNative C++ image-to-dither engine");return PF_Err_NONE;}
 static PF_Err GlobalSetup(PF_InData*,PF_OutData*out_data,PF_ParamDef*[],PF_LayerDef*){out_data->my_version=PF_VERSION(5,6,0,PF_Stage_DEVELOP,1);out_data->out_flags=0;out_data->out_flags2=PF_OutFlag2_SUPPORTS_THREADED_RENDERING;return PF_Err_NONE;}
-static PF_Err ParamsSetup(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*[],PF_LayerDef*){PF_Err err=PF_Err_NONE;PF_ParamDef def;AEFX_CLR_STRUCT(def);PF_ADD_SLIDER("Cell Size",1,128,1,128,8,ID_CELL);AEFX_CLR_STRUCT(def);PF_ADD_SLIDER("Tonal Levels",2,16,2,16,4,ID_LEVELS);AEFX_CLR_STRUCT(def);PF_ADD_POPUP("Dither Algorithm",8,2,"Bayer 2|Bayer 4|Bayer 8|Bayer 16|Floyd-Steinberg|Atkinson|Stucki|Sierra Lite",ID_ALGO);AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Invert","Off",FALSE,0,ID_INVERT);out_data->num_params=DRAGON_NUM_PARAMS;return err;}
+static PF_Err ParamsSetup(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*[],PF_LayerDef*){PF_Err err=PF_Err_NONE;PF_ParamDef def;AEFX_CLR_STRUCT(def);PF_ADD_SLIDER("Cell Size",1,128,1,128,8,ID_CELL);AEFX_CLR_STRUCT(def);PF_ADD_SLIDER("Tonal Levels",2,16,2,16,4,ID_LEVELS);AEFX_CLR_STRUCT(def);PF_ADD_POPUP("Dither Algorithm",8,2,"Bayer 2|Bayer 4|Bayer 8|Bayer 16|Floyd-Steinberg|Atkinson|Stucki|Sierra Lite",ID_ALGO);AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Invert","Off",0,0,ID_INVERT);out_data->num_params=DRAGON_NUM_PARAMS;return err;}
 static const char* algoName(A_long n){switch(n){case 1:return "bayer2";case 2:return "bayer4";case 3:return "bayer8";case 4:return "bayer16";case 5:return "floyd";case 6:return "atkinson";case 7:return "stucki";default:return "sierraLite";}}
 static PF_Err Render(PF_InData*,PF_OutData*,PF_ParamDef*params[],PF_LayerDef*output){
  if(!params||!output||!output->data||!params[DRAGON_INPUT]||!params[DRAGON_INPUT]->u.ld.data)return PF_Err_BAD_CALLBACK_PARAM;
