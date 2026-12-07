@@ -58,6 +58,62 @@ jobs:
           if (!(Test-Path 'CameraEmulation/extern/AfterEffectsSDK/Examples/Headers/AEConfig.h')) { throw 'Adobe After Effects SDK headers are missing.' }
           if (!(Test-Path 'CameraEmulation/extern/AfterEffectsSDK/Examples/Resources/PiPLtool.exe')) { throw 'Adobe PiPLtool.exe is missing.' }
 
+      - name: Verify bundled 45-font library
+        shell: pwsh
+        run: |
+          $fonts = @(Get-ChildItem 'Dungeon/fonts' -Recurse -File | Where-Object { $_.Extension -match '^\\.(ttf|otf)        run: cmake -S DRAGONPlugin -B build/DRAGONPlugin -G "Visual Studio 17 2022" -A x64
+
+      - name: Build DRAGON AEX
+        run: cmake --build build/DRAGONPlugin --config Release --parallel
+
+      - name: Verify DRAGON.aex
+        shell: pwsh
+        run: |
+          $aex = 'build/DRAGONPlugin/Release/DRAGON.aex'
+          if (!(Test-Path $aex)) { throw "DRAGON.aex was not produced: $aex" }
+          $file = Get-Item $aex
+          if ($file.Length -lt 1048576) { throw 'DRAGON.aex is unexpectedly small; embedded font and preset resources may be missing.' }
+          $bytes = [System.IO.File]::ReadAllBytes($aex)
+          if ($bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw 'DRAGON.aex is not a valid Windows PE binary.' }
+          $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+          $machine = [BitConverter]::ToUInt16($bytes, $pe + 4)
+          if ($machine -ne 0x8664) { throw ("DRAGON.aex is not x64 (machine 0x{0:X4})." -f $machine) }
+
+          $vsRoot = Join-Path $env:ProgramFiles 'Microsoft Visual Studio\2022'
+          $dumpbin = $null
+          foreach ($instance in (Get-ChildItem $vsRoot -Directory -ErrorAction SilentlyContinue)) {
+            $msvcRoot = Join-Path $instance.FullName 'VC\Tools\MSVC'
+            foreach ($toolset in (Get-ChildItem $msvcRoot -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending)) {
+              $candidate = Join-Path $toolset.FullName 'bin\Hostx64\x64\dumpbin.exe'
+              if (Test-Path $candidate) { $dumpbin = Get-Item $candidate; break }
+            }
+            if ($dumpbin) { break }
+          }
+          if (!$dumpbin) { throw 'dumpbin.exe was not found; cannot validate exported After Effects entry points.' }
+
+          $exports = (& $dumpbin.FullName /nologo /exports $aex 2>&1 | Out-String)
+          if ($exports -notmatch 'EffectMain') { throw 'DRAGON.aex does not export the required EffectMain entry point.' }
+          if ($exports -notmatch 'PluginDataEntryFunction2') { throw 'DRAGON.aex does not export PluginDataEntryFunction2.' }
+
+          Write-Host 'Export table verified: EffectMain and PluginDataEntryFunction2.'
+          Write-Host "DRAGON.aex verified: $($file.Length) bytes, Windows x64."
+          Add-Content $env:GITHUB_STEP_SUMMARY "## Build succeeded"
+          Add-Content $env:GITHUB_STEP_SUMMARY "- Output: DRAGON.aex"
+          Add-Content $env:GITHUB_STEP_SUMMARY ("- Size: {0} bytes" -f $file.Length)
+          Add-Content $env:GITHUB_STEP_SUMMARY "- Architecture: Windows x64"
+          Add-Content $env:GITHUB_STEP_SUMMARY "- Embedded resources: preset JSON and all bundled font files"
+
+      - name: Upload DRAGON.aex
+        uses: actions/upload-artifact@v4
+        with:
+          name: DRAGON.aex
+          path: build/DRAGONPlugin/Release/DRAGON.aex
+          if-no-files-found: error
+          compression-level: 0
+ })
+          if ($fonts.Count -ne 45) { throw "Expected exactly 45 supplied fonts, found $($fonts.Count)." }
+          if ($fonts.FullName -match '\\\\roll\\\\') { throw 'Unexpected original-app roll fonts remain in the bundle.' }
+
       - name: Configure After Effects plug-in
         run: cmake -S DRAGONPlugin -B build/DRAGONPlugin -G "Visual Studio 17 2022" -A x64
 
