@@ -69,12 +69,12 @@ std::vector<Glyph> shapeTextWindows(const std::wstring&text,const std::wstring&f
    std::vector<Glyph> result;
    if(scriptArabic&&connectArabicWords){
     auto clusters=shapeTextWindowsSingle(part,font,cellW,cellH,glyphScale,fit,detail,pixelResolution,false);
-    bool bad=clusters.empty()||std::any_of(clusters.begin(),clusters.end(),[](const Glyph&g){return g.ink<0||g.commands.empty();});
+    bool bad=clusters.empty()||std::any_of(clusters.begin(),clusters.end(),[](const Glyph&g){return g.ink<0;});
     if(bad)return clusters;
     Glyph word;word.label=utf8(part);std::vector<double>widths;double total=0,maxHeight=0;
-    for(const auto&g:clusters){double minx=1e30,miny=1e30,maxx=-1e30,maxy=-1e30;auto polys=flatten(g.commands,8);for(const auto&poly:polys)for(const auto&pt:poly){minx=std::min(minx,pt.x);miny=std::min(miny,pt.y);maxx=std::max(maxx,pt.x);maxy=std::max(maxy,pt.y);}double w=std::max(.01,maxx-minx),h=std::max(.01,maxy-miny);widths.push_back(w);total+=w;maxHeight=std::max(maxHeight,h);}
+    for(const auto&g:clusters){if(g.commands.empty())continue;double minx=1e30,miny=1e30,maxx=-1e30,maxy=-1e30;auto polys=flatten(g.commands,8);for(const auto&poly:polys)for(const auto&pt:poly){minx=std::min(minx,pt.x);miny=std::min(miny,pt.y);maxx=std::max(maxx,pt.x);maxy=std::max(maxy,pt.y);}double w=std::max(.01,maxx-minx),h=std::max(.01,maxy-miny);widths.push_back(w);total+=w;maxHeight=std::max(maxHeight,h);}if(widths.empty())return clusters;
     double scale=std::min(cellW*glyphScale/std::max(.01,total),cellH*glyphScale/std::max(.01,maxHeight));double pen=total*.5;
-    for(size_t k=clusters.size();k>0;--k){size_t i=k-1;auto cmds=clusters[i].commands;double center=pen-widths[i]*.5;translate(cmds,center*scale,0,scale);word.commands.insert(word.commands.end(),cmds.begin(),cmds.end());pen-=widths[i];}
+    size_t wi=widths.size();for(size_t k=clusters.size();k>0;--k){size_t i=k-1;if(clusters[i].commands.empty())continue;auto cmds=clusters[i].commands;double center=pen-widths[--wi]*.5;translate(cmds,center*scale,0,scale);word.commands.insert(word.commands.end(),cmds.begin(),cmds.end());pen-=widths[wi];}
     auto metric=flatten(word.commands,8);double sc=48./std::max(cellW,cellH),sum=0;for(int py=0;py<48;py++)for(int px=0;px<48;px++){double x=(px+.5-24.)/sc,y=(py+.5-24.)/sc;sum+=coverageFlat(metric,x/cellW+.5,y/cellH+.5,cellW,cellH,4);}word.ink=sum/std::max(1.,cellW*sc*cellH*sc);result.push_back(std::move(word));
    }else if(scriptArabic){for(size_t ci=0;ci<part.size();){size_t ce=ci+1;while(ce<part.size()&&combining(part[ce]))ce++;auto one=shapeTextWindowsSingle(part.substr(ci,ce-ci),font,cellW,cellH,glyphScale,fit,detail,pixelResolution,false);result.insert(result.end(),std::make_move_iterator(one.begin()),std::make_move_iterator(one.end()));ci=ce;}}
    else result=shapeTextWindowsSingle(part,font,cellW,cellH,glyphScale,fit,detail,pixelResolution,false);
