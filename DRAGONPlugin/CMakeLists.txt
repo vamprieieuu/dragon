@@ -39,3 +39,5 @@ target_compile_definitions(DRAGON PRIVATE WIN32 _WINDOWS NOMINMAX MSWindows)
 target_compile_options(DRAGON PRIVATE /O2 /EHsc /W4 /permissive- /utf-8)
 target_link_options(DRAGON PRIVATE /SUBSYSTEM:WINDOWS)
 set_target_properties(DRAGON PROPERTIES PREFIX "" SUFFIX ".aex" OUTPUT_NAME "DRAGON")
+
+add_custom_command(TARGET DRAGON POST_BUILD COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/../Dungeon/fonts" "$<TARGET_FILE_DIR:DRAGON>/Fonts")
