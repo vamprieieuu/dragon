@@ -76,26 +76,20 @@ std::vector<Glyph> shapeTextWindows(const std::wstring&text,const std::wstring&f
   bool scriptArabic=arabic(text[pos]);size_t end=pos+1;
   while(end<text.size()){if(combining(text[end])){end++;continue;}if(arabic(text[end])!=scriptArabic)break;end++;}
   std::wstring part=text.substr(pos,end-pos);
-  std::vector<Glyph> shaped;
-  if(scriptArabic&&connectArabicWords){
-   shaped=shapeTextWindowsSingle(part,fontFile,cellW,cellH,glyphScale,fit,detail,pixelResolution,false,true);
-  }else if(scriptArabic){
-   for(size_t ci=0;ci<part.size();){
-    size_t ce=ci+1;while(ce<part.size()&&combining(part[ce]))ce++;
-    auto one=shapeTextWindowsSingle(part.substr(ci,ce-ci),fontFile,cellW,cellH,glyphScale,fit,detail,pixelResolution,false,false);
-    shaped.insert(shaped.end(),std::make_move_iterator(one.begin()),std::make_move_iterator(one.end()));ci=ce;
-   }
-  }else shaped=shapeTextWindowsSingle(part,fontFile,cellW,cellH,glyphScale,fit,detail,pixelResolution,false,false);
+  auto shapePart=[&](const std::wstring&font){
+   std::vector<Glyph> result;
+   if(scriptArabic&&connectArabicWords)result=shapeTextWindowsSingle(part,font,cellW,cellH,glyphScale,fit,detail,pixelResolution,false,true);
+   else if(scriptArabic){for(size_t ci=0;ci<part.size();){size_t ce=ci+1;while(ce<part.size()&&combining(part[ce]))ce++;auto one=shapeTextWindowsSingle(part.substr(ci,ce-ci),font,cellW,cellH,glyphScale,fit,detail,pixelResolution,false,false);result.insert(result.end(),std::make_move_iterator(one.begin()),std::make_move_iterator(one.end()));ci=ce;}}
+   else result=shapeTextWindowsSingle(part,font,cellW,cellH,glyphScale,fit,detail,pixelResolution,false,false);
+   return result;
+  };
+  std::vector<Glyph> shaped=shapePart(fontFile);
   bool missing=std::any_of(shaped.begin(),shaped.end(),[](const Glyph&g){return g.ink<0;});
   if(missing){
-   auto fallback=shapeTextWindowsSingle(part,L"system:Segoe UI",cellW,cellH,glyphScale,fit,detail,pixelResolution,false,scriptArabic&&connectArabicWords);
+   auto fallback=shapePart(L"system:Segoe UI");
    bool fallbackMissing=std::any_of(fallback.begin(),fallback.end(),[](const Glyph&g){return g.ink<0;});
    if(!fallback.empty()&&!fallbackMissing)shaped=std::move(fallback);
-   else{
-    auto alternate=shapeTextWindowsSingle(part,L"system:Arial",cellW,cellH,glyphScale,fit,detail,pixelResolution,false,scriptArabic&&connectArabicWords);
-    bool alternateMissing=std::any_of(alternate.begin(),alternate.end(),[](const Glyph&g){return g.ink<0;});
-    if(!alternate.empty()&&!alternateMissing)shaped=std::move(alternate);
-   }
+   else{auto alternate=shapePart(L"system:Arial");bool alternateMissing=std::any_of(alternate.begin(),alternate.end(),[](const Glyph&g){return g.ink<0;});if(!alternate.empty()&&!alternateMissing)shaped=std::move(alternate);}
   }
   out.insert(out.end(),std::make_move_iterator(shaped.begin()),std::make_move_iterator(shaped.end()));pos=end;
  }
