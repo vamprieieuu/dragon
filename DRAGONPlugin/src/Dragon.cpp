@@ -119,7 +119,7 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  P("Empty colour",3,1,"None|Lightest|Darkest",DROP);
  F("Brightness",-.6,.6,0,BRIGHT);F("Contrast",.2,4,1,CONTRAST);F("Gamma",.3,3,1,GAMMA);F("Empty Below",0,.95,.06,EMPTY);F("Alpha Cut",0,1,.02,ALPHACUT);
  AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Invert","On",1,PF_ParamFlag_SUPERVISE,INVERT);F("Seed",1,2147483647,7,SEED);F("Grain",0,1,0,GRAIN);
- P("Displacement",4,1,"None|Noise|Wave|Glitch",DISP);F("Displace Amount",0,80,12,DISPAMT);F("Displace Scale",4,300,60,DISPSCALE);
+ P("Displacement",4,1,"None|Noise|Wave|Disabled",DISP);F("Displace Amount",0,80,12,DISPAMT);F("Displace Scale",4,300,60,DISPSCALE);
  F("Chromatic Aberration",0,12,0,ABER);F("Aberration Opacity",0,1,.8,ABEROP);
  AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Bloom","On",0,PF_ParamFlag_SUPERVISE,BLOOM);F("Bloom Radius",.5,30,4,BLOOMRAD);F("Bloom Intensity",0,2,.8,BLOOMINT);
  P("Aberration blend",3,1,"Screen|Multiply|Normal",ABBLEND);P("Bloom blend",3,1,"Screen|Lighten|Normal",BLEND);
@@ -286,7 +286,7 @@ static RollChoice rollSettings(std::mt19937&g,double W,double sourceLuma,bool ha
   s.aspect=rollRnd(g,.6,.9,.05);s.cell=std::max(1.0,std::min(40.0,std::round(W/rollRnd(g,55,110)/s.aspect*4)/4));
   s.depth=rollRnd(g,.9,1.3,.05);s.glyphScale=rollRnd(g,.9,1.05,.01);
   s.dither=rollPick(g,{"none","bayer4","bayer8","halftone","blue","floyd","atkinson"});s.ditherStrength=rollRnd(g,.5,1,.05);
-  s.jitter=rollChance(g,.15)?rollRnd(g,.03,.1,.01):0;s.glitch=rollChance(g,.15)?rollRnd(g,.1,.3,.05):0;cellPt=s.cell*s.aspect;
+  s.jitter=rollChance(g,.15)?rollRnd(g,.03,.1,.01):0;s.glitch=0;cellPt=s.cell*s.aspect;
  }else if(s.engine=="dither"){
   s.pixel=std::max(.25,std::min(30.0,std::round(W/rollRnd(g,90,200)*4)/4));s.algo=rollPick(g,{"bayer2","bayer4","bayer8","bayer16","halftone","radial","linesH","linesV","linesD","white","blue","floyd","atkinson","stucki","sierraLite"});
   s.chroma=rollChance(g,.6)?"luma":"nearest";s.strength=rollRnd(g,.7,1.1,.05);s.threshold=rollRnd(g,-.08,.08,.01);s.dropColor=s.bg=="none"?"lightest":"none";cellPt=s.pixel*3;
@@ -300,8 +300,8 @@ static RollChoice rollSettings(std::mt19937&g,double W,double sourceLuma,bool ha
   if(s.colorMode=="original"&&rollChance(g,.5))s.colorMode="palette";cellPt=s.cell;
  }
  s.grain=rollChance(g,.25)?rollRnd(g,.04,.18,.01):0;
- std::string fx=rollPick(g,{"none","none","none","none","noise","wave","glitch","aberration"});
- if(fx=="noise"||fx=="wave"||fx=="glitch"){s.dispType=fx;s.dispAmount=std::max(.5,std::min(80.0,std::round(cellPt*rollRnd(g,1,2.5)*2)/2));s.dispScale=std::max(4.0,std::min(300.0,std::round(cellPt*rollRnd(g,10,30))));}
+ std::string fx=rollPick(g,{"none","none","none","none","noise","wave","aberration"});
+ if(fx=="noise"||fx=="wave"){s.dispType=fx;s.dispAmount=std::max(.5,std::min(80.0,std::round(cellPt*rollRnd(g,1,2.5)*2)/2));s.dispScale=std::max(4.0,std::min(300.0,std::round(cellPt*rollRnd(g,10,30))));}
  if(fx=="aberration"){s.aberration=std::max(.25,std::min(4.0,std::round(cellPt*rollRnd(g,.3,.7)*4)/4));s.aberrationOpacity=rollRnd(g,.6,.85,.05);}
  s.aberrationBlend=look=="dark"?"screen":"multiply";return c;
 }
