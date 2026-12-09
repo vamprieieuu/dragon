@@ -39,6 +39,11 @@ int wmain(int argc, wchar_t** argv) {
         }
 
         if (category == L"arabic") {
+            if (separate.front().label != std::string("\\xD8\\xA7", 2)) {
+                std::wcerr << L"FAIL: Arabic separate-letter order is not right-to-left for "
+                           << argv[i] << L"\n";
+                return 1;
+            }
             auto joined = dragon::shapeTextWindows(
                 text, argv[i], 6.0, 6.0, .96, "fill", "simple", 6, false, true);
             if (joined.empty() || joined.size() >= separate.size()) {
@@ -47,6 +52,14 @@ int wmain(int argc, wchar_t** argv) {
                            << L" separate=" << separate.size() << L"\n";
                 return 1;
             }
+        }
+
+        auto wholeText = dragon::shapeTextWindows(
+            text, argv[i], 6.0, 6.0, .96, "fill", "simple", 6, false, true, true);
+        if (wholeText.size() != 1 || wholeText.front().commands.empty()) {
+            std::wcerr << L"FAIL: whole-text ASCII mode did not produce one complete text glyph for "
+                       << argv[i] << L"\n";
+            return 1;
         }
 
         ++tested;
