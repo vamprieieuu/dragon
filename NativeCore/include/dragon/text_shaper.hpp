@@ -11,6 +11,6 @@ std::vector<Glyph> shapeTextWindows(const std::wstring& text,
                                     const std::wstring& fontFile,
                                     double cellW, double cellH, double glyphScale,
                                     const std::string& fit, const std::string& detail,
-                                    int pixelResolution, bool sortByInk, bool connectArabicWords = true);
+                                    int pixelResolution, bool sortByInk, bool connectArabicWords = true, bool combineWholeText = false);
 #endif
 }
