@@ -39,7 +39,8 @@ int wmain(int argc, wchar_t** argv) {
         }
 
         if (category == L"arabic") {
-            std::cerr << "Arabic first label bytes:"; for (unsigned char byte : separate.front().label) std::cerr << " " << std::hex << int(byte); std::cerr << std::dec << "\\n";\n            if (separate.front().label != std::string("\\xD8\\xA7", 2)) {
+            std::cerr << "Arabic first label bytes:"; for (unsigned char byte : separate.front().label) std::cerr << " " << std::hex << int(byte); std::cerr << std::dec << "\n";
+            if (separate.front().label != std::string("\xD8\xA7", 2)) {
                 std::wcerr << L"FAIL: Arabic separate-letter order is not right-to-left for "
                            << argv[i] << L"\n";
                 return 1;
