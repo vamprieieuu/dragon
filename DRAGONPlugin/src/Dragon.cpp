@@ -202,7 +202,7 @@ static std::string presetObject(const std::string&name){static std::string all;s
 static std::map<std::string,std::string> parsePreset(const std::string&obj){std::map<std::string,std::string>m;std::regex re("\"([^\"]+)\"\\s*:\\s*(\"(?:\\\\.|[^\"])*\"|true|false|-?[0-9]+(?:\\.[0-9]+)?)");for(std::sregex_iterator i(obj.begin(),obj.end(),re),e;i!=e;++i){std::string v=(*i)[2].str();if(v.size()>=2&&v.front()=='"')v=v.substr(1,v.size()-2);m[(*i)[1].str()]=v;}return m;}
 static void applyPresetToParams(PF_InData*in_data,PF_ParamDef**p,int presetIndex){
  static const char*names[]={"Golden Grimoire","Pixel Crypt","Arcade Tomb","CRT Ghost","Blood Fraktur","Paper Fraktur","Green Terminal","Matrix Hex","VHS Blocks","Game Boy","Macintosh 1-bit","Synthwave","Riso Print","8-bit Hero","Game Boy Sprite","Pico Dungeon","Glitch Terminal","VHS Static","Newsprint","Braille Ghost","Crosshatch Crypt","Neon Rings","Engraving"};
- if(!p||presetIndex<2||presetIndex>24)return;auto m=parsePreset(presetObject(names[presetIndex-2]));if(m.empty())return;resetEngineDefaults(p,1);
+ if(!p||presetIndex<2||presetIndex>24)return;auto m=parsePreset(presetObject(names[presetIndex-2]));if(m.empty())return;resetEngineDefaults(p,1);{std::lock_guard<std::mutex>lock(customCharsMutex);customTextOrderByEffect[in_data->effect_ref]=false;}
  auto mark=[&](int id){if(p[id])p[id]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;};
  auto setN=[&](const char*k,int id){auto i=m.find(k);if(i!=m.end()&&p[id]){p[id]->u.fs_d.value=std::atof(i->second.c_str());mark(id);}};
  auto setB=[&](const char*k,int id){auto i=m.find(k);if(i!=m.end()&&p[id]){p[id]->u.bd.value=i->second=="true";mark(id);}};
@@ -354,7 +354,7 @@ static void randomizeNative(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef**p
   int cells=r.cols*r.rows;double k=double(r.count)/std::max(1,cells);bool perCell=candidate.s.engine=="ascii"||candidate.s.engine=="shapes";
   if(r.points<1500000&&r.count>200&&(!perCell||(k>.12&&k<.92))){best=candidate;break;}
  }
- if(haveBest){setRollParams(p,best);out_data->out_flags|=PF_OutFlag_FORCE_RERENDER;}
+ if(haveBest){{std::lock_guard<std::mutex>lock(customCharsMutex);customTextOrderByEffect[in_data->effect_ref]=false;}setRollParams(p,best);out_data->out_flags|=PF_OutFlag_FORCE_RERENDER;}
 }
 
 typedef struct _DRAWBOT_ObjectRef* DRAWBOT_ObjectRef;
