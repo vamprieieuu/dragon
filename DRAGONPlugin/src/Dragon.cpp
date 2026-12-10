@@ -178,7 +178,7 @@ static void pathSvg(const std::string&d,Gdiplus::GraphicsPath&gp){
 }
 static std::vector<unsigned char> rasterAsciiCells(const dragon::Result&res,const std::vector<dragon::Glyph>&glyphs,int w,int h){
  std::vector<unsigned char>out(size_t(w)*h*4,0);if(res.cells.empty()||res.cw<=0||res.ch<=0)return out;
- const int scale=4,mw=std::max(1,int(std::ceil(res.cw*scale))),mh=std::max(1,int(std::ceil(res.ch*scale)));
+ int scale=4;auto maskBytes=[&](int q){double ww=std::ceil(res.cw*q),hh=std::ceil(res.ch*q);if(ww<1||hh<1||ww>8192||hh>8192)return std::numeric_limits<unsigned long long>::max();return (unsigned long long)ww*(unsigned long long)hh*(unsigned long long)std::max<size_t>(1,glyphs.size());};while(scale>1&&maskBytes(scale)>64ull*1024ull*1024ull)--scale;double mdw=std::ceil(res.cw*scale),mdh=std::ceil(res.ch*scale);if(mdw>8192||mdh>8192)return out;const int mw=std::max(1,int(mdw)),mh=std::max(1,int(mdh));
  std::unordered_map<std::string,size_t>lookup;for(size_t i=0;i<glyphs.size();++i)lookup.emplace(glyphs[i].label,i);
  std::vector<std::vector<unsigned char>>masks(glyphs.size());
  for(size_t gi=0;gi<glyphs.size();++gi){const auto&glyph=glyphs[gi];if(glyph.commands.empty())continue;
