@@ -2,6 +2,9 @@
 # D20 animated control validation
 name: Build
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [dragon-phase2-cpp]
@@ -102,20 +105,28 @@ jobs:
           Add-Content $env:GITHUB_STEP_SUMMARY "- Architecture: Windows x64"
           Add-Content $env:GITHUB_STEP_SUMMARY "- Embedded resources: preset JSON and all bundled font files"
 
-      - name: Upload DRAGON.aex
-        id: upload_aex
-        uses: actions/upload-artifact@v4
+      - name: Publish standalone DRAGON.aex release
+        id: release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
         with:
-          name: DRAGON.aex
-          path: build/DRAGONPlugin/Release/DRAGON.aex
-          if-no-files-found: error
-          compression-level: 0
+          tag_name: dragon-latest
+          name: DRAGON - Latest Build
+          target_commitish: ${{ github.sha }}
+          body: |
+            Latest validated DRAGON native After Effects plug-in build.
+            Download the standalone DRAGON.aex file below. No ZIP or folder is required.
+          files: build/DRAGONPlugin/Release/DRAGON.aex
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          make_latest: true
 
-      - name: Add download link to workflow summary
+      - name: Add direct download link to workflow summary
+        if: github.event_name != 'pull_request'
         shell: pwsh
-        env:
-          ARTIFACT_URL: ${{ steps.upload_aex.outputs.artifact-url }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:ARTIFACT_URL)) { throw 'GitHub did not return the DRAGON.aex artifact URL.' }
+          $downloadUrl = 'https://github.com/vamprieieuu/dragon/releases/download/dragon-latest/DRAGON.aex'
           Add-Content $env:GITHUB_STEP_SUMMARY '## Download'
-          Add-Content $env:GITHUB_STEP_SUMMARY "[⬇ Download DRAGON.aex]($env:ARTIFACT_URL)"
+          Add-Content $env:GITHUB_STEP_SUMMARY "[⬇ Download DRAGON.aex]($downloadUrl)"
+          Add-Content $env:GITHUB_STEP_SUMMARY ''
+          Add-Content $env:GITHUB_STEP_SUMMARY 'This is the standalone .aex file, not a ZIP archive.'
