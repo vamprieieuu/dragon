@@ -39,7 +39,8 @@
     slashes: ' .-/\\|X#',
     alien: ' #%&(38:HJLPSUVXZ\\^`cefksx}',
     circuits1: ')147:;=IJ]',
-    circuits2: ')14:EFIJNOde\\'
+    circuits2: ')14:EFIJNOde\\',
+    typewriter: ' ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:;!?@#$%&*+-=/()[]{}<>_'
   };
 
   // ---------- helpers ----------
