@@ -291,15 +291,13 @@
   "Newsprint": {
     "engine": "shapes",
     "shape": "dot",
-    "cell": 4.5,
-    "minSize": 0.04,
-    "maxSize": 1.6,
-    "depth": 1.15,
+    "cell": 6,
+    "minSize": 0,
+    "maxSize": 1.35,
+    "depth": 1,
     "colorMode": "single",
     "fg": "#151515",
-    "bg": "none",
-    "emptyBelow": 0.005,
-    "contrast": 1.2
+    "bg": "none"
   },
   "Braille Ghost": {
     "engine": "shapes",
@@ -350,17 +348,13 @@
   "Engraving": {
     "engine": "shapes",
     "shape": "lineH",
-    "cell": 3.5,
-    "minSize": 0.04,
-    "maxSize": 1.6,
-    "depth": 1.2,
+    "cell": 4,
+    "minSize": 0,
+    "maxSize": 1,
+    "depth": 1.1,
     "colorMode": "single",
     "fg": "#1b1b1b",
-    "bg": "none",
-    "emptyBelow": 0.005,
-    "contrast": 1.2,
-    "dither": "bayer4",
-    "ditherStrength": 0.75
+    "bg": "none"
   },
   "Alien Signal": {
     "engine": "ascii",
