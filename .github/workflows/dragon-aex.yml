@@ -105,6 +105,14 @@ jobs:
           Add-Content $env:GITHUB_STEP_SUMMARY "- Architecture: Windows x64"
           Add-Content $env:GITHUB_STEP_SUMMARY "- Embedded resources: preset JSON and all bundled font files"
 
+      - name: Upload DRAGON.aex as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DRAGON.aex
+          path: build/DRAGONPlugin/Release/DRAGON.aex
+          if-no-files-found: error
+          compression-level: 0
+
       - name: Publish standalone DRAGON.aex release
         id: release
         if: github.event_name != 'pull_request'
