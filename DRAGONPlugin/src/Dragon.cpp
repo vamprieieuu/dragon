@@ -30,6 +30,7 @@
 #include <mutex>
 #include <sstream>
 #include <memory>
+#include <limits>
 #include <chrono>
 #include <atomic>
 #pragma comment(lib,"gdiplus.lib")
