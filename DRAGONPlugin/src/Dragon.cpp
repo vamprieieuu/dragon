@@ -411,7 +411,7 @@ static void drawJewelControl(PF_InData*in_data,PF_EventExtra*extra,JewelUIState&
  {auto*ds=(const DragonDrawbotSuite1*)dp;auto*ss=(const DragonDrawbotSupplierSuite1*)sp;auto*us=(const DragonDrawbotSurfaceSuite1*)up;DRAWBOT_SupplierRef supplier=nullptr;DRAWBOT_SurfaceRef surface=nullptr;if(ds->GetSupplier(draw,&supplier)!=PF_Err_NONE||ds->GetSurface(draw,&surface)!=PF_Err_NONE)goto done_surface;auto pixels=jewelBitmap(st.hover,st.pressed);DRAWBOT_ImageRef image=nullptr;if(!pixels.empty()&&ss->NewImageFromBuffer(supplier,280,65,280*4,6,pixels.data(),&image)==PF_Err_NONE&&image){DRAWBOT_PointF32 pos{float(extra->effect_win.current_frame.left),float(extra->effect_win.current_frame.top)};us->DrawImage(surface,image,&pos,1.f);ss->ReleaseObject((DRAWBOT_ObjectRef)image);}}
  done_surface:basic->ReleaseSuite("DRAWBOT Surface Suite",1);done_supplier:basic->ReleaseSuite("DRAWBOT Supplier Suite",1);done_draw:basic->ReleaseSuite("DRAWBOT Draw Suite",1);done_custom:basic->ReleaseSuite(kPFEffectCustomUISuite,kPFEffectCustomUISuiteVersion1);
 }
-static PF_Err DragonEvent(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef**p,PF_EventExtra*extra){
+static PF_Err DragonEventCore(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef**p,PF_EventExtra*extra){
  if(!extra)return PF_Err_NONE;
  if(extra->e_type==PF_Event_NEW_CONTEXT){if(extra->contextH)gJewelStates[extra->contextH]=JewelUIState{};return PF_Err_NONE;}
  if(extra->e_type==PF_Event_CLOSE_CONTEXT){gJewelStates.erase(extra->contextH);return PF_Err_NONE;}
@@ -428,6 +428,8 @@ static PF_Err DragonEvent(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef**p,P
   default:return PF_Err_NONE;
  }
 }
+
+static PF_Err DragonEvent(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef**p,PF_EventExtra*extra){__try{return DragonEventCore(in_data,out_data,p,extra);}__except(EXCEPTION_EXECUTE_HANDLER){return PF_Err_NONE;}}
 
 static void applyPreset(dragon::Settings&s,const std::string&name){auto m=parsePreset(presetObject(name));if(m.empty())return;auto st=[&](const char*k,std::string&v){auto i=m.find(k);if(i!=m.end())v=i->second;};auto nu=[&](const char*k,double&v){auto i=m.find(k);if(i!=m.end())v=std::atof(i->second.c_str());};auto bo=[&](const char*k,bool&v){auto i=m.find(k);if(i!=m.end())v=i->second=="true";};
  st("engine",s.engine);st("pxPalette",s.pxPalette);st("pxAlgo",s.pxAlgo);st("detail",s.detail);st("bloomMode",s.bloomMode);st("charset",s.charset);st("customChars",s.customChars);st("fit",s.fit);st("dither",s.dither);st("algo",s.algo);st("palette",s.palette);st("chroma",s.chroma);st("dropColor",s.dropColor);st("shape",s.shape);st("colorMode",s.colorMode);st("fg",s.fg);st("bg",s.bg);st("bgColor",s.bgColor);st("dispType",s.dispType);st("outline",s.outline);st("outlineColor",s.outlineColor);st("aberrationBlend",s.aberrationBlend);st("bloomBlend",s.bloomBlend);
