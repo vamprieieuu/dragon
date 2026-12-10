@@ -51,7 +51,7 @@ jobs:
         run: node NativeCore/tests/reference_fixture.js Dungeon/js/engine.js build/NativeCore/Release/dragon_engine_fixture.exe
 
       - name: Validate original presets
-        run: node NativeCore/tools/validate_presets.js NativeCore/data/presets.json
+        run: node NativeCore/tools/validate_presets.js NativeCore/data/presets.json Dungeon/js/presets.js
 
       - name: Validate JavaScript syntax
         shell: pwsh
