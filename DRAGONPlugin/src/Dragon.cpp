@@ -70,7 +70,9 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  PF_Err e=PF_Err_NONE;PF_ParamDef def;(void)params;(void)output;
  P("Choose a spell",24,2,"Custom|Golden Grimoire|Pixel Crypt|Arcade Tomb|CRT Ghost|Blood Fraktur|Paper Fraktur|Green Terminal|Matrix Hex|VHS Blocks|Game Boy|Macintosh 1-bit|Synthwave|Riso Print|8-bit Hero|Game Boy Sprite|Pico Dungeon|Glitch Terminal|VHS Static|Newsprint|Braille Ghost|Crosshatch Crypt|Neon Rings|Engraving",PRESET);
  AEFX_CLR_STRUCT(def);def.param_type=PF_Param_BUTTON;PF_STRCPY(def.name,"Randomize");def.flags=PF_ParamFlag_SUPERVISE;def.u.button_d.u.namesptr="Roll";def.uu.id=RANDOMIZE;if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
- P("Engine",4,1,"ASCII|Dither|Shapes|Pixel Art",ENG);\n AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("ASCII","On",1,PF_ParamFlag_SUPERVISE,ASCII_ON);\n AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Dither","On",0,PF_ParamFlag_SUPERVISE,DITHER_ON);\n AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Shapes","On",0,PF_ParamFlag_SUPERVISE,SHAPES_ON);\n AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Pixel Art","On",0,PF_ParamFlag_SUPERVISE,PIXEL_ON);
+ P("Engine",4,1,"ASCII|Dither|Shapes|Pixel Art",ENG);
+ AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("ASCII","On",1,PF_ParamFlag_SUPERVISE,ASCII_ON);
+ AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Dither","On",0,PF_ParamFlag_SUPERVISE,DITHER_ON);\n AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Shapes","On",0,PF_ParamFlag_SUPERVISE,SHAPES_ON);\n AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Pixel Art","On",0,PF_ParamFlag_SUPERVISE,PIXEL_ON);
 
  AEFX_CLR_STRUCT(def);def.flags=0;PF_ADD_TOPIC("ASCII",ASCII_START);
  F("Cell Size",1,300,5,CELL);F("Cell Width",.3,3.0,.8,ASPECT);
