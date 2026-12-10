@@ -132,7 +132,7 @@
   // ---------- sampling ----------
   // img: {width,height,data RGBA}. Returns cell grid with tone-mapped "ink" (0 = paper, 1 = full ink).
   function sample(img, Wpt, Hpt, cw, ch, s) {
-    var cols = Math.max(1, Math.floor(Wpt / cw + 1e-6)), rows = Math.max(1, Math.floor(Hpt / ch + 1e-6));
+    cw = Math.max(0.25, cw); ch = Math.max(0.25, ch); var estimate = Math.max(1, Math.floor(Wpt / cw + 1e-6)) * Math.max(1, Math.floor(Hpt / ch + 1e-6)); if (estimate > 1500000) { var gridScale = Math.sqrt(estimate / 1500000); cw *= gridScale; ch *= gridScale; } var cols = Math.max(1, Math.floor(Wpt / cw + 1e-6)), rows = Math.max(1, Math.floor(Hpt / ch + 1e-6));
     var ox = (Wpt - cols * cw) / 2, oy = (Hpt - rows * ch) / 2;
     var sx = img.width / Wpt, sy = img.height / Hpt, D = img.data, N = cols * rows;
     var ink = new Float32Array(N), alpha = new Float32Array(N), rgb = new Float32Array(N * 3);
@@ -171,7 +171,7 @@
 
   // ---------- colour assignment ----------
   function colorPicker(s, grid) {
-    if (s.colorMode === 'original') {
+    if (s.colorMode === 'source') { return function (i) { return rgbToHex(Math.round(grid.rgb[i * 3]), Math.round(grid.rgb[i * 3 + 1]), Math.round(grid.rgb[i * 3 + 2])); }; }\n    if (s.colorMode === 'original') {
       return function (i) {
         var q = 16; // group similar colours
         return rgbToHex(Math.round(grid.rgb[i * 3] / q) * q, Math.round(grid.rgb[i * 3 + 1] / q) * q, Math.round(grid.rgb[i * 3 + 2] / q) * q);
@@ -324,7 +324,7 @@
       // luminance mode: palette sorted light -> dark, ink picks the level
       var order = pal.map(function (_, i) { return i; }).sort(function (a, b) { return lum[b] - lum[a]; });
       var vals = new Float32Array(N);
-      for (var i = 0; i < N; i++) vals[i] = (g.alpha[i] < (s.alphaCut == null ? 0.02 : s.alphaCut) && !s.invert) ? -1e9 : Math.max(0, Math.min(1, g.ink[i] + (s.threshold || 0)));
+      for (var i = 0; i < N; i++) vals[i] = (g.alpha[i] < (s.alphaCut == null ? 0.02 : s.alphaCut) && !s.invert) ? -1e9 : Math.max(0, Math.min(1, g.ink[i] + (s.threshold || 0) + (s.randomShuffle > 0 ? (hash01(i, s.seed) - 0.5) * s.randomShuffle * 0.25 : 0)));
       var q = quantize(vals, g.cols, g.rows, pal.length, s.algo, s.strength, s.seed);
       for (var k = 0; k < N; k++) idx[k] = q[k] < 0 ? -1 : order[q[k]];
     }
@@ -352,7 +352,7 @@
         var v = g.rgb[i * 3 + ch] / 255;
         v = v + (s.brightness || 0); v = (v - 0.5) * (s.contrast == null ? 1 : s.contrast) + 0.5;
         v = Math.pow(Math.max(0, Math.min(1, v)), s.gamma || 1); if (s.invert) v = 1 - v;
-        buf[i * 3 + ch] = v * 255 - (s.threshold || 0) * 255;
+        buf[i * 3 + ch] = v * 255 - (s.threshold || 0) * 255 + (s.randomShuffle > 0 ? (hash01(i, s.seed) - 0.5) * s.randomShuffle * 48 : 0);
       }
       if (s.grain) { var gr = (hash01(i, s.seed) - 0.5) * s.grain * 255; buf[i * 3] += gr; buf[i * 3 + 1] += gr; buf[i * 3 + 2] += gr; }
     }
@@ -429,7 +429,7 @@
       if (masked(g, s, ii)) continue;
       var t = n ? (lv[ii] < 0 ? -1 : lv[ii] / (n - 1)) : Math.pow(g.ink[ii], s.depth || 1);
       if (t <= 0) continue;
-      var sz = cell * (mn + (mx - mn) * t);
+      if (s.randomShuffle > 0) t = Math.max(0, Math.min(1, t + (hash01(ii, s.seed) - 0.5) * s.randomShuffle * 0.3)); var sz = cell * (mn + (mx - mn) * t);
       if (sz < 0.05) continue;
       bag.add(pk(ii), shapeD(s.shape, g.ox + (c + 0.5) * cell, g.oy + (rr + 0.5) * cell, sz, cell, s), g.oy + (rr + 0.5) * cell, s.shape === 'cross' ? 12 : s.shape === 'ring' ? 6 : 4);
     }
