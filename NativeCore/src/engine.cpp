@@ -32,7 +32,7 @@ const std::map<std::string,std::vector<std::string>> PALS={
 };
 const std::map<std::string,std::string> SETS={
  {"standard"," .:-=+*#%@"},{"dense"," .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"},
- {"blocks"," ░▒▓█"},{"fraktur","ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"},{"caps","ABCDEFGHIJKLMNOPQRSTUVWXYZ"},{"binary"," 01"},{"hex"," 0123456789ABCDEF"},{"symbols"," ·:+×*#"},{"slashes"," .-/\\|X#"},{"alien"," #%&(38:HJLPSUVXZ\\^`cefksx}"},{"circuits1",")147:;=IJ]"},{"circuits2",")14:EFIJNOde\\"}};
+ {"blocks"," ░▒▓█"},{"fraktur","ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"},{"caps","ABCDEFGHIJKLMNOPQRSTUVWXYZ"},{"binary"," 01"},{"hex"," 0123456789ABCDEF"},{"symbols"," ·:+×*#"},{"slashes"," .-/\\|X#"},{"alien"," #%&(38:HJLPSUVXZ\\^`cefksx}"},{"circuits1",")147:;=IJ]"},{"circuits2",")14:EFIJNOde\\"},{"typewriter"," ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:;!?@#$%&*+-=/()[]{}<>_"}};
 uint32_t u32(int v){return static_cast<uint32_t>(v);} uint32_t jsToUint32(double v){if(!std::isfinite(v)||v==0)return 0;double t=std::fmod(std::trunc(v),4294967296.0);if(t<0)t+=4294967296.0;return static_cast<uint32_t>(t);} double clamp(double v,double a,double b){return std::max(a,std::min(b,v));}
 int jsRound(double v){return static_cast<int>(std::floor(v+0.5));}
 std::string f2(double v){char b[64]; std::snprintf(b,sizeof(b),"%.2f",std::floor(v*100.0+0.5)/100.0); std::string s=b; while(s.size()>1&&s.back()=='0')s.pop_back(); if(s.back()=='.')s.pop_back(); return s;}
