@@ -171,7 +171,8 @@
 
   // ---------- colour assignment ----------
   function colorPicker(s, grid) {
-    if (s.colorMode === 'source') { return function (i) { return rgbToHex(Math.round(grid.rgb[i * 3]), Math.round(grid.rgb[i * 3 + 1]), Math.round(grid.rgb[i * 3 + 2])); }; }\n    if (s.colorMode === 'original') {
+    if (s.colorMode === 'source') { return function (i) { return rgbToHex(Math.round(grid.rgb[i * 3]), Math.round(grid.rgb[i * 3 + 1]), Math.round(grid.rgb[i * 3 + 2])); }; }
+    if (s.colorMode === 'original') {
       return function (i) {
         var q = 16; // group similar colours
         return rgbToHex(Math.round(grid.rgb[i * 3] / q) * q, Math.round(grid.rgb[i * 3 + 1] / q) * q, Math.round(grid.rgb[i * 3 + 2] / q) * q);
