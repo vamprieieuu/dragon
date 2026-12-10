@@ -4,11 +4,15 @@ name: Build
 
 on:
   push:
-    branches: [dragon-phase2-cpp]
+    branches: [dragon-phase2-cpp, dragon-rework-from-295]
     paths:
       - 'DRAGONPlugin/**'
       - 'NativeCore/**'
       - 'Dungeon/js/engine.js'
+      - 'Dungeon/js/presets.js'
+      - 'NativeCore/data/presets.json'
+      - 'NativeCore/tests/**'
+      - 'NativeCore/tools/**'
       - 'Dungeon/fonts/**'
       - '.github/workflows/**'
   pull_request:
@@ -16,6 +20,10 @@ on:
       - 'DRAGONPlugin/**'
       - 'NativeCore/**'
       - 'Dungeon/js/engine.js'
+      - 'Dungeon/js/presets.js'
+      - 'NativeCore/data/presets.json'
+      - 'NativeCore/tests/**'
+      - 'NativeCore/tools/**'
       - 'Dungeon/fonts/**'
       - '.github/workflows/**'
   workflow_dispatch:
