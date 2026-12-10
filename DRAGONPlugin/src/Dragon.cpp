@@ -98,7 +98,10 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  P("Arabic Letters",2,1,"Connected words|Separate letters",ARABIC_JOIN);
  P("Custom Text Layout",2,1,"Distribute characters|Whole text as ASCII",TEXT_MODE);
  AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Reverse Order","On",0,PF_ParamFlag_SUPERVISE,REVERSE_ORDER);
- F("Random Shuffle",0,1,0,RANDOM_SHUFFLE);\n P("Edge Structure",3,1,"Off|Edges Only|Fill + Edges",EDGE_MODE);\n F("Edge Threshold",0,1,.25,EDGE_THRESHOLD);\n F("Edge Stroke Width",.5,12,1,EDGE_STROKE);
+ F("Random Shuffle",0,1,0,RANDOM_SHUFFLE);
+ P("Edge Structure",3,1,"Off|Edges Only|Fill + Edges",EDGE_MODE);
+ F("Edge Threshold",0,1,.25,EDGE_THRESHOLD);
+ F("Edge Stroke Width",.5,12,1,EDGE_STROKE);
  AEFX_CLR_STRUCT(def);PF_END_TOPIC(ASCII_END);
 
  AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_START_COLLAPSED;PF_ADD_TOPIC("Dither Engine",DITHER_START);
