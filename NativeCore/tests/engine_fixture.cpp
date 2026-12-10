@@ -20,4 +20,10 @@ for(const auto&a:algos){Settings q;q.engine="dither";q.pixel=2.5;q.algo=a;q.pale
 const std::vector<std::string> shapes={"dot","square","diamond","cross","ring","lineH","lineV","lineD"};
 for(const auto&a:shapes){Settings q;q.engine="shapes";q.shape=a;q.cell=3.5;q.minSize=.1;q.maxSize=1.2;q.stroke=.16;q.depth=1.1;q.colorMode="palette";q.palette="cyber";q.levels=4;q.dither="bayer4";q.ditherStrength=.8;std::string nm="shape-"+a;emit(nm.c_str(),build(im,32,24,q));}
 for(const auto&a:std::vector<std::string>{"noise","glitch"}){Settings q;q.engine="dither";q.pixel=2.25;q.algo="atkinson";q.palette="grey8";q.dispType=a;q.dispAmount=4.5;q.dispScale=7;q.seed=13;std::string nm="disp-"+a;emit(nm.c_str(),build(im,32,24,q));}
+s=Settings{};s.engine="ascii";s.charset="custom";s.customChars=" .+#";s.cell=4;s.aspect=.8;s.dither="bayer4";s.ditherStrength=.8;s.colorMode="source";emit("ascii-source",build(im,32,24,s,gl));
+s=Settings{};s.engine="dither";s.pixel=2;s.algo="blue";s.palette="cyber";s.chroma="nearest";s.strength=.8;s.randomShuffle=.25;s.seed=17;emit("dither-shuffle",build(im,32,24,s));
+s=Settings{};s.engine="shapes";s.shape="dot";s.cell=4;s.minSize=.05;s.maxSize=1.2;s.randomShuffle=.3;s.seed=13;emit("shape-shuffle",build(im,32,24,s));
+Settings edge;edge.engine="ascii";edge.cell=4;edge.aspect=.8;edge.edgeMode=1;edge.edgeThreshold=.01;edge.edgeStrokeWidth=2;auto edgeOnly=buildAscii(im,32,24,edge,gl);if(edgeOnly.count<=0)return 3;edge.edgeMode=2;auto edgeFill=buildAscii(im,32,24,edge,gl);if(edgeFill.count<edgeOnly.count)return 4;
+Settings news;news.engine="shapes";news.shape="dot";news.cell=6;news.maxSize=1.35;news.fg="#151515";if(buildShapes(im,32,24,news).count<=0)return 5;
+Settings engraving;engraving.engine="shapes";engraving.shape="lineH";engraving.cell=4;engraving.maxSize=1;if(buildShapes(im,32,24,engraving).count<=0)return 6;
 }
