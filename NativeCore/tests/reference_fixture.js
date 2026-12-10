@@ -21,7 +21,7 @@ const cases=[
 ['ascii-source',{engine:'ascii',charset:'custom',customChars:' .+#',cell:4,aspect:.8,dither:'bayer4',ditherStrength:.8,colorMode:'source'},glyphs],
 ['dither-shuffle',{engine:'dither',pixel:2,algo:'blue',palette:'cyber',chroma:'nearest',strength:.8,randomShuffle:.25,seed:17}],
 ['shape-shuffle',{engine:'shapes',shape:'dot',cell:4,minSize:.05,maxSize:1.2,randomShuffle:.3,seed:13}],
-...['alien','circuits1','circuits2'].map(c=>['ascii-'+c,{engine:'ascii',charset:c,cell:4,aspect:.8,dither:'bayer4',ditherStrength:.8,colorMode:'source'},glyphs]),
+...['alien','circuits1','circuits2','typewriter'].map(c=>['ascii-'+c,{engine:'ascii',charset:c,cell:4,aspect:.8,dither:'bayer4',ditherStrength:.8,colorMode:'source'},glyphs]),
 ...['monitorGlow','gameBoyDMG','oil6','retrotronic','gothicBit','curiosities','cgaPalette1','cgaPalette1Bright','cgaPalette0Bright'].map(p=>['s1-palette-'+p,{engine:'dither',pixel:2,algo:'blue',palette:p,chroma:'nearest',strength:.85,dropColor:'none'}])
 ];
 const expected=[];
