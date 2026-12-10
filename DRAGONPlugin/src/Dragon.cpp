@@ -211,7 +211,7 @@ static void applyPresetToParams(PF_InData*in_data,PF_ParamDef**p,int presetIndex
  auto setN=[&](const char*k,int id){auto i=m.find(k);if(i!=m.end()&&p[id]){p[id]->u.fs_d.value=std::atof(i->second.c_str());mark(id);}};
  auto setB=[&](const char*k,int id){auto i=m.find(k);if(i!=m.end()&&p[id]){p[id]->u.bd.value=i->second=="true";mark(id);}};
  auto setS=[&](const char*k,int id,const std::vector<std::string>&v){auto i=m.find(k);if(i==m.end()||!p[id])return;auto q=std::find(v.begin(),v.end(),i->second);if(q!=v.end()){p[id]->u.pd.value=int(q-v.begin())+1;mark(id);}};
- setS("engine",ENG,{"ascii","dither","shapes","pixel"});
+ setS("engine",ENG,{"ascii","dither","shapes","pixel"});if(p[ASCII_ON]){p[ASCII_ON]->u.bd.value=m["engine"]=="ascii";mark(ASCII_ON);}if(p[DITHER_ON]){p[DITHER_ON]->u.bd.value=m["engine"]=="dither";mark(DITHER_ON);}if(p[SHAPES_ON]){p[SHAPES_ON]->u.bd.value=m["engine"]=="shapes";mark(SHAPES_ON);}if(p[PIXEL_ON]){p[PIXEL_ON]->u.bd.value=m["engine"]=="pixel";mark(PIXEL_ON);}
  setS("charset",CHARSET,{"standard","dense","blocks","fraktur","caps","binary","hex","symbols","slashes","custom"});
  setS("fit",FIT,{"fill","grid"});setS("detail",DETAIL,{"simple","pixel","full"});
  setS("dither",m["engine"]=="shapes"?SHAPE_DITHER:DITHER,{"none","bayer2","bayer4","bayer8","bayer16","halftone","radial","linesH","linesV","linesD","white","blue","floyd","atkinson","stucki","sierraLite"});
@@ -330,7 +330,7 @@ static void setRollParams(PF_ParamDef**p,const RollChoice&c){
  auto check=[&](int id,bool v){if(p[id]){p[id]->u.bd.value=v;mark(id);}};
  auto col=[&](int id,const std::string&v){BYTE r=0,g=0,b=0;if(p[id]&&color(v,r,g,b)){p[id]->u.cd.value.red=r;p[id]->u.cd.value.green=g;p[id]->u.cd.value.blue=b;mark(id);}};
  auto indexOf=[](const std::string&v,const std::vector<std::string>&a){auto i=std::find(a.begin(),a.end(),v);return i==a.end()?1:int(i-a.begin())+1;};
- popv(ENG,indexOf(s.engine,{"ascii","dither","shapes","pixel"}));popv(CHARSET,indexOf(s.charset,{"standard","dense","blocks","fraktur","caps","binary","hex","symbols","slashes","custom"}));
+ popv(ENG,indexOf(s.engine,{"ascii","dither","shapes","pixel"}));check(ASCII_ON,s.engine=="ascii");check(DITHER_ON,s.engine=="dither");check(SHAPES_ON,s.engine=="shapes");check(PIXEL_ON,s.engine=="pixel");popv(CHARSET,indexOf(s.charset,{"standard","dense","blocks","fraktur","caps","binary","hex","symbols","slashes","custom"}));
  if(c.font<=24){popv(FONT_CATEGORY,1);popv(FONT,c.font);}else if(c.font<=34){popv(FONT_CATEGORY,2);popv(EN_FONT,c.font-24);}else{popv(FONT_CATEGORY,3);popv(SYMBOL_FONT,c.font-34);}popv(FIT,indexOf(s.fit,{"fill","grid"}));popv(DETAIL,indexOf(s.detail,{"simple","pixel","full"}));popv(s.engine=="shapes"?SHAPE_DITHER:DITHER,indexOf(s.dither,{"none","bayer2","bayer4","bayer8","bayer16","halftone","radial","linesH","linesV","linesD","white","blue","floyd","atkinson","stucki","sierraLite"}));
  popv(ALGO,indexOf(s.algo,{"bayer2","bayer4","bayer8","bayer16","halftone","radial","linesH","linesV","linesD","white","blue","floyd","atkinson","stucki","sierraLite"}));
  popv(s.engine=="ascii"||s.engine=="shapes"?CPAL:PAL,indexOf(s.palette,{"mono","grey4","grey8","gameboy","cga0","cga1","pico8","rgb3","sepia","riso","cyber","custom"}));popv(CHROMA,indexOf(s.chroma,{"luma","nearest"}));
