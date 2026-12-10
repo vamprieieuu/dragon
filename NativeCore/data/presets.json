@@ -12,8 +12,7 @@
     "invert": true,
     "emptyBelow": 0.06,
     "colorMode": "palette",
-    "palette": "custom",
-    "customPalette": "#3a1d0c #8c5a26 #e9c27a #fff4d6",
+    "palette": "sepia",
     "bg": "color",
     "bgColor": "#050304"
   },
@@ -31,8 +30,7 @@
     "invert": true,
     "emptyBelow": 0.04,
     "colorMode": "palette",
-    "palette": "custom",
-    "customPalette": "#2a0b3d #8c3cdd #ff3355 #ffd1dc",
+    "palette": "gothicBit",
     "bg": "color",
     "bgColor": "#020103"
   },
@@ -149,8 +147,7 @@
     "jitter": 0.2,
     "glitch": 0.3,
     "colorMode": "palette",
-    "palette": "custom",
-    "customPalette": "#003b12 #00a83a #6dff9a #e6ffe9",
+    "palette": "monitorGlow",
     "bg": "color",
     "bgColor": "#000000"
   },
