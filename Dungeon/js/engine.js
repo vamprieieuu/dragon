@@ -36,7 +36,10 @@
     binary: ' 01',
     hex: ' 0123456789ABCDEF',
     symbols: ' ·:+×*#',
-    slashes: ' .-/\\|X#'
+    slashes: ' .-/\\|X#',
+    alien: ' #%&(38:HJLPSUVXZ\\^`cefksx}',
+    circuits1: ')147:;=IJ]',
+    circuits2: ')14:EFIJNOde\\'
   };
 
   // ---------- helpers ----------
