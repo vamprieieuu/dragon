@@ -16,8 +16,8 @@ struct Layer { std::string color; std::vector<Band> bands; };
 struct Result { double W=0,H=0; std::vector<Layer> layers; int count=0,points=0,cols=0,rows=0; std::string text; std::vector<std::vector<std::pair<std::string,std::string>>> cells; double ox=0,oy=0,cw=0,ch=0; std::vector<std::string> palette; };
 struct Settings {
  std::string engine="ascii", pxPalette="auto", pxAlgo="none", detail="simple", bloomMode="baked", charset="fraktur", customChars=" .:-=+*#%@", fit="fill", dither="bayer4", algo="bayer8", palette="grey4", customPalette="#02031e #ed1438 #f6eddb", chroma="luma", dropColor="lightest", shape="dot", colorMode="single", fg="#ee3745", bg="none", bgColor="#ffffff", dispType="none", outline="none", outlineColor="#000000", aberrationBlend="screen", bloomBlend="screen";
- double brightness=0,contrast=1,gamma=1,emptyBelow=.05,alphaCut=.02,cell=6,aspect=.8,glyphScale=.96,depth=1,offset=0,ditherStrength=.8,jitter=0,glitch=0,pixel=3,threshold=0,strength=1,minSize=0,maxSize=1,stroke=.18,levels=0,grain=0,dispAmount=12,dispScale=60,aberration=0,aberrationOpacity=.8,bloomRadius=4,bloomIntensity=.8,pxSize=10,colors=8,cleanup=1;
- int seed=7,pixelRes=6; bool invert=false,autoSort=true,bloom=false; bool useEngineStack=false,asciiEnabled=true,ditherEnabled=false,shapesEnabled=false,pixelEnabled=false;
+ double animationTime=0,randomShuffle=0,randomSpeed=0; double brightness=0,contrast=1,gamma=1,emptyBelow=.05,alphaCut=.02,cell=6,aspect=.8,glyphScale=.96,depth=1,offset=0,ditherStrength=.8,jitter=0,glitch=0,pixel=3,threshold=0,strength=1,minSize=0,maxSize=1,stroke=.18,levels=0,grain=0,dispAmount=12,dispScale=60,aberration=0,aberrationOpacity=.8,bloomRadius=4,bloomIntensity=.8,pxSize=10,colors=8,cleanup=1;
+ int seed=7,pixelRes=6; bool invert=false,autoSort=true,bloom=false,reverseOrder=false; bool useEngineStack=false,asciiEnabled=true,ditherEnabled=false,shapesEnabled=false,pixelEnabled=false;
 };
 struct Grid { int cols=0,rows=0; double ox=0,oy=0,cw=0,ch=0; std::vector<float> ink,alpha,rgb; };
 std::vector<std::string> charsets();
