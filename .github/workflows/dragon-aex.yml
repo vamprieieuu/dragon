@@ -2,6 +2,9 @@
 # D20 animated control validation
 name: Build
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [dragon-phase2-cpp, dragon-rework-from-295]
@@ -118,6 +121,23 @@ jobs:
           path: build/DRAGONPlugin/Release/DRAGON.aex
           if-no-files-found: error
           compression-level: 0
+
+      - name: Publish standalone DRAGON.aex preview
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: dragon-rework-295-preview
+          name: DRAGON - Build 295 Rework Preview
+          body: Native AEX preview built from the Build 295 baseline and verified by GitHub Actions.
+          files: build/DRAGONPlugin/Release/DRAGON.aex
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          prerelease: true
+
+      - name: Add standalone link to workflow summary
+        shell: pwsh
+        run: |
+          Add-Content $env:GITHUB_STEP_SUMMARY '## Standalone download'
+          Add-Content $env:GITHUB_STEP_SUMMARY '[⬇ Download standalone DRAGON.aex](https://github.com/vamprieieuu/dragon/releases/download/dragon-rework-295-preview/DRAGON.aex)'
 
       - name: Add download link to workflow summary
         shell: pwsh
