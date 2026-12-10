@@ -12,9 +12,10 @@
     "invert": true,
     "emptyBelow": 0.06,
     "colorMode": "palette",
-    "palette": "sepia",
+    "palette": "custom",
     "bg": "color",
-    "bgColor": "#050304"
+    "bgColor": "#050304",
+    "customPalette": "#3a1d0c #8c5a26 #e9c27a #fff4d6"
   },
   "Pixel Crypt": {
     "engine": "ascii",
@@ -30,9 +31,10 @@
     "invert": true,
     "emptyBelow": 0.04,
     "colorMode": "palette",
-    "palette": "gothicBit",
+    "palette": "custom",
     "bg": "color",
-    "bgColor": "#020103"
+    "bgColor": "#020103",
+    "customPalette": "#2a0b3d #8c3cdd #ff3355 #ffd1dc"
   },
   "Arcade Tomb": {
     "engine": "ascii",
@@ -147,9 +149,10 @@
     "jitter": 0.2,
     "glitch": 0.3,
     "colorMode": "palette",
-    "palette": "monitorGlow",
+    "palette": "custom",
     "bg": "color",
-    "bgColor": "#000000"
+    "bgColor": "#000000",
+    "customPalette": "#003b12 #00a83a #6dff9a #e6ffe9"
   },
   "VHS Blocks": {
     "engine": "ascii",
@@ -288,13 +291,15 @@
   "Newsprint": {
     "engine": "shapes",
     "shape": "dot",
-    "cell": 6,
-    "minSize": 0,
-    "maxSize": 1.35,
-    "depth": 1,
+    "cell": 4.5,
+    "minSize": 0.04,
+    "maxSize": 1.6,
+    "depth": 1.15,
     "colorMode": "single",
     "fg": "#151515",
-    "bg": "none"
+    "bg": "none",
+    "emptyBelow": 0.005,
+    "contrast": 1.2
   },
   "Braille Ghost": {
     "engine": "shapes",
@@ -345,13 +350,17 @@
   "Engraving": {
     "engine": "shapes",
     "shape": "lineH",
-    "cell": 4,
-    "minSize": 0,
-    "maxSize": 1,
-    "depth": 1.1,
+    "cell": 3.5,
+    "minSize": 0.04,
+    "maxSize": 1.6,
+    "depth": 1.2,
     "colorMode": "single",
     "fg": "#1b1b1b",
-    "bg": "none"
+    "bg": "none",
+    "emptyBelow": 0.005,
+    "contrast": 1.2,
+    "dither": "bayer4",
+    "ditherStrength": 0.75
   },
   "Alien Signal": {
     "engine": "ascii",
@@ -378,14 +387,14 @@
     "charset": "symbols",
     "font": "file:matrix code nfi.ttf",
     "fit": "grid",
-    "cell": 6,
+    "cell": 5,
     "aspect": 0.8,
     "glyphScale": 1,
     "dither": "bayer4",
     "ditherStrength": 1,
     "invert": true,
-    "emptyBelow": 0.02,
-    "colorMode": "single",
+    "emptyBelow": 0.005,
+    "colorMode": "source",
     "fg": "#fdfdfd",
     "bg": "color",
     "bgColor": "#000000",
@@ -398,7 +407,7 @@
     "charset": "hex",
     "font": "file:matrix code nfi.ttf",
     "fit": "grid",
-    "cell": 8,
+    "cell": 7,
     "aspect": 0.6,
     "glyphScale": 1,
     "dither": "blue",
@@ -410,8 +419,10 @@
     "bg": "color",
     "bgColor": "#000000",
     "reverseOrder": false,
-    "randomShuffle": 0.3,
-    "animationSpeed": 10
+    "randomShuffle": 0.35,
+    "animationSpeed": 12,
+    "jitter": 0.15,
+    "glitch": 0.18
   },
   "Motherboard": {
     "engine": "ascii",
@@ -425,12 +436,14 @@
     "ditherStrength": 0,
     "invert": false,
     "emptyBelow": 0.02,
-    "colorMode": "single",
+    "colorMode": "palette",
     "fg": "#fdfdfd",
     "bg": "color",
     "bgColor": "#000000",
     "reverseOrder": false,
-    "randomShuffle": 0.25,
-    "animationSpeed": 20
+    "randomShuffle": 0.3,
+    "animationSpeed": 16,
+    "palette": "custom",
+    "customPalette": "#06131b #0b5d63 #16b6a4 #b3f7d8"
   }
 }
