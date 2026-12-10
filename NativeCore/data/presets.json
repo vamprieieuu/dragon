@@ -358,7 +358,7 @@
   },
   "Alien Signal": {
     "engine": "ascii",
-    "charset": "symbols",
+    "charset": "alien",
     "font": "file:fam-code.ttf",
     "fit": "grid",
     "cell": 4,
@@ -398,7 +398,7 @@
   },
   "Matrix 2": {
     "engine": "ascii",
-    "charset": "hex",
+    "charset": "binary",
     "font": "file:matrix code nfi.ttf",
     "fit": "grid",
     "cell": 7,
@@ -420,7 +420,7 @@
   },
   "Motherboard": {
     "engine": "ascii",
-    "charset": "symbols",
+    "charset": "circuits2",
     "font": "file:fam-code.ttf",
     "fit": "grid",
     "cell": 4.5,
