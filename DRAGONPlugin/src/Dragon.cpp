@@ -215,7 +215,7 @@ static void applyPresetToParams(PF_InData*in_data,PF_ParamDef**p,int presetIndex
  auto setB=[&](const char*k,int id){auto i=m.find(k);if(i!=m.end()&&p[id]){p[id]->u.bd.value=i->second=="true";mark(id);}};
  auto setS=[&](const char*k,int id,const std::vector<std::string>&v){auto i=m.find(k);if(i==m.end()||!p[id])return;auto q=std::find(v.begin(),v.end(),i->second);if(q!=v.end()){p[id]->u.pd.value=int(q-v.begin())+1;mark(id);}};
  setS("engine",ENG,{"ascii","dither","shapes","pixel"});if(p[ASCII_ON]){p[ASCII_ON]->u.bd.value=m["engine"]=="ascii";mark(ASCII_ON);}if(p[DITHER_ON]){p[DITHER_ON]->u.bd.value=m["engine"]=="dither";mark(DITHER_ON);}if(p[SHAPES_ON]){p[SHAPES_ON]->u.bd.value=m["engine"]=="shapes";mark(SHAPES_ON);}if(p[PIXEL_ON]){p[PIXEL_ON]->u.bd.value=m["engine"]=="pixel";mark(PIXEL_ON);}
- setS("charset",CHARSET,{"standard","dense","blocks","fraktur","caps","binary","hex","symbols","slashes","custom"});
+ setS("charset",CHARSET,{"standard","dense","blocks","fraktur","caps","binary","hex","symbols","slashes","custom","alien","circuits1","circuits2","typewriter"});
  setS("fit",FIT,{"fill","grid"});setS("detail",DETAIL,{"simple","pixel","full"});
  setS("dither",m["engine"]=="shapes"?SHAPE_DITHER:DITHER,{"none","bayer2","bayer4","bayer8","bayer16","halftone","radial","linesH","linesV","linesD","white","blue","floyd","atkinson","stucki","sierraLite"});
  setS("algo",ALGO,{"bayer2","bayer4","bayer8","bayer16","halftone","radial","linesH","linesV","linesD","white","blue","floyd","atkinson","stucki","sierraLite"});
