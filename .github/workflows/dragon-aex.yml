@@ -103,9 +103,19 @@ jobs:
           Add-Content $env:GITHUB_STEP_SUMMARY "- Embedded resources: preset JSON and all bundled font files"
 
       - name: Upload DRAGON.aex
+        id: upload_aex
         uses: actions/upload-artifact@v4
         with:
           name: DRAGON.aex
           path: build/DRAGONPlugin/Release/DRAGON.aex
           if-no-files-found: error
           compression-level: 0
+
+      - name: Add download link to workflow summary
+        shell: pwsh
+        env:
+          ARTIFACT_URL: ${{ steps.upload_aex.outputs.artifact-url }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:ARTIFACT_URL)) { throw 'GitHub did not return the DRAGON.aex artifact URL.' }
+          Add-Content $env:GITHUB_STEP_SUMMARY '## Download'
+          Add-Content $env:GITHUB_STEP_SUMMARY "[⬇ Download DRAGON.aex]($env:ARTIFACT_URL)"
