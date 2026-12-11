@@ -489,7 +489,7 @@ static PF_Err Drag(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
         const float startY=float(ex->u.do_click.continue_refcon[1]);
         bool moved=ex->u.do_click.continue_refcon[2]!=0||std::fabs(currentY-startY)>2.f;
         ex->u.do_click.continue_refcon[2]=moved?1:0;
-        if(!ex->u.do_click.last_time){ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;}
+        if(!ex->u.do_click.last_time){ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;}
         const bool droppedOnStrip=currentY>=float(frame->top+20)&&currentY<=float(frame->top+50);
         if(selected>=0&&selected<int(gImportedGradients.size())&&(!moved||droppedOnStrip)){
             auto* target=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
