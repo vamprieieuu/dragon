@@ -81,8 +81,9 @@ static PF_Err OpenStopColorPicker(PF_InData* in_data,PF_ParamDef** params){
     auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!g)return PF_Err_OUT_OF_MEMORY;
     selected=g->selected;if(selected>=0&&selected<g->count){sample.red=g->stops[selected].r;sample.green=g->stops[selected].g;sample.blue=g->stops[selected].b;sample.alpha=1.f;}
     PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);if(selected<0)return PF_Err_NONE;
-    PFAppSuite6* app=nullptr;SPErr se=in_data->pica_basicP->AcquireSuite(kPFAppSuite,kPFAppSuiteVersion6,reinterpret_cast<const void**>(&app));
-    if(se||!app)return PF_Err_INTERNAL_STRUCT_DAMAGED;
+    const void* appSuiteP=nullptr;SPErr se=in_data->pica_basicP->AcquireSuite(kPFAppSuite,kPFAppSuiteVersion6,&appSuiteP);
+    if(se||!appSuiteP)return PF_Err_INTERNAL_STRUCT_DAMAGED;
+    PFAppSuite6* app=const_cast<PFAppSuite6*>(static_cast<const PFAppSuite6*>(appSuiteP));
     PF_Err err=(PF_Err)app->PF_AppColorPickerDialog("Gradient Stop Color",&sample,TRUE,&chosen);
     in_data->pica_basicP->ReleaseSuite(kPFAppSuite,kPFAppSuiteVersion6);
     if(err==PF_Interrupt_CANCEL)return PF_Err_NONE;if(err)return err;
