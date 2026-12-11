@@ -483,6 +483,21 @@ static PF_Err Drag(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
     if(ex->effect_win.area!=PF_EA_CONTROL||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
     const int idx=static_cast<int>(ex->u.do_click.continue_refcon[0]);
     const float startX=float(ex->u.do_click.continue_refcon[1]);
+    if(idx>=2000&&ex->u.do_click.last_time){
+        const int selected=idx-2000;const bool moved=ex->u.do_click.continue_refcon[2]!=0;
+        const PF_Rect* frame=&ex->effect_win.current_frame;
+        const float dropY=float(ex->u.do_click.screen_point.v);
+        const bool droppedOnStrip=dropY>=float(frame->top+20)&&dropY<=float(frame->top+50);
+        if(selected>=0&&selected<int(gImportedGradients.size())&&(!moved||droppedOnStrip)){
+            auto* target=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
+            if(target){*target=gImportedGradients[selected];gImportedSelected=selected;gSelectedOpacity=0;PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
+                if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=target->opacity[0].opacity*100.f;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+                if(params[kGradientSmoothnessParam]){params[kGradientSmoothnessParam]->u.fs_d.value=target->smoothness;params[kGradientSmoothnessParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+                params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
+            }
+        }
+        ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;
+    }
     bool moved=ex->u.do_click.continue_refcon[2]!=0;
     const float currentX=float(ex->u.do_click.screen_point.h);
     if(std::fabs(currentX-startX)>2.f)moved=true;
@@ -503,19 +518,18 @@ static PF_Err Drag(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
 PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_LayerDef*,PF_EventExtra* ex) {
     if(!ex)return PF_Err_NONE;
     if(ex->e_type==PF_Event_ADJUST_CURSOR && ex->effect_win.area==PF_EA_CONTROL &&
-       ex->effect_win.index==kGradientUiParam && !gImportedGradients.empty()){
+       ex->effect_win.index==kGradientUiParam){
         const PF_Rect* f=&ex->effect_win.current_frame;
-        const float x=float(ex->u.adjust_cursor.screen_point.h), y=float(ex->u.adjust_cursor.screen_point.v);
-        const float left=float(f->left+10), top=float(f->top+20.f);
-        int hover=-1;
-        if(x>=left&&x<left+8.f*44.f&&y>=top+100.f&&y<top+100.f+4.f*44.f){
-            const int col=std::max(0,std::min(7,int((x-left)/44.f)));
-            const int row=std::max(0,std::min(3,int((y-(top+100.f))/44.f)));
-            const int index=visibleGradientIndex(gImportedPage*32+row*8+col);
-            if(index>=0&&index<int(gImportedGradients.size()))hover=index;
-        }
-        if(hover!=gImportedHover){gImportedHover=hover;ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;}
-        if(hover>=0)ex->u.adjust_cursor.set_cursor=PF_Cursor_FINGER_POINTER;
+        const float x=float(ex->u.adjust_cursor.screen_point.h),y=float(ex->u.adjust_cursor.screen_point.v);
+        const float left=float(f->left+10),top=float(f->top+20);
+        const float pw=(float(f->right-f->left-20)-28.f)/8.f;
+        bool hover=false;
+        if(y>=top+100.f&&y<top+152.f&&x>=left&&x<float(f->right-10))hover=true;
+        if(y>=top+190.f&&y<top+212.f&&x>=left&&x<float(f->right-10)&&gImportedGradients.size()>gBaseGradientCount)hover=true;
+        if(y>=top+154.f&&y<=top+176.f)hover=true;
+        if(y>=top+215.f&&y<=top+235.f)hover=true;
+        ex->u.adjust_cursor.set_cursor=hover?PF_Cursor_FINGER_POINTER:PF_Cursor_ARROW;
+        if(hover)ex->evt_out_flags|=PF_EO_HANDLED_EVENT;
         return PF_Err_NONE;
     }
     switch(ex->e_type){case PF_Event_DRAW:return Draw(in_data,out,params,ex);case PF_Event_DO_CLICK:return Click(in_data,out,params,ex);case PF_Event_DRAG:return Drag(in_data,out,params,ex);default:return PF_Err_NONE;}
