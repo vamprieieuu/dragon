@@ -150,6 +150,30 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_E
             }
             if(pen)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)pen);if(br)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)br);if(path)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)path);
         }
+
+        // Native HSV picker and 12 gradient-family thumbnails.
+        auto paintCell=[&](float x,float y,float w,float h,float rr,float gg,float bb){
+            DRAWBOT_ColorRGBA cc{Clamp01(rr),Clamp01(gg),Clamp01(bb),1}; DRAWBOT_BrushRef brush=nullptr; DRAWBOT_PathRef pth=nullptr;
+            if(!db.supplier_suiteP->NewBrush(supplier,&cc,&brush)&&!db.supplier_suiteP->NewPath(supplier,&pth)){
+                DRAWBOT_RectF32 rc{x,y,w,h}; db.path_suiteP->AddRect(pth,&rc); db.surface_suiteP->FillPath(surface,brush,pth,kDRAWBOT_FillType_Default);
+            }
+            if(pth)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)pth); if(brush)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)brush);
+        };
+        auto hsvToRgb=[](float h,float s,float v,float& r,float& gg,float& b){
+            float c=v*s,x=c*(1.f-std::fabs(std::fmod(h/60.f,2.f)-1.f)),m=v-c;r=gg=b=0;
+            if(h<60){r=c;gg=x;}else if(h<120){r=x;gg=c;}else if(h<180){gg=c;b=x;}else if(h<240){gg=x;b=c;}else if(h<300){r=x;b=c;}else{r=c;b=x;}r+=m;gg+=m;b+=m;
+        };
+        const float px=left,py=top+58.f,sw=116.f,sh=112.f;
+        if(g->selected>=0&&g->selected<g->count){
+            const Stop& st=g->stops[g->selected];float mx=std::max(st.r,std::max(st.g,st.b)),mn=std::min(st.r,std::min(st.g,st.b)),d=mx-mn,h=0;
+            if(d>1e-6f){if(mx==st.r)h=60.f*std::fmod((st.g-st.b)/d,6.f);else if(mx==st.g)h=60.f*((st.b-st.r)/d+2.f);else h=60.f*((st.r-st.g)/d+4.f);if(h<0)h+=360.f;}
+            for(int yy=0;yy<16;++yy)for(int xx=0;xx<24;++xx){float r,gg,b;hsvToRgb(h,float(xx)/23.f,1.f-float(yy)/15.f,r,gg,b);paintCell(px+xx*sw/24.f,py+yy*sh/16.f,sw/24.f+1,sh/16.f+1,r,gg,b);}
+            for(int yy=0;yy<64;++yy){float r,gg,b;hsvToRgb(float(yy)*360.f/64.f,1,1,r,gg,b);paintCell(px+122.f,py+yy*sh/64.f,13.f,sh/64.f+1,r,gg,b);}
+        }
+        static const float family[12][4][3]={
+          {{.02f,.01f,.08f},{.20f,.03f,.28f},{.75f,.08f,.35f},{1,.72f,.30f}},{{.02f,.05f,.12f},{.08f,.30f,.52f},{.45f,.65f,.78f},{.92f,.95f,1}},{{.02f,.02f,.08f},{.15f,.05f,.42f},{.05f,.75f,.85f},{1,.25f,.55f}},{{.03f,.04f,.02f},{.15f,.35f,.08f},{.55f,.70f,.16f},{.85f,.90f,.45f}},{{.12f,.02f,.08f},{.45f,.04f,.18f},{.85f,.22f,.20f},{1,.72f,.48f}},{{.02f,.02f,.05f},{.18f,.12f,.28f},{.42f,.35f,.55f},{.82f,.75f,.82f}},{{.01f,.06f,.08f},{.02f,.32f,.38f},{.15f,.72f,.65f},{.72f,.95f,.82f}},{{.02f,.02f,.03f},{.30f,.18f,.12f},{.70f,.42f,.20f},{.95f,.78f,.45f}},{{.02f,.02f,.02f},{.35f,.35f,.38f},{.68f,.68f,.70f},{.96f,.96f,.94f}},{{.02f,.02f,.08f},{.10f,.18f,.48f},{.45f,.12f,.55f},{.95f,.30f,.55f}},{{.03f,.02f,.12f},{.25f,.08f,.45f},{.65f,.25f,.62f},{.98f,.72f,.82f}},{{.01f,.04f,.08f},{.02f,.35f,.55f},{.10f,.72f,.78f},{.78f,.95f,.88f}}
+        };
+        for(int n=0;n<12;++n){float xx=left+158.f+(n%3)*109.f,yy=py+(n/3)*31.f;for(int k=0;k<4;++k)paintCell(xx+k*25.f,yy,25.f,23.f,family[n][k][0],family[n][k][1],family[n][k][2]);}
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     }
     ReleaseDrawbotSuites(in_data,&db);ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;
