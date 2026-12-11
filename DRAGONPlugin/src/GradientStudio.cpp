@@ -493,9 +493,11 @@ std::string PaletteHex(PF_InData* in_data,PF_ParamDef** params) {
     // Resample the editable gradient uniformly so stop positions and midpoint values
     // are represented by the actual DRAGON palette instead of treating every stop equally.
     constexpr int kPaletteSamples=32;
+    const bool reverse=params&&params[kGradientReverseParam]&&params[kGradientReverseParam]->u.bd.value;
     for(int i=0;i<kPaletteSamples;++i){
-        float rr=0,gg=0,bb=0;Sample(g,float(i)/float(kPaletteSamples-1),&rr,&gg,&bb);
-        const float alpha=SampleOpacity(g,float(i)/float(kPaletteSamples-1));char h[10];std::snprintf(h,sizeof(h),"#%02X%02X%02X%02X",int(Clamp01(rr)*255+.5f),int(Clamp01(gg)*255+.5f),int(Clamp01(bb)*255+.5f),int(Clamp01(alpha)*255+.5f));
+        const float t=float(i)/float(kPaletteSamples-1),sampleT=reverse?1.f-t:t;
+        float rr=0,gg=0,bb=0;Sample(g,sampleT,&rr,&gg,&bb);
+        const float alpha=SampleOpacity(g,sampleT);char h[10];std::snprintf(h,sizeof(h),"#%02X%02X%02X%02X",int(Clamp01(rr)*255+.5f),int(Clamp01(gg)*255+.5f),int(Clamp01(bb)*255+.5f),int(Clamp01(alpha)*255+.5f));
         if(i)out<<' ';out<<h;
     }
     PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);return out.str();
