@@ -25,6 +25,7 @@ constexpr int kRemoveGradientParam = 100;
 constexpr int kRemoveAllImportedParam = 107;
 constexpr int kMainColorsEnabledParam = 108;
 constexpr int kRandomGradientEnabledParam = 110;
+constexpr int kGradientTargetParam = 111;
 constexpr int kGradientLibraryParam = 101;
 constexpr int kMaxStops = 32;
 constexpr int kMinStops = 2;
