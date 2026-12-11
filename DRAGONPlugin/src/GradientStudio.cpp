@@ -196,10 +196,10 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
 
         // The selected stop is edited with AE's native Selected Stop Color control.
         // Keep a large color chip here so the active stop is always obvious.
-        const float py=top+58.f;
+        
         if(!gImportedGradients.empty()){
             constexpr int perPage=30, cols=4;
-            constexpr float cell=42.f, gap=6.f;
+            constexpr float cell=36.f, gap=6.f;
             const int pages=(int(gImportedGradients.size())+perPage-1)/perPage;
             const int page=std::min(gImportedPage,std::max(0,pages-1));
             const float gridY=top+356.f;
@@ -228,7 +228,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
                 }
             }
             // Vertical page navigation replaces the old left/right preview controls.
-            const float navY=top+770.f;
+            const float navY=top+710.f;
             paintCell(left,navY,width,28.f,.20f,.23f,.29f);
             paintCell(left,navY+36.f,width,28.f,.20f,.23f,.29f);
             paintCell(left+8.f,navY+8.f,width-16.f,3.f,.43f,.48f,.56f);
@@ -366,9 +366,9 @@ PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_L
         const float x=float(ex->u.adjust_cursor.screen_point.h), y=float(ex->u.adjust_cursor.screen_point.v);
         const float left=float(f->left+10), top=float(f->top+366.f);
         int hover=-1;
-        if(x>=left&&x<=left+4.f*48.f&&y>=top&&y<top+8.f*48.f){
-            const int col=std::max(0,std::min(3,int((x-left)/48.f)));
-            const int row=std::max(0,std::min(7,int((y-top)/48.f)));
+        if(x>=left&&x<=left+4.f*42.f&&y>=top&&y<top+8.f*42.f){
+            const int col=std::max(0,std::min(3,int((x-left)/42.f)));
+            const int row=std::max(0,std::min(7,int((y-top)/42.f)));
             const int index=gImportedPage*30+row*4+col;
             if(index>=0&&index<int(gImportedGradients.size()))hover=index;
         }
