@@ -17,6 +17,7 @@ const cases=[
 ['dither-fx',{engine:'dither',pixel:2,algo:'blue',palette:'riso',chroma:'nearest',strength:.9,dropColor:'lightest',dispType:'wave',dispAmount:2,dispScale:9}],
 ...['bayer2','bayer4','bayer8','bayer16','halftone','radial','linesH','linesV','linesD','white','blue','floyd','atkinson','stucki','sierraLite'].map(a=>['dither-'+a,{engine:'dither',pixel:2.5,algo:a,palette:'pico8',chroma:'luma',strength:.85,dropColor:'none'}]),
 ...['dot','square','diamond','cross','ring','lineH','lineV','lineD'].map(a=>['shape-'+a,{engine:'shapes',shape:a,cell:3.5,minSize:.1,maxSize:1.2,stroke:.16,depth:1.1,colorMode:'palette',palette:'cyber',levels:4,dither:'bayer4',ditherStrength:.8}]),
+['neon-rings',{engine:'shapes',shape:'ring',cell:8,minSize:.15,maxSize:1,stroke:.14,levels:0,depth:1,invert:true,colorMode:'palette',palette:'cyber',bg:'color',bgColor:'#0d0221',dither:'halftone'}],
 ...['noise','glitch'].map(a=>['disp-'+a,{engine:'dither',pixel:2.25,algo:'atkinson',palette:'grey8',dispType:a,dispAmount:4.5,dispScale:7,seed:13}]),
 ['ascii-source',{engine:'ascii',charset:'custom',customChars:' .+#',cell:4,aspect:.8,dither:'bayer4',ditherStrength:.8,colorMode:'source'},glyphs],
 ['dither-shuffle',{engine:'dither',pixel:2,algo:'blue',palette:'cyber',chroma:'nearest',strength:.8,randomShuffle:.25,seed:17}],
