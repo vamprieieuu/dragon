@@ -12,16 +12,16 @@
 #include <string>
 
 namespace dragon_ui {
-constexpr int kGradientUiParam = 97;
-constexpr int kImportGrdParam = 98;
+constexpr int kGradientUiParam = 99;
+constexpr int kImportGrdParam = 100;
 constexpr int kStopColorParam = 96;
-constexpr int kGradientSmoothnessParam = 102;
-constexpr int kGradientOpacityParam = 103;
-constexpr int kGradientReverseParam = 104;
-constexpr int kGradientDitherParam = 105;
-constexpr int kGradientEnableParam = 106;
+constexpr int kGradientSmoothnessParam = 104;
+constexpr int kGradientOpacityParam = 105;
+constexpr int kGradientReverseParam = 106;
+constexpr int kGradientDitherParam = 107;
+constexpr int kGradientEnableParam = 97;
 constexpr int kGradientPresetParam = 1;
-constexpr int kGradientLibraryParam = 101;
+constexpr int kGradientLibraryParam = 98;
 constexpr int kMaxStops = 32;
 constexpr int kMinStops = 2;
 constexpr A_long kArbVersion = 1;
@@ -55,6 +55,7 @@ std::string PaletteHex(PF_InData*,PF_ParamDef**,bool allowGradient);
 PF_Err RandomizeGradient(PF_InData*,PF_ParamDef**);
 PF_Err ImportGrd(PF_InData*,PF_OutData*,PF_ParamDef**,bool append=false);
 PF_Err RemoveImported(PF_InData*,PF_OutData*,PF_ParamDef**);
+PF_Err RemoveAllImported(PF_InData*,PF_OutData*,PF_ParamDef**);
 void SetLibraryGroup(int group);
 PF_Err DisableMainPalette(PF_InData*,PF_ParamDef**);
 PF_Err ApplyMainColorPalette(PF_InData* in_data,PF_ParamDef** params,int group);
