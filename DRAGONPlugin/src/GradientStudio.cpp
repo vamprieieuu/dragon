@@ -305,7 +305,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
         };
         auto paintGradientTile=[&](const GradientData& preset,const std::string& label,float x,float y,float w,float h,bool selected){
             paintCell(x-1.f,y-1.f,w+2.f,h+2.f,selected?1.f:.12f,selected?.72f:.14f,selected?.22f:.17f);
-            const float previewH=h-10.f;constexpr int slices=96;
+            const float previewH=h-10.f;constexpr int slices=64;
             for(int k=0;k<slices;++k){float rr,gg,bb;Sample(&preset,(float(k)+.5f)/slices,&rr,&gg,&bb);paintCell(x+k*w/slices,y,w/slices+1.f,previewH,rr,gg,bb);}
             paintLabel(label,x+2.f,y+previewH+9.f,w-4.f);
         };
