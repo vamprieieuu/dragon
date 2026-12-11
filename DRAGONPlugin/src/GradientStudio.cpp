@@ -2,6 +2,11 @@
 #include <cstdio>
 #include <cstring>
 #include <sstream>
+#include <fstream>
+#include <map>
+#include <vector>
+#include <windows.h>
+#include <commdlg.h>
 
 namespace dragon_ui {
 static PF_Err AcquireDrawbotSuites(PF_InData* in_data, DRAWBOT_Suites* db) {
@@ -184,4 +189,133 @@ std::string PaletteHex(PF_InData* in_data,PF_ParamDef** params) {
     std::ostringstream out;for(int i=0;i<g->count;++i){char h[8];std::snprintf(h,sizeof(h),"#%02X%02X%02X",int(Clamp01(g->stops[i].r)*255+.5f),int(Clamp01(g->stops[i].g)*255+.5f),int(Clamp01(g->stops[i].b)*255+.5f));if(i)out<<' ';out<<h;}
     PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);return out.str();
 }
+}
+
+
+namespace {
+struct GrdValue {
+    enum Kind { Empty, Number, String, Object, List } kind=Empty;
+    double number=0;
+    std::string text, classId;
+    std::map<std::string,GrdValue> fields;
+    std::vector<GrdValue> items;
+};
+class GrdReader {
+    const std::vector<unsigned char>& b; size_t p=0;
+public:
+    explicit GrdReader(const std::vector<unsigned char>& bytes):b(bytes){}
+    size_t pos()const{return p;}
+    void need(size_t n){if(n>b.size()-std::min(p,b.size()))throw std::runtime_error("truncated GRD descriptor");}
+    std::vector<unsigned char> take(size_t n){need(n);std::vector<unsigned char> x(b.begin()+p,b.begin()+p+n);p+=n;return x;}
+    uint8_t u8(){need(1);return b[p++];}
+    uint16_t u16(){need(2);uint16_t v=(uint16_t(b[p])<<8)|b[p+1];p+=2;return v;}
+    int16_t i16(){return (int16_t)u16();}
+    uint32_t u32(){need(4);uint32_t v=(uint32_t(b[p])<<24)|(uint32_t(b[p+1])<<16)|(uint32_t(b[p+2])<<8)|b[p+3];p+=4;return v;}
+    int32_t i32(){return (int32_t)u32();}
+    int64_t i64(){uint64_t v=0;for(int i=0;i<8;i++)v=(v<<8)|u8();return (int64_t)v;}
+    double f64(){uint64_t bits=(uint64_t)i64();double v;std::memcpy(&v,&bits,sizeof(v));return v;}
+    std::string rawString(size_t n){auto x=take(n);return std::string(x.begin(),x.end());}
+    std::string ident(){uint32_t n=u32();return n?rawString(n):rawString(4);}
+    std::string unicode(){uint32_t n=u32();if(n>100000)throw std::runtime_error("unreasonable GRD string");std::string out;for(uint32_t i=0;i<n;i++){uint16_t c=u16();if(c<0x80)out.push_back(char(c));else if(c<0x800){out.push_back(char(0xC0|(c>>6)));out.push_back(char(0x80|(c&63)));}else{out.push_back(char(0xE0|(c>>12)));out.push_back(char(0x80|((c>>6)&63)));out.push_back(char(0x80|(c&63)));}}return out;}
+};
+static GrdValue readDescriptor(GrdReader& r,int depth);
+static GrdValue readValue(GrdReader& r,const std::string& type,int depth){
+    if(depth>64)throw std::runtime_error("GRD nesting too deep");
+    GrdValue v;
+    if(type=="bool"){v.kind=GrdValue::Number;v.number=r.u8()?1:0;}
+    else if(type=="long"){v.kind=GrdValue::Number;v.number=r.i32();}
+    else if(type=="comp"){v.kind=GrdValue::Number;v.number=(double)r.i64();}
+    else if(type=="doub"){v.kind=GrdValue::Number;v.number=r.f64();}
+    else if(type=="UntF"){r.take(4);v.kind=GrdValue::Number;v.number=r.f64();}
+    else if(type=="enum"){r.ident();v.kind=GrdValue::String;v.text=r.ident();}
+    else if(type=="TEXT"){v.kind=GrdValue::String;v.text=r.unicode();}
+    else if(type=="Objc"||type=="GlbO"||type==" ob "){v=readDescriptor(r,depth+1);}
+    else if(type=="VlLs"){v.kind=GrdValue::List;uint32_t n=r.u32();if(n>100000)throw std::runtime_error("GRD list too large");v.items.reserve(n);for(uint32_t i=0;i<n;i++)v.items.push_back(readValue(r,r.rawString(4),depth+1));}
+    else if(type=="type"||type=="GlbC"||type=="Clss"){v.kind=GrdValue::String;v.text=r.ident();}
+    else if(type=="alis"||type=="tdta"||type=="Pth "){uint32_t n=r.u32();r.take(n);}
+    else if(type=="ObAr"){v.kind=GrdValue::List;uint32_t n=r.u32();if(n>100000)throw std::runtime_error("GRD object array too large");for(uint32_t i=0;i<n;i++)v.items.push_back(readDescriptor(r,depth+1));}
+    else throw std::runtime_error("unsupported GRD value type: "+type);
+    return v;
+}
+static GrdValue readDescriptor(GrdReader& r,int depth){
+    if(depth>64)throw std::runtime_error("GRD descriptor nesting too deep");
+    GrdValue v;v.kind=GrdValue::Object;v.text=r.unicode();v.classId=r.ident();uint32_t n=r.u32();if(n>100000)throw std::runtime_error("too many GRD descriptor entries");
+    for(uint32_t i=0;i<n;i++){std::string key=r.ident();std::string type=r.rawString(4);v.fields.emplace(key,readValue(r,type,depth+1));}
+    return v;
+}
+static const GrdValue* field(const GrdValue& v,const char* key){auto i=v.fields.find(key);return i==v.fields.end()?nullptr:&i->second;}
+static double number(const GrdValue& v,double fallback=0){return v.kind==GrdValue::Number&&std::isfinite(v.number)?v.number:fallback;}
+static std::string stringValue(const GrdValue* v){return v&&v->kind==GrdValue::String?v->text:std::string();}
+static double fieldNumber(const GrdValue& v,const char* key,double fallback=0){auto p=field(v,key);return p?number(*p,fallback):fallback;}
+static std::array<double,3> hsvRgb(double h,double s,double v){
+    h=std::fmod(h,360.0);if(h<0)h+=360.0;s=std::max(0.0,std::min(1.0,s));v=std::max(0.0,std::min(1.0,v));
+    double c=v*s,x=c*(1-std::fabs(std::fmod(h/60.0,2.0)-1)),m=v-c;double r=0,g=0,b=0;
+    if(h<60){r=c;g=x;}else if(h<120){r=x;g=c;}else if(h<180){g=c;b=x;}else if(h<240){g=x;b=c;}else if(h<300){r=x;b=c;}else{r=c;b=x;}
+    return {r+m,g+m,b+m};
+}
+static bool grdColor(const GrdValue& c,float& r,float& g,float& b){
+    auto n=[&](const char*k,double d=0){return fieldNumber(c,k,d);};
+    std::array<double,3> rgb{};
+    if(c.classId=="RGBC")rgb={n("Rd  "),n("Grn "),n("Bl  ")};
+    else if(c.classId=="HSBC"){rgb=hsvRgb(n("H   "),n("Strt")/100.0,n("Brgh")/100.0);for(auto&x:rgb)x*=255.0;}
+    else if(c.classId=="Grsc"){double x=255.0*(1.0-n("Gry ")/100.0);rgb={x,x,x};}
+    else if(c.classId=="CMYC"){double C=n("Cyn ")/100.0,M=n("Mgnt")/100.0,Y=n("Ylw ")/100.0,K=n("Blck")/100.0;rgb={255*(1-C)*(1-K),255*(1-M)*(1-K),255*(1-Y)*(1-K)};}
+    else return false;
+    r=float(std::max(0.0,std::min(255.0,rgb[0]))/255.0);g=float(std::max(0.0,std::min(255.0,rgb[1]))/255.0);b=float(std::max(0.0,std::min(255.0,rgb[2]))/255.0);return true;
+}
+static bool parseGrd(const std::vector<unsigned char>& bytes,GradientData& out){
+    GrdReader r(bytes);if(r.rawString(4)!="8BGR"||r.u16()!=5||r.u32()!=16)return false;
+    GrdValue root=readDescriptor(r,0);auto list=field(root,"GrdL");if(!list||list->kind!=GrdValue::List)return false;
+    for(const auto& entry:list->items){
+        auto g=field(entry,"Grad");if(!g||g->kind!=GrdValue::Object)continue;
+        auto form=field(g->fields.count("GrdF")?*field(*g,"GrdF"):GrdValue(),"value");
+        (void)form;
+        auto format=field(*g,"GrdF");if(format&&stringValue(format)=="ClNs")continue;
+        GradientData candidate{};candidate.version=kArbVersion;candidate.geometry=0;candidate.smoothness=(A_long)std::max(0.0,std::min(100.0,fieldNumber(*g,"Intr",4096)/4096.0*100.0));
+        auto colors=field(*g,"Clrs");if(colors&&colors->kind==GrdValue::List){
+            for(const auto& stop:colors->items){
+                if(candidate.count>=kMaxStops)break;
+                double pos=std::max(0.0,std::min(4096.0,fieldNumber(stop,"Lctn",0)))/4096.0;
+                double mid=std::max(0.0,std::min(100.0,fieldNumber(stop,"Mdpn",50)))/100.0;
+                float rr=0,gg=0,bb=0;auto type=field(stop,"Type");std::string kind=stringValue(type);
+                if(kind=="FrgC"){rr=gg=bb=0;}
+                else if(kind=="BckC"){rr=gg=bb=1;}
+                else{auto color=field(stop,"Clr ");if(!color||!grdColor(*color,rr,gg,bb))continue;}
+                candidate.stops[candidate.count++]={float(pos),float(std::max(.001,std::min(.999,mid))),rr,gg,bb,1};
+            }
+        }
+        if(candidate.count<2)continue;
+        std::sort(candidate.stops,candidate.stops+candidate.count,[](const Stop&a,const Stop&b){return a.position<b.position;});
+        auto trans=field(*g,"Trns");
+        if(trans&&trans->kind==GrdValue::List){
+            for(const auto& stop:trans->items){
+                if(candidate.opacityCount>=kMaxStops)break;
+                double pos=std::max(0.0,std::min(4096.0,fieldNumber(stop,"Lctn",0)))/4096.0;
+                double mid=std::max(.001,std::min(.999,fieldNumber(stop,"Mdpn",50)/100.0));
+                double opacity=fieldNumber(stop,"Opct",100);auto op=field(stop,"Opct");if(op&&op->kind==GrdValue::Number&&op->number<=1.0)opacity=op->number*100.0;
+                candidate.opacity[candidate.opacityCount++]={float(pos),float(mid),float(std::max(0.0,std::min(100.0,opacity))/100.0};
+            }
+        }
+        if(candidate.opacityCount<2){candidate.opacityCount=2;candidate.opacity[0]={0,.5f,1};candidate.opacity[1]={1,.5f,1};}
+        else std::sort(candidate.opacity,candidate.opacity+candidate.opacityCount,[](const OpacityStop&a,const OpacityStop&b){return a.position<b.position;});
+        candidate.selected=0;out=candidate;return true;
+    }
+    return false;
+}
+}
+PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params){
+    if(!in_data||!out_data||!params||!params[kGradientUiParam])return PF_Err_BAD_CALLBACK_PARAM;
+    wchar_t path[MAX_PATH]={};OPENFILENAMEW ofn{};ofn.lStructSize=sizeof(ofn);ofn.hwndOwner=(HWND)in_data->hwnd;ofn.lpstrFilter=L"Photoshop Gradient Files (*.grd)\\0*.grd\\0All Files (*.*)\\0*.*\\0\\0";ofn.lpstrFile=path;ofn.nMaxFile=MAX_PATH;ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_EXPLORER;
+    if(!GetOpenFileNameW(&ofn))return PF_Err_NONE;
+    try{
+        std::ifstream file(path,std::ios::binary);if(!file)return PF_Err_NONE;
+        std::vector<unsigned char> bytes((std::istreambuf_iterator<char>(file)),std::istreambuf_iterator<char>());
+        if(bytes.empty()||bytes.size()>64u*1024u*1024u)return PF_Err_BAD_CALLBACK_PARAM;
+        GradientData imported{};if(!parseGrd(bytes,imported))return PF_Err_BAD_CALLBACK_PARAM;
+        auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!current)return PF_Err_OUT_OF_MEMORY;
+        *current=imported;PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
+        params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
+        out_data->out_flags|=PF_OutFlag_FORCE_RERENDER;
+        return PF_Err_NONE;
+    }catch(...){return PF_Err_BAD_CALLBACK_PARAM;}
 }
