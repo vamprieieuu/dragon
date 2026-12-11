@@ -245,7 +245,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
         }
 
         if(!gImportedGradients.empty()){
-            constexpr int perPage=32, cols=8;
+            constexpr int perPage=32, cols=16;
             constexpr float cell=24.f, gap=4.f;
             const int visibleCount=visibleGradientCount();
             const int pages=(visibleCount+perPage-1)/perPage;
@@ -272,7 +272,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
                     paintCell(drawX+drawW-1.f,drawY-1.f,2.f,drawH+2.f,1.f,.78f,.22f);
                 }else if(hovered)paintCell(drawX-1.f,drawY-1.f,drawW+2.f,2.f,.95f,.96f,1.f);
             }
-            const float navY=top+184.f;
+            const float navY=top+122.f;
             paintCell(left,navY,width,18.f,.20f,.23f,.29f);
             paintCell(left,navY+22.f,width,18.f,.20f,.23f,.29f);
             paintCell(left+8.f,navY+7.f,width-16.f,2.f,.43f,.48f,.56f);
@@ -296,7 +296,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
     bool dirty=false,drag=false;int dragIndex=-1,hit=-1;
 
     // Compact 8-column browser: 32 small swatches per page.
-    const float gridY=top+62.f,navY=top+184.f;
+    const float gridY=top+62.f,navY=top+122.f;
     if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=navY&&y<=navY+42.f&&x>=left&&x<=right){
         const int pages=(visibleGradientCount()+31)/32;
         if(y<navY+20.f)gImportedPage=std::max(0,gImportedPage-1);
@@ -305,11 +305,11 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
         ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;
         return PF_Err_NONE;
     }
-    if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=gridY&&y<gridY+112.f&&x>=left&&x<left+8.f*28.f){
+    if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=gridY&&y<gridY+56.f&&x>=left&&x<left+16.f*28.f){
         constexpr float cell=24.f,gap=4.f;
-        const int col=std::max(0,std::min(7,int((x-left)/(cell+gap))));
-        const int row=std::max(0,std::min(3,int((y-gridY)/(cell+gap))));
-        const int index=visibleGradientIndex(gImportedPage*32+row*8+col);
+        const int col=std::max(0,std::min(15,int((x-left)/(cell+gap))));
+        const int row=std::max(0,std::min(1,int((y-gridY)/(cell+gap))));
+        const int index=visibleGradientIndex(gImportedPage*32+row*16+col);
         if(index>=0&&index<int(gImportedGradients.size())){
             *g=gImportedGradients[index];gImportedSelected=index;dirty=true;
         }
@@ -362,10 +362,10 @@ PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_L
         const float x=float(ex->u.adjust_cursor.screen_point.h), y=float(ex->u.adjust_cursor.screen_point.v);
         const float left=float(f->left+10), top=float(f->top+72.f);
         int hover=-1;
-        if(x>=left&&x<left+8.f*28.f&&y>=top&&y<top+4.f*28.f){
-            const int col=std::max(0,std::min(7,int((x-left)/28.f)));
-            const int row=std::max(0,std::min(3,int((y-top)/28.f)));
-            const int index=visibleGradientIndex(gImportedPage*32+row*8+col);
+        if(x>=left&&x<left+16.f*28.f&&y>=top&&y<top+2.f*28.f){
+            const int col=std::max(0,std::min(15,int((x-left)/28.f)));
+            const int row=std::max(0,std::min(1,int((y-top)/28.f)));
+            const int index=visibleGradientIndex(gImportedPage*32+row*16+col);
             if(index>=0&&index<int(gImportedGradients.size()))hover=index;
         }
         if(hover!=gImportedHover){gImportedHover=hover;ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;}
