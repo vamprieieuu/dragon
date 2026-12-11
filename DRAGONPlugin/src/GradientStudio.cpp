@@ -534,8 +534,8 @@ static PF_Err Click(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef* params[
             if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=opacity*100.f;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
         }
     }
-    if(!dirty&&!drag&&y>=top+28.f&&y<=top+42.f){
-        for(int i=0;i<g->count;++i)if(std::fabs(x-StopX(f,g->stops[i].position))<9.f){hit=i;break;}
+    if(!dirty&&!drag&&y>=top+26.f&&y<=top+46.f){
+        for(int i=0;i<g->count;++i)if(std::fabs(x-StopX(f,g->stops[i].position))<14.f){hit=i;break;}
         if(hit>=0&&(ex->u.do_click.modifiers&PF_Mod_OPT_ALT_KEY)&&g->count>kMinStops){for(int i=hit;i<g->count-1;++i)g->stops[i]=g->stops[i+1];--g->count;g->selected=std::min(g->selected,g->count-1);dirty=true;}
         else if(hit>=0){g->selected=hit;dirty=true;drag=true;dragIndex=hit;}
     }
