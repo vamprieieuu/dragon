@@ -711,7 +711,7 @@ PF_Err RemoveImported(PF_InData* in_data,PF_OutData*,PF_ParamDef** params){
     params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
     return PF_Err_NONE;
 }
-void SetLibraryGroup(int group){gMainPaletteGroup=std::max(0,std::min(kMainPaletteCount-1,group));gLibraryGroup=0;gImportedPage=0;gImportedHover=-1;}
+void SetLibraryGroup(int group){gMainPaletteGroup=group<0?-1:std::max(0,std::min(kMainPaletteCount-1,group));gLibraryGroup=0;gPresetPage=0;gUserPage=0;gImportedPage=0;gImportedHover=-1;}
 PF_Err ApplyMainColorPalette(PF_InData* in_data,PF_ParamDef** params,int group){
     if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value)return PF_Err_BAD_CALLBACK_PARAM;
     auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!g)return PF_Err_OUT_OF_MEMORY;
