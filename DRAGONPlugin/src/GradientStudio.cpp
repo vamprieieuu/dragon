@@ -1,6 +1,7 @@
 #include "GradientStudio.h"
 #include <cstdio>
 #include <cstring>
+#include <cwchar>
 #include <sstream>
 #include <array>
 #include <stdexcept>
@@ -36,7 +37,6 @@ static LRESULT CALLBACK colorEditProc(HWND h,UINT msg,WPARAM w,LPARAM l){
     if(msg==WM_COMMAND&&st){
         int id=LOWORD(w);wchar_t b[64]{};
         if(id>=300&&id<=302){
-            for(int i=0;i<7;++i)GetWindowTextW(st->fields[i],b,64), (i==0?void():void());
             if(id==300){GetWindowTextW(st->fields[0],b,64);if(b[0]==L'#')++b[0];wchar_t* end=nullptr;unsigned long v=wcstoul(b,&end,16);if(end==b||*end)return 0;st->r=float((v>>16)&255)/255.f;st->g=float((v>>8)&255)/255.f;st->b=float(v&255)/255.f;}
             if(id==301){long v[3]{};for(int i=0;i<3;++i){GetWindowTextW(st->fields[i+1],b,64);v[i]=wcstol(b,nullptr,10);}st->r=Clamp01(float(v[0])/255.f);st->g=Clamp01(float(v[1])/255.f);st->b=Clamp01(float(v[2])/255.f);}
             if(id==302){float v[3]{};for(int i=0;i<3;++i){GetWindowTextW(st->fields[i+4],b,64);v[i]=float(wcstod(b,nullptr));}float hue=std::fmod(v[0],360.f);if(hue<0)hue+=360.f;float sat=Clamp01(v[1]/100.f),val=Clamp01(v[2]/100.f),c=val*sat,x=c*(1.f-std::fabs(std::fmod(hue/60.f,2.f)-1.f)),m=val-c,rr=0,gg=0,bb=0;if(hue<60){rr=c;gg=x;}else if(hue<120){rr=x;gg=c;}else if(hue<180){gg=c;bb=x;}else if(hue<240){gg=x;bb=c;}else if(hue<300){rr=x;bb=c;}else{rr=c;bb=x;}st->r=rr+m;st->g=gg+m;st->b=bb+m;}
