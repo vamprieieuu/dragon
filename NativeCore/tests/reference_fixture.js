@@ -11,6 +11,8 @@ const defaults={brightness:0,contrast:1,gamma:1,invert:false,emptyBelow:.05,alph
 const cases=[
 ['ascii',{engine:'ascii',charset:'custom',customChars:' .+#',cell:4,aspect:.8,dither:'bayer4',ditherStrength:.8,fg:'#ee3745'},glyphs],
 ['mosaic',{engine:'ascii',mosaic:true,charset:'custom',customChars:' .+#',cell:4,aspect:.8,dither:'bayer4',ditherStrength:.8,colorMode:'palette',palette:'custom',customPalette:'#0a1424 #1c2d44 #3c536b #edf4fa',bg:'color',bgColor:'#0b1424',invert:true,emptyBelow:0,autoSort:false},glyphs],
+['mosaic-grid-off',{engine:'ascii',mosaic:true,mosaicGrid:false,charset:'custom',customChars:' .+#',cell:4,aspect:.8,dither:'bayer4',ditherStrength:.8,colorMode:'palette',palette:'custom',customPalette:'#0a1424 #1c2d44 #3c536b #edf4fa',bg:'color',bgColor:'#0b1424',invert:true,emptyBelow:0,autoSort:false},glyphs],
+['mosaic-grid-custom',{engine:'ascii',mosaic:true,mosaicGrid:true,mosaicGridColor:'#ff00ff',charset:'custom',customChars:' .+#',cell:4,aspect:.8,dither:'bayer4',ditherStrength:.8,colorMode:'palette',palette:'custom',customPalette:'#0a1424 #1c2d44 #3c536b #edf4fa',bg:'color',bgColor:'#0b1424',invert:true,emptyBelow:0,autoSort:false},glyphs],
 ['dither',{engine:'dither',pixel:2,algo:'floyd',palette:'grey4',chroma:'luma',strength:1,dropColor:'none'}],
 ['shapes',{engine:'shapes',shape:'dot',cell:4,maxSize:1.2,colorMode:'palette',palette:'grey4'}],
 ['braille',{engine:'shapes',shape:'braille',cell:4,maxSize:.8,dither:'bayer4'}],
