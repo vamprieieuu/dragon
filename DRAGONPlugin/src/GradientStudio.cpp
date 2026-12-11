@@ -40,7 +40,7 @@ static void saveImportedLibrary(){
     out.write(reinterpret_cast<const char*>(&count),sizeof(count));
     if(count)out.write(reinterpret_cast<const char*>(gImportedGradients.data()+first),std::streamsize(count*sizeof(GradientData)));
     std::ofstream names(libraryNamesFile(),std::ios::binary|std::ios::trunc);
-    for(size_t i=0;i<count;++i){std::string name=i<gImportedNames.size()?gImportedNames[i]:"Imported Gradient "+std::to_string(i+1);names<<name<<"\n";}
+    for(size_t i=0;i<count;++i){std::string name=i<gImportedNames.size()?gImportedNames[i]:std::to_string(i+1);names<<name<<"\n";}
 }
 static void loadImportedLibrary(){
     if(gLibraryLoaded)return;gLibraryLoaded=true;
@@ -58,7 +58,7 @@ static void loadImportedLibrary(){
     if(count)in.read(reinterpret_cast<char*>(loaded.data()),std::streamsize(count*sizeof(GradientData)));
     if(!in)return;
     std::vector<std::string> names;std::ifstream nameIn(libraryNamesFile(),std::ios::binary);std::string name;while(std::getline(nameIn,name))names.push_back(name);
-    for(uint32_t i=0;i<count;++i){const auto&g=loaded[i];if(g.version==kArbVersion&&g.count>=kMinStops&&g.count<=kMaxStops&&g.opacityCount>=2&&g.opacityCount<=kMaxStops){gImportedGradients.push_back(g);gImportedNames.push_back(i<names.size()&&!names[i].empty()?names[i]:"Imported Gradient "+std::to_string(gImportedNames.size()+1));}}
+    for(uint32_t i=0;i<count;++i){const auto&g=loaded[i];if(g.version==kArbVersion&&g.count>=kMinStops&&g.count<=kMaxStops&&g.opacityCount>=2&&g.opacityCount<=kMaxStops){gImportedGradients.push_back(g);gImportedNames.push_back(i<names.size()&&!names[i].empty()?names[i]:std::to_string(gImportedNames.size()+1));}}
     if(!gImportedGradients.empty()&&gImportedSelected<0)gImportedSelected=0;
 }
 static bool gBuiltInGenerated=false;
@@ -403,7 +403,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
             const int pages=(presetCount+perPage-1)/perPage;gPresetPage=std::max(0,std::min(gPresetPage,std::max(0,pages-1)));
             const float gridY=top+100.f;
             paintLabel("BUILT-IN GRADIENTS",left,gridY-9.f,width);
-            for(int n=0;n<perPage;++n){const int index=gPresetPage*perPage+n;if(index>=presetCount)break;const int col=n%cols,row=n/cols;const float xx=left+col*(cellW+gap),yy=gridY+row*rowStep;std::string label;if(index<500){char name[32];std::snprintf(name,sizeof(name),"Gradient %03d",index+1);label=name;}else label=std::string("Main - ")+kMainPalettes[index-500].name;paintGradientTile(gImportedGradients[index],label,xx,yy,cellW,cellH,index==gImportedSelected);}
+            for(int n=0;n<perPage;++n){const int index=gPresetPage*perPage+n;if(index>=presetCount)break;const int col=n%cols,row=n/cols;const float xx=left+col*(cellW+gap),yy=gridY+row*rowStep;std::string label;if(index<500){char name[32];std::snprintf(name,sizeof(name),"%d",index+1);label=name;}else label=std::string("Main - ")+kMainPalettes[index-500].name;paintGradientTile(gImportedGradients[index],label,xx,yy,cellW,cellH,index==gImportedSelected);}
             const float navY=top+253.f,mid=left+width*.5f;paintArrow(mid-42.f,navY+9.f,false);paintArrow(mid+42.f,navY+9.f,true);
             char pageLabel[40];std::snprintf(pageLabel,sizeof(pageLabel),"%d / %d",gPresetPage+1,std::max(1,pages));paintLabel(pageLabel,mid-16.f,navY+12.f,32.f);
         }
