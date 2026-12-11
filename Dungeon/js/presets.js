@@ -44,7 +44,7 @@ window.ASP = {
   },
   'VHS Blocks': {
     engine: 'ascii', charset: 'blocks', font: 'file:consola.ttf', fit: 'grid', cell: 6, aspect: 0.6, glyphScale: 1.02,
-    dither: 'bayer8', ditherStrength: 1, invert: true, emptyBelow: 0.03, glitch: 0.5,
+    dither: 'bayer8', ditherStrength: 1, invert: true, emptyBelow: 0.03,
     colorMode: 'palette', palette: 'cyber', bg: 'color', bgColor: '#0d0221'
   },
   'Game Boy': {
