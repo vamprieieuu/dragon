@@ -217,20 +217,30 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_E
         static const float family[12][4][3]={
           {{.02f,.01f,.08f},{.20f,.03f,.28f},{.75f,.08f,.35f},{1,.72f,.30f}},{{.02f,.05f,.12f},{.08f,.30f,.52f},{.45f,.65f,.78f},{.92f,.95f,1}},{{.02f,.02f,.08f},{.15f,.05f,.42f},{.05f,.75f,.85f},{1,.25f,.55f}},{{.03f,.04f,.02f},{.15f,.35f,.08f},{.55f,.70f,.16f},{.85f,.90f,.45f}},{{.12f,.02f,.08f},{.45f,.04f,.18f},{.85f,.22f,.20f},{1,.72f,.48f}},{{.02f,.02f,.05f},{.18f,.12f,.28f},{.42f,.35f,.55f},{.82f,.75f,.82f}},{{.01f,.06f,.08f},{.02f,.32f,.38f},{.15f,.72f,.65f},{.72f,.95f,.82f}},{{.02f,.02f,.03f},{.30f,.18f,.12f},{.70f,.42f,.20f},{.95f,.78f,.45f}},{{.02f,.02f,.02f},{.35f,.35f,.38f},{.68f,.68f,.70f},{.96f,.96f,.94f}},{{.02f,.02f,.08f},{.10f,.18f,.48f},{.45f,.12f,.55f},{.95f,.30f,.55f}},{{.03f,.02f,.12f},{.25f,.08f,.45f},{.65f,.25f,.62f},{.98f,.72f,.82f}},{{.01f,.04f,.08f},{.02f,.35f,.55f},{.10f,.72f,.78f},{.78f,.95f,.88f}}
         };
+        // Compact sample palettes remain visible above; the complete imported
+        // Photoshop library is shown as a pageable 6x5 visual preset grid below.
         for(int n=0;n<12;++n){
             float xx=left+158.f+(n%3)*109.f,yy=py+(n/3)*31.f;
-            const int libraryIndex=gImportedPage*12+n;
-            if(!gImportedGradients.empty()&&libraryIndex<int(gImportedGradients.size())){
-                const GradientData& preset=gImportedGradients[libraryIndex];
-                for(int k=0;k<16;++k){float rr,gg,bb;Sample(&preset,float(k)/15.f,&rr,&gg,&bb);paintCell(xx+k*6.25f,yy,6.5f,23.f,rr,gg,bb);}
-            }else for(int k=0;k<4;++k)paintCell(xx+k*25.f,yy,25.f,23.f,family[n][k][0],family[n][k][1],family[n][k][2]);
+            if(gImportedGradients.empty()){
+                for(int k=0;k<4;++k)paintCell(xx+k*25.f,yy,25.f,23.f,family[n][k][0],family[n][k][1],family[n][k][2]);
+            }
         }
         if(!gImportedGradients.empty()){
-            const int pages=(int(gImportedGradients.size())+11)/12;
+            constexpr int perPage=30, cols=6, rows=5;
+            const int pages=(int(gImportedGradients.size())+perPage-1)/perPage;
             const int page=std::min(gImportedPage,std::max(0,pages-1));
-            for(int i=0;i<16;++i){float shade=(i==page%16)?0.95f:0.32f;paintCell(left+width/2.f-40.f+i*5.f,top+187.f,3.5f,5.f,shade,shade,shade);}
-            paintCell(left,top+184.f,42.f,18.f,0.22f,0.25f,0.31f);
-            paintCell(left+width-42.f,top+184.f,42.f,18.f,0.22f,0.25f,0.31f);
+            const float gridY=top+356.f, cellW=width/float(cols), cellH=25.f;
+            for(int n=0;n<perPage;++n){
+                const int index=page*perPage+n;if(index>=int(gImportedGradients.size()))break;
+                const int col=n%cols,row=n/cols;const float xx=left+col*cellW,yy=gridY+row*cellH;
+                const GradientData& preset=gImportedGradients[index];
+                for(int k=0;k<24;++k){float rr,gg,bb;Sample(&preset,float(k)/23.f,&rr,&gg,&bb);paintCell(xx+k*(cellW-3.f)/24.f,yy, (cellW-3.f)/24.f+1.f,18.f,rr,gg,bb);}
+                if(index==gImportedSelected){paintCell(xx,yy,cellW-3.f,2.f,1.f,.78f,.22f);paintCell(xx,yy+18.f,cellW-3.f,2.f,1.f,.78f,.22f);}
+            }
+            paintCell(left,top+486.f,48.f,20.f,.22f,.25f,.31f);
+            paintCell(left+width-48.f,top+486.f,48.f,20.f,.22f,.25f,.31f);
+            const float progress=float(page+1)/float(std::max(1,pages));
+            paintCell(left+52.f,top+493.f,(width-104.f)*progress,6.f,.30f,.62f,.84f);
         }
         // Opacity stop track, geometry selector, and smoothness control.
         const float oy=top+228.f;
@@ -300,14 +310,26 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
     if(y>=top+290.f&&y<=top+310.f&&x>=left&&x<=right){
         g->smoothness=int(Clamp01((x-left)/(right-left))*100.f+.5f);dirty=true;
     }
-    // Imported GRD browser: twelve real gradients per page, with page navigation below.
-    if(!gImportedGradients.empty()&&y>=top+184.f&&y<=top+210.f&&x>=left&&x<=right){
-        const int pages=(int(gImportedGradients.size())+11)/12;
-        if(x<left+(right-left)/2.f)gImportedPage=std::max(0,gImportedPage-1);
-        else gImportedPage=std::min(std::max(0,pages-1),gImportedPage+1);
+    // Full visual preset browser: 30 thumbnails per page, Photoshop-style swatches.
+    if(!gImportedGradients.empty()&&y>=top+486.f&&y<=top+510.f&&x>=left&&x<=right){
+        const int pages=(int(gImportedGradients.size())+29)/30;
+        if(x<left+48.f)gImportedPage=std::max(0,gImportedPage-1);
+        else if(x>right-48.f)gImportedPage=std::min(std::max(0,pages-1),gImportedPage+1);
         ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
         return PF_Err_NONE;
+    }
+    if(!gImportedGradients.empty()&&y>=top+356.f&&y<top+481.f&&x>=left&&x<=right){
+        const int col=std::max(0,std::min(5,int((x-left)/((right-left)/6.f))));
+        const int row=std::max(0,std::min(4,int((y-(top+356.f))/25.f)));
+        const int index=gImportedPage*30+row*6+col;
+        if(index>=0&&index<int(gImportedGradients.size())){
+            *g=gImportedGradients[index];gImportedSelected=index;dirty=true;
+            PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
+            params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
+            ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;
+            return PF_Err_NONE;
+        }
     }
     // The picker edits the active stop; the hue rail and SV square are live controls.
     if(g->selected>=0&&g->selected<g->count&&y>=top+58.f&&y<=top+170.f&&x>=left&&x<=left+151.f){
@@ -319,7 +341,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
         float c=val*sat,xx=c*(1.f-std::fabs(std::fmod(h/60.f,2.f)-1.f)),m=val-c,r=0,gg=0,b=0;
         if(h<60){r=c;gg=xx;}else if(h<120){r=xx;gg=c;}else if(h<180){gg=c;b=xx;}else if(h<240){gg=xx;b=c;}else if(h<300){r=xx;b=c;}else{r=c;b=xx;}
         st.r=r+m;st.g=gg+m;st.b=b+m;dirty=true;
-    }else if(y>=top+58.f&&y<=top+58.f+4.f*31.f&&x>=left+158.f&&x<=left+158.f+3.f*109.f){
+    }else if(gImportedGradients.empty()&&y>=top+58.f&&y<=top+58.f+4.f*31.f&&x>=left+158.f&&x<=left+158.f+3.f*109.f){
         static const float family[12][4][3]={
           {{.02f,.01f,.08f},{.20f,.03f,.28f},{.75f,.08f,.35f},{1,.72f,.30f}},{{.02f,.05f,.12f},{.08f,.30f,.52f},{.45f,.65f,.78f},{.92f,.95f,1}},{{.02f,.02f,.08f},{.15f,.05f,.42f},{.05f,.75f,.85f},{1,.25f,.55f}},{{.03f,.04f,.02f},{.15f,.35f,.08f},{.55f,.70f,.16f},{.85f,.90f,.45f}},{{.12f,.02f,.08f},{.45f,.04f,.18f},{.85f,.22f,.20f},{1,.72f,.48f}},{{.02f,.02f,.05f},{.18f,.12f,.28f},{.42f,.35f,.55f},{.82f,.75f,.82f}},{{.01f,.06f,.08f},{.02f,.32f,.38f},{.15f,.72f,.65f},{.72f,.95f,.82f}},{{.02f,.02f,.03f},{.30f,.18f,.12f},{.70f,.42f,.20f},{.95f,.78f,.45f}},{{.02f,.02f,.02f},{.35f,.35f,.38f},{.68f,.68f,.70f},{.96f,.96f,.94f}},{{.02f,.02f,.08f},{.10f,.18f,.48f},{.45f,.12f,.55f},{.95f,.30f,.55f}},{{.03f,.02f,.12f},{.25f,.08f,.45f},{.65f,.25f,.62f},{.98f,.72f,.82f}},{{.01f,.04f,.08f},{.02f,.35f,.55f},{.10f,.72f,.78f},{.78f,.95f,.88f}}
         };
