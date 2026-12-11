@@ -10,6 +10,7 @@ const img=fixture();
 const defaults={brightness:0,contrast:1,gamma:1,invert:false,emptyBelow:.05,alphaCut:.02,seed:7,charset:'fraktur',customChars:' .:-=+*#%@',autoSort:true,fit:'fill',cell:6,aspect:.8,glyphScale:.96,depth:1,offset:0,dither:'bayer4',ditherStrength:.8,jitter:0,glitch:0,pixel:3,algo:'bayer8',palette:'grey4',customPalette:'#02031e #ed1438 #f6eddb',chroma:'luma',threshold:0,strength:1,dropColor:'lightest',shape:'dot',minSize:0,maxSize:1,stroke:.18,levels:0,colorMode:'single',fg:'#ee3745',bg:'none',bgColor:'#ffffff',grain:0,dispType:'none',dispAmount:12,dispScale:60,aberration:0,aberrationOpacity:.8,aberrationBlend:'screen',pxSize:10,pxPalette:'auto',colors:8,pxAlgo:'none',cleanup:1,outline:'none',outlineColor:'#000000'};
 const cases=[
 ['ascii',{engine:'ascii',charset:'custom',customChars:' .+#',cell:4,aspect:.8,dither:'bayer4',ditherStrength:.8,fg:'#ee3745'},glyphs],
+['mosaic',{engine:'ascii',mosaic:true,charset:'custom',customChars:' .+#',cell:4,aspect:.8,dither:'bayer4',ditherStrength:.8,colorMode:'palette',palette:'custom',customPalette:'#0a1424 #1c2d44 #3c536b #edf4fa',bg:'color',bgColor:'#0b1424',invert:true,emptyBelow:0,autoSort:false},glyphs],
 ['dither',{engine:'dither',pixel:2,algo:'floyd',palette:'grey4',chroma:'luma',strength:1,dropColor:'none'}],
 ['shapes',{engine:'shapes',shape:'dot',cell:4,maxSize:1.2,colorMode:'palette',palette:'grey4'}],
 ['braille',{engine:'shapes',shape:'braille',cell:4,maxSize:.8,dither:'bayer4'}],
