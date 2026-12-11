@@ -312,7 +312,7 @@ static std::vector<std::string> rollPalette(const std::string&name){
  {"pico8",{"#000000","#1d2b53","#7e2553","#008751","#ab5236","#5f574f","#c2c3c7","#fff1e8","#ff004d","#ffa300","#ffec27","#00e436","#29adff","#83769c","#ff77a8","#ffccaa"}},
  {"rgb3",{"#000000","#ff0000","#00ff00","#0000ff","#ffff00","#00ffff","#ff00ff","#ffffff"}},{"sepia",{"#2b1d0e","#6b4f2a","#b08d57","#e8d5b0"}},
  {"riso",{"#1a1a1a","#0078bf","#ff48b0","#ffe800","#f2efe6"}},{"cyber",{"#0d0221","#261447","#ff3864","#2de2e6","#f6019d","#ffffff"}},
- {"monitorGlow",{"#222323","#f0f6f0"}},{"gameBoyDMG",{"#0f380f","#306230","#8bac0f","#0fcadc"}},
+ {"monitorGlow",{"#222323","#f0f6f0"}},{"gameBoyDMG",{"#0f380f","#306230","#8bac0f","#9bbc0f"}},
  {"oil6",{"#272744","#494d7e","#8b6d9c","#c69fa5","#f2d3ab","#fbf5ef"}},{"retrotronic",{"#392b35","#bb474f","#486b7f","#7a9c96","#d1bfb0"}},
  {"gothicBit",{"#0e0e12","#1a1a24","#333346","#535373","#8080a4","#a6a6bf","#c1c1d2","#e6e6ec"}},
  {"curiosities",{"#46425e","#15788c","#ff6973","#00b9be","#ffb0a3","#ffeecc"}},{"cgaPalette1",{"#000000","#aa00aa","#00aaaa","#aaaaaa"}},
@@ -364,7 +364,7 @@ static RollChoice rollSettings(std::mt19937&g,double W,double sourceLuma,bool ha
 }
 static std::wstring rollFontPath(int index){static const wchar_t*files[]={L"arabic/A Massir Ballpoint.ttf",L"arabic/A Naskh Tahrir.ttf",L"arabic/Arabic_Childhood_Regular.ttf",L"arabic/Maqroo_Arabick_Regular.ttf",L"arabic/Methlama_Typeface_Black.otf",L"arabic/Milan_Titles_Black.otf",L"arabic/Rooyin_Free_Bold.ttf",L"arabic/Sponge_Arabic_Regular.otf",L"arabic/Tajarib_Typeface_Black.otf",L"arabic/Takeaway_Regular.ttf",L"arabic/Ummi_Regular_Italic.ttf",L"arabic/ZIAN_Black.ttf",L"arabic/a-arslan-wessam-a.ttf",L"arabic/a-arslan-wessam-b.ttf",L"arabic/a-bad-khat.ttf",L"arabic/afsaneh-font.ttf",L"arabic/afsaneh.ttf",L"arabic/alfont_com_Guesswhat-Exceptional.otf",L"arabic/b-shekari.ttf",L"arabic/digi-hilan.ttf",L"arabic/k-kamran.ttf",L"arabic/ka-hand-naskh-mob-v2.ttf",L"arabic/ka-hand-naskh-v2.ttf",L"arabic/nasma.ttf",L"english/1942.ttf",L"english/Flame on Black.ttf",L"english/Flame on!.ttf",L"english/La Machine Company.ttf",L"english/Manga Style.ttf",L"english/Minecraft.ttf",L"english/ZAMRUDS.ttf",L"english/Zenzai Itacha.ttf",L"english/Zenzai Itache.ttf",L"english/matrix code nfi.ttf",L"weird/AstroScript-Bold.ttf",L"weird/AstroScript.ttf",L"weird/Cryptic-Zodiac.ttf",L"weird/MonsterMasher.ttf",L"weird/Mxnster-Regular.ttf",L"weird/Old_Skull_Hellron.ttf",L"weird/PWNewArrows.ttf",L"weird/Widget-Italic.ttf",L"weird/Zenzai Itachi.ttf",L"weird/fam-code.ttf",L"weird/hallheroes.ttf"};int i=std::max(1,std::min(45,index))-1;return pluginDir()+L"Fonts\\"+files[i];}
 static std::wstring rollRamp(const std::string&cs){
- if(cs=="standard")return L" .:-=+*#%MW";if(cs=="dense")return L" .'^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+ if(cs=="standard")return L" .:-=+*#%@";if(cs=="dense")return L" .'^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
  if(cs=="blocks")return L" ░▒▓█";if(cs=="fraktur")return L"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";if(cs=="caps")return L"ABCDEFGHIJKLMNOPQRSTUVWXYZ";
  if(cs=="binary")return L" 01";if(cs=="hex")return L" 0123456789ABCDEF";if(cs=="symbols")return L" ·:+×*#";return L" .-/\\|X#";
 }
