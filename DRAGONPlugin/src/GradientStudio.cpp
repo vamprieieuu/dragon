@@ -777,7 +777,7 @@ PF_Err RemoveImported(PF_InData* in_data,PF_OutData*,PF_ParamDef** params){
     params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
     return PF_Err_NONE;
 }
-PF_Err RemoveAllImported(PF_InData*,PF_OutData*,PF_ParamDef** params){
+PF_Err RemoveAllImported(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params){
     if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value)return PF_Err_BAD_CALLBACK_PARAM;
     ensureGradientLibrary();
     if(gImportedGradients.size()>gBaseGradientCount)gImportedGradients.erase(gImportedGradients.begin()+gBaseGradientCount,gImportedGradients.end());
