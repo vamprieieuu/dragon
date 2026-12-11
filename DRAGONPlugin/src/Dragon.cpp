@@ -252,6 +252,7 @@ static std::map<std::string,std::string> parsePreset(const std::string&obj){std:
 static void applyPresetToParams(PF_InData*in_data,PF_ParamDef**p,int presetIndex){
  static const char*names[]={"Golden Grimoire","Pixel Crypt","Arcade Tomb","CRT Ghost","Blood Fraktur","Paper Fraktur","Green Terminal","Matrix Hex","VHS Blocks","Game Boy","Macintosh 1-bit","Synthwave","Riso Print","8-bit Hero","Game Boy Sprite","Pico Dungeon","Glitch Terminal","VHS Static","Newsprint","Braille Ghost","Crosshatch Crypt","Neon Rings","Engraving","Alien Signal","Crossword","Matrix 2","Motherboard"};
  if(!p||presetIndex<1||presetIndex>28)return;
+ if(p[GRADIENT_ENABLED]){p[GRADIENT_ENABLED]->u.bd.value=0;p[GRADIENT_ENABLED]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
  if(presetIndex==1){
   dragon_ui::DisableMainPalette(in_data,p);dragon_ui::SetLibraryGroup(-1);
   resetEngineDefaults(p,1);
