@@ -44,6 +44,53 @@ static void loadImportedLibrary(){
     for(const auto& g:loaded)if(g.version==kArbVersion&&g.count>=kMinStops&&g.count<=kMaxStops&&g.opacityCount>=2&&g.opacityCount<=kMaxStops)gImportedGradients.push_back(g);
     if(!gImportedGradients.empty()&&gImportedSelected<0)gImportedSelected=0;
 }
+static bool gBuiltInGenerated=false;
+static void ensureGradientLibrary(){
+    if(gBuiltInGenerated)return;
+    loadImportedLibrary();
+    static const float palettes[4][4][3]={
+        {{.059f,.220f,.059f},{.188f,.384f,.188f},{.545f,.675f,.059f},{.608f,.737f,.059f}},
+        {{.020f,.000f,.020f},{.220f,.020f,.075f},{.590f,.075f,.160f},{.950f,.520f,.480f}},
+        {{.000f,.000f,.000f},{.333f,.333f,.333f},{.667f,.667f,.667f},{1.f,1.f,1.f}},
+        {{.055f,.055f,.055f},{.250f,.250f,.250f},{.520f,.520f,.520f},{.820f,.820f,.820f}}
+    };
+    std::vector<GradientData> built;built.reserve(500);
+    for(int family=0;family<4;++family)for(int variant=0;variant<125;++variant){
+        GradientData d{};d.version=kArbVersion;d.geometry=0;d.smoothness=100;d.count=4;d.opacityCount=2;d.selected=0;
+        const int shift=variant%4;const float tint=(float((variant*7)%31)-15.f)/900.f;
+        for(int stop=0;stop<4;++stop){
+            const int source=(stop+shift)%4;const int next=(source+1)%4;
+            const float blend=float((variant*13+stop*7)%19)/180.f;
+            float c[3];
+            for(int ch=0;ch<3;++ch)c[ch]=Clamp01(palettes[family][source][ch]*(1.f-blend)+palettes[family][next][ch]*blend+tint);
+            const float pos=stop==0?0.f:stop==3?1.f:float(stop)/3.f;
+            d.stops[stop]={pos,.5f,c[0],c[1],c[2],1.f};
+        }
+        d.opacity[0]={0,.5f,1.f};d.opacity[1]={1,.5f,1.f};built.push_back(d);
+    }
+    gBaseGradientCount=built.size();
+    gImportedGradients.insert(gImportedGradients.begin(),built.begin(),built.end());
+    if(gImportedSelected<0)gImportedSelected=0;
+    gBuiltInGenerated=true;
+}
+static PF_Err OpenStopColorPicker(PF_InData* in_data,PF_ParamDef** params){
+    if(!in_data||!in_data->pica_basicP||!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value)return PF_Err_BAD_CALLBACK_PARAM;
+    PF_PixelFloat sample{},chosen{};int selected=-1;
+    auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!g)return PF_Err_OUT_OF_MEMORY;
+    selected=g->selected;if(selected>=0&&selected<g->count){sample.red=g->stops[selected].r;sample.green=g->stops[selected].g;sample.blue=g->stops[selected].b;sample.alpha=1.f;}
+    PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);if(selected<0)return PF_Err_NONE;
+    PFAppSuite6* app=nullptr;SPErr se=in_data->pica_basicP->AcquireSuite(kPFAppSuite,kPFAppSuiteVersion6,reinterpret_cast<const void**>(&app));
+    if(se||!app)return PF_Err_INTERNAL_STRUCT_DAMAGED;
+    PF_Err err=(PF_Err)app->PF_AppColorPickerDialog("Gradient Stop Color",&sample,TRUE,&chosen);
+    in_data->pica_basicP->ReleaseSuite(kPFAppSuite,kPFAppSuiteVersion6);
+    if(err==PF_Interrupt_CANCEL)return PF_Err_NONE;if(err)return err;
+    g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!g)return PF_Err_OUT_OF_MEMORY;
+    if(g->selected>=0&&g->selected<g->count){auto& s=g->stops[g->selected];s.r=Clamp01(chosen.red);s.g=Clamp01(chosen.green);s.b=Clamp01(chosen.blue);
+        if(params[kStopColorParam]){params[kStopColorParam]->u.cd.value.red=(A_u_char)(s.r*255.f+.5f);params[kStopColorParam]->u.cd.value.green=(A_u_char)(s.g*255.f+.5f);params[kStopColorParam]->u.cd.value.blue=(A_u_char)(s.b*255.f+.5f);params[kStopColorParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+        params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
+    }
+    PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);return PF_Err_NONE;
+}
 
 static PF_Err AcquireDrawbotSuites(PF_InData* in_data, DRAWBOT_Suites* db) {
     if(!in_data || !in_data->pica_basicP || !db) return PF_Err_INTERNAL_STRUCT_DAMAGED;
@@ -148,6 +195,7 @@ PF_Err HandleArbitrary(PF_InData* in_data,PF_OutData* out,PF_ParamDef**,PF_Layer
 static float StopX(const PF_Rect* f,float p){return float(f->left+10)+p*float(f->right-f->left-20);}
 static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_EventExtra* ex) {
     if(ex->effect_win.area!=PF_EA_CONTROL||(*ex->contextH)->w_type!=PF_Window_EFFECT||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
+    ensureGradientLibrary();
     DRAWBOT_DrawRef dr=nullptr; DRAWBOT_Suites db{};
     PF_Err err=AcquireDrawbotSuites(in_data,&db);
     PF_EffectCustomUISuite2* cui=nullptr;
@@ -194,83 +242,48 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
             if(pen)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)pen);if(br)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)br);if(path)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)path);
         }
 
-        // The selected stop is edited with AE's native Selected Stop Color control.
-        // Keep a large color chip here so the active stop is always obvious.
-        
         if(!gImportedGradients.empty()){
-            constexpr int perPage=30, cols=4;
-            constexpr float cell=36.f, gap=6.f;
+            constexpr int perPage=32, cols=8, rows=4;
+            constexpr float cell=24.f, gap=4.f;
             const int pages=(int(gImportedGradients.size())+perPage-1)/perPage;
             const int page=std::min(gImportedPage,std::max(0,pages-1));
-            const float gridY=top+356.f;
+            const float gridY=top+62.f;
             for(int n=0;n<perPage;++n){
                 const int index=page*perPage+n;if(index>=int(gImportedGradients.size()))break;
                 const int col=n%cols,row=n/cols;
                 const float xx=left+col*(cell+gap),yy=gridY+row*(cell+gap);
                 const GradientData& preset=gImportedGradients[index];
                 const bool hovered=(index==gImportedHover);
-                const float scale=hovered?1.075f:1.f;
+                const float scale=hovered?1.08f:1.f;
                 const float drawW=cell*scale,drawH=cell*scale;
                 const float drawX=xx+(cell-drawW)*.5f,drawY=yy+(cell-drawH)*.5f;
-                // Square Photoshop-style swatch with the full gradient spanning its face.
-                paintCell(drawX-2.f,drawY-2.f,drawW+4.f,drawH+4.f,.10f,.11f,.13f);
-                for(int k=0;k<64;++k){
-                    float rr,gg,bb;Sample(&preset,float(k)/63.f,&rr,&gg,&bb);
-                    paintCell(drawX+k*drawW/64.f,drawY,drawW/64.f+1.f,drawH,rr,gg,bb);
+                paintCell(drawX-1.f,drawY-1.f,drawW+2.f,drawH+2.f,.10f,.11f,.13f);
+                for(int k=0;k<12;++k){
+                    float rr,gg,bb;Sample(&preset,float(k)/11.f,&rr,&gg,&bb);
+                    paintCell(drawX+k*drawW/12.f,drawY,drawW/12.f+1.f,drawH,rr,gg,bb);
                 }
                 if(index==gImportedSelected){
-                    paintCell(drawX-2.f,drawY-2.f,drawW+4.f,3.f,1.f,.78f,.22f);
-                    paintCell(drawX-2.f,drawY+drawH-1.f,drawW+4.f,3.f,1.f,.78f,.22f);
-                    paintCell(drawX-2.f,drawY-2.f,3.f,drawH+4.f,1.f,.78f,.22f);
-                    paintCell(drawX+drawW-1.f,drawY-2.f,3.f,drawH+4.f,1.f,.78f,.22f);
-                }else if(hovered){
-                    paintCell(drawX-1.f,drawY-1.f,drawW+2.f,2.f,.95f,.96f,1.f);
-                }
+                    paintCell(drawX-1.f,drawY-1.f,drawW+2.f,2.f,1.f,.78f,.22f);
+                    paintCell(drawX-1.f,drawY+drawH-1.f,drawW+2.f,2.f,1.f,.78f,.22f);
+                    paintCell(drawX-1.f,drawY-1.f,2.f,drawH+2.f,1.f,.78f,.22f);
+                    paintCell(drawX+drawW-1.f,drawY-1.f,2.f,drawH+2.f,1.f,.78f,.22f);
+                }else if(hovered)paintCell(drawX-1.f,drawY-1.f,drawW+2.f,2.f,.95f,.96f,1.f);
             }
-            // Vertical page navigation replaces the old left/right preview controls.
-            const float navY=top+710.f;
-            paintCell(left,navY,width,28.f,.20f,.23f,.29f);
-            paintCell(left,navY+36.f,width,28.f,.20f,.23f,.29f);
-            paintCell(left+8.f,navY+8.f,width-16.f,3.f,.43f,.48f,.56f);
-            paintCell(left+8.f,navY+44.f,width-16.f,3.f,.43f,.48f,.56f);
+            const float navY=top+184.f;
+            paintCell(left,navY,width,18.f,.20f,.23f,.29f);
+            paintCell(left,navY+22.f,width,18.f,.20f,.23f,.29f);
+            paintCell(left+8.f,navY+7.f,width-16.f,2.f,.43f,.48f,.56f);
+            paintCell(left+8.f,navY+29.f,width-16.f,2.f,.43f,.48f,.56f);
             const float progress=float(page+1)/float(std::max(1,pages));
-            paintCell(left,navY+70.f,width*progress,4.f,.30f,.62f,.84f);
+            paintCell(left,navY+44.f,width*progress,3.f,.30f,.62f,.84f);
         }
-        // Opacity stop track, geometry selector, and smoothness control.
-        const float oy=top+228.f;
-        paintCell(left,oy,width,10.f,.24f,.25f,.28f);
-        // Real two-dimensional checkerboard behind the opacity preview.
-        for(int yy=0;yy<2;++yy)for(int xx=0;xx<64;++xx){
-            float checker=((xx/4+yy)%2)?.42f:.66f;
-            float alpha=float(xx)/63.f;
-            float shade=checker*(1.f-alpha)+.12f*alpha;
-            paintCell(left+xx*width/64.f,oy+yy*5.f,width/64.f+1.f,5.f,shade,shade,shade);
-        }
-        for(int i=0;i<g->opacityCount;++i){
-            float sx=left+g->opacity[i].position*width;
-            paintCell(sx-3.f,oy+11.f,6.f,9.f,
-                i==gOpacitySelected?1.f:.72f,i==gOpacitySelected?.72f:.76f,i==gOpacitySelected?.18f:.82f);
-        }
-        const float alphaY=top+250.f;
-        paintCell(left,alphaY,width,6.f,.22f,.23f,.26f);
-        if(gOpacitySelected>=0&&gOpacitySelected<g->opacityCount)
-            paintCell(left,alphaY,width*Clamp01(g->opacity[gOpacitySelected].opacity),6.f,.30f,.66f,.82f);
-        const float gy=top+258.f;
-        for(int i=0;i<5;++i)paintCell(left+i*(width/5.f),gy,width/5.f-3.f,20.f,
-            g->geometry==i?.30f:.17f,g->geometry==i?.48f:.20f,g->geometry==i?.70f:.24f);
-        const float sy=top+293.f;
-        paintCell(left,sy,width,7.f,.22f,.23f,.26f);
-        paintCell(left,sy,width*Clamp01(float(g->smoothness)/100.f),7.f,.28f,.62f,.86f);
-        paintCell(left+width*Clamp01(float(g->smoothness)/100.f)-3.f,sy-3.f,6.f,13.f,.92f,.94f,.98f);
-        const float cy=top+320.f;
-        paintCell(left,cy,72.f,18.f,.28f,.32f,.40f);
-        if(g->selected>=0&&g->selected<g->count)paintCell(left+76.f,cy,24.f,18.f,g->stops[g->selected].r,g->stops[g->selected].g,g->stops[g->selected].b);
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     }
     ReleaseDrawbotSuites(in_data,&db);ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;
 }
 static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_EventExtra* ex) {
     if(ex->effect_win.area!=PF_EA_CONTROL||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
+    ensureGradientLibrary();
     if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value)return PF_Err_NONE;
     auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
     if(!g)return PF_Err_OUT_OF_MEMORY;
@@ -279,60 +292,39 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
     const float left=float(f->left+10),right=float(f->right-10),top=float(f->top+10);
     bool dirty=false,drag=false;int dragIndex=-1,hit=-1;
 
-    // Opacity stop handles and track.
-    const float opacityY=top+228.f;
-    if(y>=opacityY-3.f&&y<=opacityY+11.f&&x>=left&&x<=right){
-        for(int i=0;i<g->opacityCount;++i)
-            if(std::fabs(x-(left+g->opacity[i].position*(right-left)))<9.f){hit=i;break;}
-        if(hit>=0){gOpacitySelected=hit;drag=true;dragIndex=-(hit+1);}
-        else if(g->opacityCount<kMaxStops){
-            float t=Clamp01((x-left)/(right-left));int idx=0;
-            while(idx<g->opacityCount&&g->opacity[idx].position<t)++idx;
-            for(int j=g->opacityCount;j>idx;--j)g->opacity[j]=g->opacity[j-1];
-            g->opacity[idx]={t,.5f,1.f};++g->opacityCount;gOpacitySelected=idx;
-            dirty=true;drag=true;dragIndex=-(idx+1);
-        }
-    }else if(y>=top+249.f&&y<=top+257.f&&x>=left&&x<=right&&gOpacitySelected>=0&&gOpacitySelected<g->opacityCount){
-        g->opacity[gOpacitySelected].opacity=Clamp01((x-left)/(right-left));dirty=true;
-    }else if(y>=top+258.f&&y<=top+280.f&&x>=left&&x<=right){
-        g->geometry=std::max(0,std::min(4,int((x-left)/std::max(1.f,(right-left)/5.f))));dirty=true;
-    }else if(y>=top+290.f&&y<=top+310.f&&x>=left&&x<=right){
-        g->smoothness=int(Clamp01((x-left)/(right-left))*100.f+.5f);dirty=true;
-    }
-
-    // Vertical page controls and 4x8 square imported-gradient browser.
-    const float navY=top+710.f;
-    if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=navY&&y<=navY+68.f&&x>=left&&x<=right){
-        const int pages=(int(gImportedGradients.size())+29)/30;
-        if(y<navY+32.f)gImportedPage=std::max(0,gImportedPage-1);
+    // Compact 8-column browser: 32 small swatches per page.
+    const float gridY=top+62.f,navY=top+184.f;
+    if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=navY&&y<=navY+42.f&&x>=left&&x<=right){
+        const int pages=(int(gImportedGradients.size())+31)/32;
+        if(y<navY+20.f)gImportedPage=std::max(0,gImportedPage-1);
         else gImportedPage=std::min(std::max(0,pages-1),gImportedPage+1);
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
         ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;
         return PF_Err_NONE;
     }
-    if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=top+356.f&&y<top+760.f&&x>=left&&x<=right){
-        constexpr float cell=110.f,gap=9.f;
-        const int col=std::max(0,std::min(3,int((x-left)/(cell+gap))));
-        const int row=std::max(0,std::min(7,int((y-(top+356.f))/(cell+gap))));
-        const int index=gImportedPage*30+row*4+col;
+    if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=gridY&&y<gridY+112.f&&x>=left&&x<left+8.f*28.f){
+        constexpr float cell=24.f,gap=4.f;
+        const int col=std::max(0,std::min(7,int((x-left)/(cell+gap))));
+        const int row=std::max(0,std::min(3,int((y-gridY)/(cell+gap))));
+        const int index=gImportedPage*32+row*8+col;
         if(index>=0&&index<int(gImportedGradients.size())){
             *g=gImportedGradients[index];gImportedSelected=index;dirty=true;
         }
     }
 
-    // Gradient colour stops: select/move a triangle, Alt-click to remove,
-    // or click an empty point on the strip to add a new stop.
+    // Click a stop triangle to open Adobe's own color picker. Alt-click removes it.
+    bool openPicker=false;
     if(!dirty&&!drag&&y>=top+30.f&&y<=top+44.f){
         for(int i=0;i<g->count;++i)if(std::fabs(x-StopX(f,g->stops[i].position))<9.f){hit=i;break;}
         if(hit>=0&&(ex->u.do_click.modifiers&PF_Mod_OPT_ALT_KEY)&&g->count>kMinStops){
             for(int i=hit;i<g->count-1;++i)g->stops[i]=g->stops[i+1];
             --g->count;g->selected=std::min(g->selected,g->count-1);dirty=true;
-        }else if(hit>=0){g->selected=hit;drag=true;dragIndex=hit;}
+        }else if(hit>=0){g->selected=hit;dirty=true;openPicker=true;}
     }else if(!dirty&&!drag&&x>=left&&x<=right&&y>=top&&y<=top+30.f&&g->count<kMaxStops){
         float t=Clamp01((x-left)/(right-left)),rr=0,gg=0,bb=0;Sample(g,t,&rr,&gg,&bb);
         int idx=0;while(idx<g->count&&g->stops[idx].position<t)++idx;
         for(int j=g->count;j>idx;--j)g->stops[j]=g->stops[j-1];
-        g->stops[idx]={t,.5f,rr,gg,bb,1.f};++g->count;g->selected=idx;dirty=true;drag=true;dragIndex=idx;
+        g->stops[idx]={t,.5f,rr,gg,bb,1.f};++g->count;g->selected=idx;dirty=true;openPicker=true;
     }
 
     if((hit>=0||dirty)&&params[kStopColorParam]&&g->selected>=0&&g->selected<g->count){
@@ -343,6 +335,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
     }
     PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     if(dirty)params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
+    if(openPicker){PF_Err pickerErr=OpenStopColorPicker(in_data,params);if(pickerErr!=PF_Err_NONE)return pickerErr;}
     if(drag){ex->u.do_click.send_drag=TRUE;ex->u.do_click.continue_refcon[1]=dragIndex;}
     if(dirty||drag||hit>=0){ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;}
     return PF_Err_NONE;
@@ -364,12 +357,12 @@ PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_L
        ex->effect_win.index==kGradientUiParam && !gImportedGradients.empty()){
         const PF_Rect* f=&ex->effect_win.current_frame;
         const float x=float(ex->u.adjust_cursor.screen_point.h), y=float(ex->u.adjust_cursor.screen_point.v);
-        const float left=float(f->left+10), top=float(f->top+366.f);
+        const float left=float(f->left+10), top=float(f->top+72.f);
         int hover=-1;
-        if(x>=left&&x<=left+4.f*42.f&&y>=top&&y<top+8.f*42.f){
-            const int col=std::max(0,std::min(3,int((x-left)/42.f)));
-            const int row=std::max(0,std::min(7,int((y-top)/42.f)));
-            const int index=gImportedPage*30+row*4+col;
+        if(x>=left&&x<left+8.f*28.f&&y>=top&&y<top+4.f*28.f){
+            const int col=std::max(0,std::min(7,int((x-left)/28.f)));
+            const int row=std::max(0,std::min(3,int((y-top)/28.f)));
+            const int index=gImportedPage*32+row*8+col;
             if(index>=0&&index<int(gImportedGradients.size()))hover=index;
         }
         if(hover!=gImportedHover){gImportedHover=hover;ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;}
@@ -509,7 +502,8 @@ static bool parseGrd(const std::vector<unsigned char>& bytes,std::vector<Gradien
 }
 PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params,bool append){
     if(!in_data||!out_data||!params||!params[kGradientUiParam])return PF_Err_BAD_CALLBACK_PARAM;
-    wchar_t path[32768]={};OPENFILENAMEW ofn{};ofn.lStructSize=sizeof(ofn);ofn.hwndOwner=GetActiveWindow();ofn.lpstrFilter=L"Photoshop Gradient Files (*.grd)\0*.grd\0All Files (*.*)\0*.*\0\0";ofn.lpstrTitle=append?L"Import Additional Photoshop Gradients":L"More Presets — Load 500 Photoshop Gradients";ofn.lpstrFile=path;ofn.nMaxFile=32768;ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_EXPLORER|OFN_ALLOWMULTISELECT;
+    ensureGradientLibrary();
+    wchar_t path[32768]={};OPENFILENAMEW ofn{};ofn.lStructSize=sizeof(ofn);ofn.hwndOwner=GetActiveWindow();ofn.lpstrFilter=L"Photoshop Gradient Files (*.grd)\0*.grd\0All Files (*.*)\0*.*\0\0";ofn.lpstrTitle=L"Import Photoshop Gradients";ofn.lpstrFile=path;ofn.nMaxFile=32768;ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_EXPLORER|OFN_ALLOWMULTISELECT;
     if(!GetOpenFileNameW(&ofn))return PF_Err_NONE;
     try{
         std::vector<std::wstring> paths;
@@ -530,16 +524,9 @@ PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params,bo
             for(auto& collection:perFile)imported.insert(imported.end(),collection.begin(),collection.end());
             if(imported.empty())return PF_Err_BAD_CALLBACK_PARAM;
         }else{
-            constexpr size_t kTargetGradientCount=500;
-            imported.reserve(kTargetGradientCount);
-            for(size_t round=0;imported.size()<kTargetGradientCount;++round){
-                bool added=false;
-                for(const auto& collection:perFile){
-                    if(round<collection.size()){imported.push_back(collection[round]);added=true;if(imported.size()==kTargetGradientCount)break;}
-                }
-                if(!added)break;
-            }
-            if(imported.size()!=kTargetGradientCount)return PF_Err_BAD_CALLBACK_PARAM;
+            for(auto& collection:perFile)imported.insert(imported.end(),collection.begin(),collection.end());
+            if(imported.empty())return PF_Err_BAD_CALLBACK_PARAM;
+            append=true;
         }
         auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!current)return PF_Err_OUT_OF_MEMORY;
         if(append){
