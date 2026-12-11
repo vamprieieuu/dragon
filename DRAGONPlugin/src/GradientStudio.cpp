@@ -413,8 +413,12 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
         }
         if(labelFont)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)labelFont);
         if(!params||!params[kGradientEnableParam]||!params[kGradientEnableParam]->u.bd.value){
-            DRAWBOT_ColorRGBA disabled{.20f,.21f,.23f,.58f};DRAWBOT_RectF32 disabledRect{left,top-3.f,width,460.f};
-            db.surface_suiteP->PaintRect(surface,&disabled,&disabledRect);
+            DRAWBOT_ColorRGBA disabled{.20f,.21f,.23f,.58f};
+            const bool mainColorsActive=params&&params[kGradientLibraryParam]&&params[kGradientLibraryParam]->u.pd.value>1&&params[kGradientPresetParam]&&params[kGradientPresetParam]->u.pd.value==1;
+            if(mainColorsActive){
+                DRAWBOT_RectF32 handles{left,top-18.f,width,18.f},gallery{left,top+30.f,width,427.f};
+                db.surface_suiteP->PaintRect(surface,&disabled,&handles);db.surface_suiteP->PaintRect(surface,&disabled,&gallery);
+            }else{DRAWBOT_RectF32 disabledRect{left,top-3.f,width,460.f};db.surface_suiteP->PaintRect(surface,&disabled,&disabledRect);}
         }
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     }
