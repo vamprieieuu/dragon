@@ -488,13 +488,21 @@ static bool parseGrd(const std::vector<unsigned char>& bytes,std::vector<Gradien
 }
 PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params){
     if(!in_data||!out_data||!params||!params[kGradientUiParam])return PF_Err_BAD_CALLBACK_PARAM;
-    wchar_t path[MAX_PATH]={};OPENFILENAMEW ofn{};ofn.lStructSize=sizeof(ofn);ofn.hwndOwner=GetActiveWindow();ofn.lpstrFilter=L"Photoshop Gradient Files (*.grd)\0*.grd\0All Files (*.*)\0*.*\0\0";ofn.lpstrTitle=L"Import Photoshop Gradient File";ofn.lpstrFile=path;ofn.nMaxFile=MAX_PATH;ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_EXPLORER;
+    wchar_t path[32768]={};OPENFILENAMEW ofn{};ofn.lStructSize=sizeof(ofn);ofn.hwndOwner=GetActiveWindow();ofn.lpstrFilter=L"Photoshop Gradient Files (*.grd)\0*.grd\0All Files (*.*)\0*.*\0\0";ofn.lpstrTitle=L"Import Photoshop Gradient Files (select all 12 source files)";ofn.lpstrFile=path;ofn.nMaxFile=32768;ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_EXPLORER|OFN_ALLOWMULTISELECT;
     if(!GetOpenFileNameW(&ofn))return PF_Err_NONE;
     try{
-        std::ifstream file(path,std::ios::binary);if(!file)return PF_Err_NONE;
-        std::vector<unsigned char> bytes((std::istreambuf_iterator<char>(file)),std::istreambuf_iterator<char>());
-        if(bytes.empty()||bytes.size()>64u*1024u*1024u)return PF_Err_BAD_CALLBACK_PARAM;
-        std::vector<GradientData> imported;if(!parseGrd(bytes,imported))return PF_Err_BAD_CALLBACK_PARAM;
+        std::vector<std::wstring> paths;
+        wchar_t* cursor=path;std::wstring first=cursor;cursor+=first.size()+1;
+        if(*cursor==L'\\0')paths.push_back(first);
+        else{const std::wstring folder=first;while(*cursor){std::wstring name=cursor;paths.push_back(folder+L"\\"+name);cursor+=name.size()+1;}}
+        std::vector<GradientData> imported;
+        for(const auto& selectedPath:paths){
+            std::ifstream file(selectedPath,std::ios::binary);if(!file)continue;
+            std::vector<unsigned char> bytes((std::istreambuf_iterator<char>(file)),std::istreambuf_iterator<char>());
+            if(bytes.empty()||bytes.size()>64u*1024u*1024u)continue;
+            std::vector<GradientData> parsed;if(parseGrd(bytes,parsed))imported.insert(imported.end(),parsed.begin(),parsed.end());
+        }
+        if(imported.empty())return PF_Err_BAD_CALLBACK_PARAM;
         auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!current)return PF_Err_OUT_OF_MEMORY;
         gImportedGradients=std::move(imported);gImportedPage=0;*current=gImportedGradients.front();PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
         params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
