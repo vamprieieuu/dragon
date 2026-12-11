@@ -166,7 +166,6 @@
     "ditherStrength": 1,
     "invert": true,
     "emptyBelow": 0.03,
-    "glitch": 0.5,
     "colorMode": "palette",
     "palette": "cyber",
     "bg": "color",
