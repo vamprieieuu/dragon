@@ -126,7 +126,7 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  AEFX_CLR_STRUCT(def);PF_END_TOPIC(PIXEL_END);
 
  AEFX_CLR_STRUCT(def);def.flags=0;PF_ADD_TOPIC("Colour",COLOR_START);
- AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;PF_ADD_POPUP("Colour Mode",3,1,"Single|Original|Palette",CMODE);
+ AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;PF_ADD_POPUP("Colour Mode",3,3,"Single|Original|Palette",CMODE);
  AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;PF_ADD_POPUP("Palette",21,12,"Mono|Grey 4|Grey 8|Game Boy|CGA 0|CGA 1|Pico-8|RGB 3|Sepia|Risograph|Cyber|Monitor Glow|Game Boy DMG|Oil 6|Retrotronic|Gothic Bit|Curiosities|CGA Palette 1|CGA Palette 1 Bright|CGA Palette 0 Bright|Preset Custom",CPAL);
  AEFX_CLR_STRUCT(def);PF_ADD_COLOR("Ink Colour",238,55,69,FG);
  AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;PF_ADD_POPUP("Background",2,2,"Transparent|Colour",BGMODE);
