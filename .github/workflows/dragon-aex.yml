@@ -3,6 +3,7 @@
 # Gradient Studio responsiveness, imported-library and native engine fixes
 # Keep the label font scoped to the custom UI draw event
 # Verify Main Colors Off restores the underlying gradient
+# Ensure adaptive sampling preserves full-frame geometry across engines
 name: Build
 
 permissions:
