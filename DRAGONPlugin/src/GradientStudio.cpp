@@ -14,6 +14,7 @@
 namespace dragon_ui {
 static std::vector<GradientData> gImportedGradients;
 static int gImportedPage=0;
+static int gOpacitySelected=0;
 static PF_Err AcquireDrawbotSuites(PF_InData* in_data, DRAWBOT_Suites* db) {
     if(!in_data || !in_data->pica_basicP || !db) return PF_Err_INTERNAL_STRUCT_DAMAGED;
     std::memset(db,0,sizeof(*db));
@@ -190,6 +191,26 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_E
             paintCell(left,top+184.f,42.f,18.f,0.22f,0.25f,0.31f);
             paintCell(left+width-42.f,top+184.f,42.f,18.f,0.22f,0.25f,0.31f);
         }
+        // Opacity stop track, geometry selector, and smoothness control.
+        const float oy=top+228.f;
+        paintCell(left,oy,width,10.f,.24f,.25f,.28f);
+        for(int x=0;x<120;++x){
+            float alpha=float(x)/119.f, checker=(x/8)%2?.36f:.58f;
+            paintCell(left+x*width/120.f,oy, width/120.f+1.f,10.f,
+                checker*(1.f-alpha)+.12f*alpha,checker*(1.f-alpha)+.12f*alpha,checker*(1.f-alpha)+.12f*alpha);
+        }
+        for(int i=0;i<g->opacityCount;++i){
+            float sx=left+g->opacity[i].position*width;
+            paintCell(sx-3.f,oy+11.f,6.f,9.f,
+                i==gOpacitySelected?1.f:.72f,i==gOpacitySelected?.72f:.76f,i==gOpacitySelected?.18f:.82f);
+        }
+        const float gy=top+258.f;
+        for(int i=0;i<4;++i)paintCell(left+i*(width/4.f),gy,width/4.f-3.f,20.f,
+            g->geometry==i?.30f:.17f,g->geometry==i?.48f:.20f,g->geometry==i?.70f:.24f);
+        const float sy=top+293.f;
+        paintCell(left,sy,width,7.f,.22f,.23f,.26f);
+        paintCell(left,sy,width*Clamp01(float(g->smoothness)/100.f),7.f,.28f,.62f,.86f);
+        paintCell(left+width*Clamp01(float(g->smoothness)/100.f)-3.f,sy-3.f,6.f,13.f,.92f,.94f,.98f);
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     }
     ReleaseDrawbotSuites(in_data,&db);ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;
@@ -202,6 +223,26 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
     if(y>=top+30&&y<=bottom)for(int i=0;i<g->count;++i)if(std::fabs(x-StopX(f,g->stops[i].position))<9){hit=i;break;}
 
     bool dirty=false,drag=false;int dragIndex=-1;
+    const float opacityY=top+228.f;
+    if(y>=opacityY-3.f&&y<=opacityY+22.f&&x>=left&&x<=right){
+        int hitOpacity=-1;
+        for(int i=0;i<g->opacityCount;++i)if(std::fabs(x-(left+g->opacity[i].position*(right-left)))<9.f){hitOpacity=i;break;}
+        if(hitOpacity>=0){gOpacitySelected=hitOpacity;drag=true;dragIndex=-(hitOpacity+1);}
+        else if(g->opacityCount<kMaxStops){
+            float t=Clamp01((x-left)/(right-left));int idx=0;
+            while(idx<g->opacityCount&&g->opacity[idx].position<t)++idx;
+            for(int j=g->opacityCount;j>idx;--j)g->opacity[j]=g->opacity[j-1];
+            g->opacity[idx]={t,.5f,1.f};++g->opacityCount;gOpacitySelected=idx;
+            dirty=true;drag=true;dragIndex=-(idx+1);
+        }
+        if(dirty||drag){PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);if(dirty)params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;ex->u.do_click.send_drag=TRUE;ex->u.do_click.continue_refcon[1]=dragIndex;ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;}
+    }
+    if(y>=top+258.f&&y<=top+280.f&&x>=left&&x<=right){
+        g->geometry=std::max(0,std::min(3,int((x-left)/std::max(1.f,(right-left)/4.f))));dirty=true;
+    }
+    if(y>=top+290.f&&y<=top+310.f&&x>=left&&x<=right){
+        g->smoothness=int(Clamp01((x-left)/(right-left))*100.f+.5f);dirty=true;
+    }
     // Imported GRD browser: twelve real gradients per page, with page navigation below.
     if(!gImportedGradients.empty()&&y>=top+184.f&&y<=top+210.f&&x>=left&&x<=right){
         const int pages=(int(gImportedGradients.size())+11)/12;
@@ -248,7 +289,9 @@ static PF_Err Drag(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
     if(ex->effect_win.area!=PF_EA_CONTROL||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
     int idx=(int)ex->u.do_click.continue_refcon[1];auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!g)return PF_Err_NONE;
     bool changed=false;const PF_Rect* f=&ex->effect_win.current_frame;
-    if(idx>=0&&idx<g->count){float t=Clamp01((float(ex->u.do_click.screen_point.h)-float(f->left+10))/float(std::max<int>(1,int(f->right-f->left-20))));float lo=idx?g->stops[idx-1].position+.001f:0;float hi=idx+1<g->count?g->stops[idx+1].position-.001f:1;g->stops[idx].position=std::max(lo,std::min(hi,t));changed=true;}
+    const float t=Clamp01((float(ex->u.do_click.screen_point.h)-float(f->left+10))/float(std::max<int>(1,int(f->right-f->left-20))));
+    if(idx<0){int oi=-idx-1;if(oi>=0&&oi<g->opacityCount){float lo=oi?g->opacity[oi-1].position+.001f:0.f;float hi=oi+1<g->opacityCount?g->opacity[oi+1].position-.001f:1.f;g->opacity[oi].position=std::max(lo,std::min(hi,t));changed=true;}}
+    else if(idx<g->count){float lo=idx?g->stops[idx-1].position+.001f:0;float hi=idx+1<g->count?g->stops[idx+1].position-.001f:1;g->stops[idx].position=std::max(lo,std::min(hi,t));changed=true;}
     PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     if(changed)params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
     ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;
