@@ -302,8 +302,9 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
             paintLabel(label,x+2.f,y+previewH+9.f,w-4.f);
         };
         const float left=float(f->left+10),top=float(f->top+20),width=float(f->right-f->left-20),height=28;
+        const bool reversePreview=params&&params[kGradientReverseParam]&&params[kGradientReverseParam]->u.bd.value;
         for(int x=0;x<96;++x){
-            float r,gg,b;Sample(g,float(x)/95.f,&r,&gg,&b);DRAWBOT_ColorRGBA c{r,gg,b,1};
+            const float t=float(x)/95.f,st=reversePreview?1.f-t:t;float r,gg,b;Sample(g,st,&r,&gg,&b);const float alpha=SampleOpacity(g,st),back=((x/6)&1)?.48f:.62f;r=r*alpha+back*(1.f-alpha);gg=gg*alpha+back*(1.f-alpha);b=b*alpha+back*(1.f-alpha);DRAWBOT_ColorRGBA c{r,gg,b,1};
             DRAWBOT_BrushRef br=nullptr;DRAWBOT_PathRef path=nullptr;
             if(!db.supplier_suiteP->NewBrush(supplier,&c,&br)&&!db.supplier_suiteP->NewPath(supplier,&path)){
                 DRAWBOT_RectF32 rect{left+width*x/96.f,top,width/96.f+1,height};db.path_suiteP->AddRect(path,&rect);db.surface_suiteP->FillPath(surface,br,path,kDRAWBOT_FillType_Default);
