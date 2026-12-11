@@ -404,26 +404,37 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
         if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=100;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
     }
 
-    // Vertical 8-column square browser: 32 gradients per page.
-    const float gridY=top+100.f,navY=top+282.f;
-    if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=navY&&y<=navY+42.f&&x>=left&&x<=right){
-        const int pages=(visibleGradientCount()+31)/32;
-        if(y<navY+20.f)gImportedPage=std::max(0,gImportedPage-1);
-        else gImportedPage=std::min(std::max(0,pages-1),gImportedPage+1);
+    // Built-in preset shelf: compact 8 x 2 grid with arrow navigation.
+    const float gridY=top+100.f,presetNavY=top+154.f;
+    const int presetCount=std::min<int>(int(gBaseGradientCount),int(gImportedGradients.size()));
+    const int presetPages=(presetCount+15)/16;const float presetCellW=(right-left-7.f*4.f)/8.f,presetCellH=22.f;
+    const float mid=left+(right-left)*.5f;
+    if(!dirty&&!drag&&y>=presetNavY&&y<=presetNavY+22.f){
+        if(x>=mid-40.f&&x<=mid-18.f)gPresetPage=std::max(0,gPresetPage-1);
+        else if(x>=mid+18.f&&x<=mid+40.f)gPresetPage=std::min(std::max(0,presetPages-1),gPresetPage+1);
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
-        ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;
-        return PF_Err_NONE;
+        ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;
     }
-    if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=gridY&&y<gridY+4.f*44.f&&x>=left&&x<left+8.f*44.f){
-        constexpr float cell=38.f,gap=6.f;
-        const int col=std::max(0,std::min(7,int((x-left)/(cell+gap))));
-        const int row=std::max(0,std::min(3,int((y-gridY)/(cell+gap))));
-        const int index=visibleGradientIndex(gImportedPage*32+row*8+col);
-        if(index>=0&&index<int(gImportedGradients.size())){
-            *g=gImportedGradients[index];gImportedSelected=index;gSelectedOpacity=0;dirty=true;
-            if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=g->opacity[0].opacity*100.f;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
-            if(params[kGradientSmoothnessParam]){params[kGradientSmoothnessParam]->u.fs_d.value=g->smoothness;params[kGradientSmoothnessParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
-        }
+    if(!dirty&&!drag&&y>=gridY&&y<gridY+2.f*(presetCellH+4.f)&&x>=left&&x<=right){
+        const int col=std::max(0,std::min(7,int((x-left)/(presetCellW+4.f))));
+        const int row=std::max(0,std::min(1,int((y-gridY)/(presetCellH+4.f))));
+        const int index=gPresetPage*16+row*8+col;
+        if(index>=0&&index<presetCount){drag=true;dragIndex=2000+index;}
+    }
+    // Imported gradients live on a separate shelf below the built-in presets.
+    const float importedY=top+190.f,importedNavY=importedY+25.f;
+    const int importedCount=std::max(0,int(gImportedGradients.size())-int(gBaseGradientCount));
+    const int importedPages=(importedCount+7)/8;const float importedCellW=(right-left-7.f*4.f)/8.f;
+    if(!dirty&&!drag&&importedCount>0&&y>=importedNavY&&y<=importedNavY+18.f){
+        if(x>=mid-36.f&&x<=mid-16.f)gUserPage=std::max(0,gUserPage-1);
+        else if(x>=mid+16.f&&x<=mid+36.f)gUserPage=std::min(std::max(0,importedPages-1),gUserPage+1);
+        PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
+        ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;
+    }
+    if(!dirty&&!drag&&importedCount>0&&y>=importedY&&y<importedY+22.f&&x>=left&&x<=right){
+        const int col=std::max(0,std::min(7,int((x-left)/(importedCellW+4.f))));
+        const int index=int(gBaseGradientCount)+gUserPage*8+col;
+        if(index>=int(gBaseGradientCount)&&index<int(gImportedGradients.size())){drag=true;dragIndex=2000+index;}
     }
 
     // Color, opacity and midpoint handles all start a drag. A short click opens the Adobe color picker on mouse-up.
