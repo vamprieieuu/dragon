@@ -369,31 +369,6 @@ static void randomizeNative(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef**p
  if(haveBest){{std::lock_guard<std::mutex>lock(customCharsMutex);customTextOrderByEffect[in_data->effect_ref]=false;}setRollParams(p,best);out_data->out_flags|=PF_OutFlag_FORCE_RERENDER;}
 }
 
-typedef struct _DRAWBOT_ObjectRef* DRAWBOT_ObjectRef;
-typedef unsigned char DRAWBOT_Boolean;
-typedef DRAWBOT_Boolean DRAWBOT_boolean;
-typedef unsigned short DRAWBOT_UTF16Char;
-struct DRAWBOT_Rect32{int left,top,width,height;};
-struct DRAWBOT_MatrixF32{float mat[3][3];};
-struct DragonDrawbotSuite1{
- PF_Err(*GetSupplier)(DRAWBOT_DrawRef,DRAWBOT_SupplierRef*);
- PF_Err(*GetSurface)(DRAWBOT_DrawRef,DRAWBOT_SurfaceRef*);
-};
-struct DragonDrawbotSupplierSuite1{
- PF_Err(*NewPen)(DRAWBOT_SupplierRef,const DRAWBOT_ColorRGBA*,float,DRAWBOT_PenRef*);
- PF_Err(*NewBrush)(DRAWBOT_SupplierRef,const DRAWBOT_ColorRGBA*,DRAWBOT_BrushRef*);
- PF_Err(*NewPath)(DRAWBOT_SupplierRef,DRAWBOT_PathRef*);
- PF_Err(*NewDefaultFont)(DRAWBOT_SupplierRef,float,DRAWBOT_FontRef*);
- PF_Err(*GetDefaultFontSize)(DRAWBOT_SupplierRef,float*);
- PF_Err(*NewImageFromBuffer)(DRAWBOT_SupplierRef,int,int,int,int,const void*,DRAWBOT_ImageRef*);
- PF_Err(*SupportsText)(DRAWBOT_SupplierRef,DRAWBOT_Boolean*);
- PF_Err(*SupportsPixelLayoutBGRA)(DRAWBOT_SupplierRef,DRAWBOT_Boolean*);
- PF_Err(*PrefersPixelLayoutBGRA)(DRAWBOT_SupplierRef,DRAWBOT_Boolean*);
- PF_Err(*SupportsPixelLayoutARGB)(DRAWBOT_SupplierRef,DRAWBOT_Boolean*);
- PF_Err(*PrefersPixelLayoutARGB)(DRAWBOT_SupplierRef,DRAWBOT_Boolean*);
- PF_Err(*RetainObject)(DRAWBOT_ObjectRef);
- PF_Err(*ReleaseObject)(DRAWBOT_ObjectRef);
-};
 static void applyPreset(dragon::Settings&s,const std::string&name){auto m=parsePreset(presetObject(name));if(m.empty())return;auto st=[&](const char*k,std::string&v){auto i=m.find(k);if(i!=m.end())v=i->second;};auto nu=[&](const char*k,double&v){auto i=m.find(k);if(i!=m.end())v=std::atof(i->second.c_str());};auto bo=[&](const char*k,bool&v){auto i=m.find(k);if(i!=m.end())v=i->second=="true";};
  st("engine",s.engine);st("pxPalette",s.pxPalette);st("pxAlgo",s.pxAlgo);st("detail",s.detail);st("bloomMode",s.bloomMode);st("charset",s.charset);st("customChars",s.customChars);st("fit",s.fit);st("dither",s.dither);st("algo",s.algo);st("palette",s.palette);st("chroma",s.chroma);st("dropColor",s.dropColor);st("shape",s.shape);st("colorMode",s.colorMode);st("fg",s.fg);st("bg",s.bg);st("bgColor",s.bgColor);st("dispType",s.dispType);st("outline",s.outline);st("outlineColor",s.outlineColor);st("aberrationBlend",s.aberrationBlend);st("bloomBlend",s.bloomBlend);
  nu("brightness",s.brightness);nu("contrast",s.contrast);nu("gamma",s.gamma);nu("emptyBelow",s.emptyBelow);nu("alphaCut",s.alphaCut);nu("cell",s.cell);nu("aspect",s.aspect);nu("glyphScale",s.glyphScale);nu("depth",s.depth);nu("offset",s.offset);nu("ditherStrength",s.ditherStrength);nu("jitter",s.jitter);nu("glitch",s.glitch);nu("pixel",s.pixel);nu("threshold",s.threshold);nu("strength",s.strength);nu("minSize",s.minSize);nu("maxSize",s.maxSize);nu("stroke",s.stroke);nu("levels",s.levels);nu("grain",s.grain);nu("dispAmount",s.dispAmount);nu("dispScale",s.dispScale);nu("aberration",s.aberration);nu("aberrationOpacity",s.aberrationOpacity);nu("bloomRadius",s.bloomRadius);nu("bloomIntensity",s.bloomIntensity);nu("pxSize",s.pxSize);nu("colors",s.colors);nu("cleanup",s.cleanup);{auto i=m.find("seed");if(i!=m.end())s.seed=std::atoi(i->second.c_str());}{auto i=m.find("pixelRes");if(i!=m.end())s.pixelRes=std::atoi(i->second.c_str());}
