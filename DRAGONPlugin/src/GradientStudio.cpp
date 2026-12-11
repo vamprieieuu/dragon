@@ -444,7 +444,8 @@ static PF_Err Click(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef* params[
     const float mainColorsY=float(f->top+5),studioY=float(f->top+26),paletteChipY1=float(f->top+48),paletteChipY2=float(f->top+67);
     if(y>=mainColorsY&&y<=mainColorsY+19.f&&x>=left&&x<=right){
         const bool enabled=!(params[kMainColorsEnabledParam]&&params[kMainColorsEnabledParam]->u.bd.value);
-        if(params[kMainColorsEnabledParam]){params[kMainColorsEnabledParam]->u.bd.value=enabled?1:0;params[kMainColorsEnabledParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}\n        if(params[kRandomGradientEnabledParam]){params[kRandomGradientEnabledParam]->u.bd.value=0;params[kRandomGradientEnabledParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+        if(params[kMainColorsEnabledParam]){params[kMainColorsEnabledParam]->u.bd.value=enabled?1:0;params[kMainColorsEnabledParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+        if(params[kRandomGradientEnabledParam]){params[kRandomGradientEnabledParam]->u.bd.value=0;params[kRandomGradientEnabledParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
         int palette=params[kGradientLibraryParam]->u.pd.value;
         if(enabled){if(palette<=1){palette=5;params[kGradientLibraryParam]->u.pd.value=palette;params[kGradientLibraryParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}ApplyMainColorPalette(in_data,params,palette-2);}else DisableMainPalette(in_data,params);
         if(out_data)out_data->out_flags|=PF_OutFlag_FORCE_RERENDER|PF_OutFlag_REFRESH_UI;
