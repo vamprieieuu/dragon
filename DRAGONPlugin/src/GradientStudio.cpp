@@ -445,6 +445,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef* params[
     auto setStudioControls=[&](bool enabled){setDisabled(kImportGrdParam,!enabled);setDisabled(kImportGrdParam+1,!enabled);setDisabled(kRemoveAllImportedParam,!enabled);setDisabled(kGradientSmoothnessParam,!enabled);setDisabled(kGradientOpacityParam,!enabled);setDisabled(kGradientReverseParam,!enabled);setDisabled(kGradientDitherParam,!enabled);};
     const float mainColorsY=float(f->top+5),studioY=float(f->top+26),paletteChipY1=float(f->top+48),paletteChipY2=float(f->top+67);
     if(y>=mainColorsY&&y<=mainColorsY+19.f&&x>=left&&x<=right){
+        if(!params[kGradientPresetParam]||params[kGradientPresetParam]->u.pd.value!=1){ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;}
         const bool enabled=!(params[kMainColorsEnabledParam]&&params[kMainColorsEnabledParam]->u.bd.value);
         if(params[kMainColorsEnabledParam]){params[kMainColorsEnabledParam]->u.bd.value=enabled?1:0;params[kMainColorsEnabledParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
         int palette=params[kGradientLibraryParam]->u.pd.value;
@@ -808,7 +809,9 @@ PF_Err RemoveAllImported(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** p
     ensureGradientLibrary();
     if(gImportedGradients.size()>gBaseGradientCount)gImportedGradients.erase(gImportedGradients.begin()+gBaseGradientCount,gImportedGradients.end());
     gImportedNames.clear();gImportedSelected=0;gUserPage=0;gImportedHover=-1;
-    saveImportedLibrary();forgetMainPaletteBackup(params);gMainPaletteGroups.erase(params[kGradientUiParam]->u.arb_d.value);
+    saveImportedLibrary();forgetMainPaletteBackup(params);
+    if(params[kGradientLibraryParam]){params[kGradientLibraryParam]->u.pd.value=1;params[kGradientLibraryParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+    if(params[kMainColorsEnabledParam]){params[kMainColorsEnabledParam]->u.bd.value=0;params[kMainColorsEnabledParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
     auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
     if(!current)return PF_Err_OUT_OF_MEMORY;
     if(!gImportedGradients.empty())*current=gImportedGradients[0];
