@@ -257,7 +257,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
             }
         }
         if(!gImportedGradients.empty()){
-            constexpr int perPage=30, cols=4, rows=8;
+            constexpr int perPage=30, cols=4;
             constexpr float cell=110.f, gap=9.f;
             const int pages=(int(gImportedGradients.size())+perPage-1)/perPage;
             const int page=std::min(gImportedPage,std::max(0,pages-1));
@@ -328,7 +328,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
     }
     ReleaseDrawbotSuites(in_data,&db);ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;
 }
-static PF_Err Click(PF_InData*,PF_OutData*,PF_ParamDef* params[],PF_EventExtra* ex) {
+static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_EventExtra* ex) {
     if(ex->effect_win.area!=PF_EA_CONTROL||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
     if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value)return PF_Err_NONE;
     auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
@@ -647,7 +647,7 @@ PF_Err RemoveImported(PF_InData* in_data,PF_OutData*,PF_ParamDef** params){
     params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
     return PF_Err_NONE;
 }
-PF_Err SetSelectedStopColor(PF_ParamDef** params,const PF_ParamDef* colorParam){
+PF_Err SetSelectedStopColor(PF_InData* in_data,PF_ParamDef** params,const PF_ParamDef* colorParam){
     if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value||!colorParam)
         return PF_Err_BAD_CALLBACK_PARAM;
     auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
