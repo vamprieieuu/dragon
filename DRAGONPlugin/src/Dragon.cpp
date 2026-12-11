@@ -142,7 +142,7 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  AEFX_CLR_STRUCT(def);
  def.param_type=PF_Param_ARBITRARY_DATA;
  def.ui_flags=PF_PUI_CONTROL|PF_PUI_DONT_ERASE_CONTROL;
- def.ui_width=520; def.ui_height=1450;
+ def.ui_width=520; def.ui_height=900;
  def.u.arb_d.id=1; def.u.arb_d.refconPV=const_cast<void*>(dragon_ui::kArbRefcon);
  PF_STRCPY(def.name,"Gradient Studio");
  if((e=dragon_ui::CreateDefault(in_data,out_data,&def.u.arb_d.dephault))!=PF_Err_NONE)return e;
@@ -159,7 +159,7 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  AEFX_CLR_STRUCT(def); def.param_type=PF_Param_BUTTON; PF_STRCPY(def.name,"Remove Gradient"); def.flags=PF_ParamFlag_SUPERVISE;
  def.u.button_d.u.namesptr="Remove Selected Imported Gradient"; def.uu.id=REMOVE_GRADIENT;
  if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
- AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;PF_ADD_COLOR("Selected Stop Color",9,5,31,STOP_COLOR);
+ AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;PF_ADD_COLOR("Color Wheel - Selected Stop",9,5,31,STOP_COLOR);
 
  out_data->num_params=NP;return e;
 }
