@@ -519,7 +519,7 @@ PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_L
     }
     switch(ex->e_type){case PF_Event_DRAW:return Draw(in_data,out,params,ex);case PF_Event_DO_CLICK:return Click(in_data,out,params,ex);case PF_Event_DRAG:return Drag(in_data,out,params,ex);default:return PF_Err_NONE;}
 }
-std::string PaletteHex(PF_InData*,PF_ParamDef** params,bool allowGradient) {
+std::string PaletteHex(PF_InData* in_data,PF_ParamDef** params,bool allowGradient) {
     if(!params||!allowGradient)return {};
     GradientData* editable=nullptr;const GradientData* source=nullptr;
     if(gMainPaletteGroup>=0)source=&gMainPaletteData;
@@ -696,7 +696,7 @@ PF_Err RemoveImported(PF_InData* in_data,PF_OutData*,PF_ParamDef** params){
 void SetLibraryGroup(int group){gMainPaletteGroup=group<0?-1:std::max(0,std::min(kMainPaletteCount-1,group));gImportedHover=-1;}
 PF_Err DisableMainPalette(PF_InData*,PF_ParamDef**){gMainPaletteGroup=-1;return PF_Err_NONE;}
 PF_Err ApplyMainColorPalette(PF_InData*,PF_ParamDef**,int group){buildMainPalette(group,gMainPaletteData);gMainPaletteGroup=std::max(0,std::min(kMainPaletteCount-1,group));return PF_Err_NONE;}
-PF_Err RandomizeGradient(PF_InData*,PF_ParamDef** params){
+PF_Err RandomizeGradient(PF_InData* in_data,PF_ParamDef** params){
     if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value)return PF_Err_BAD_CALLBACK_PARAM;
     ensureGradientLibrary();if(gBaseGradientCount==0)return PF_Err_NONE;
     static uint32_t state=0x9e3779b9u;state^=state<<13;state^=state>>17;state^=state<<5;const int index=int(state%gBaseGradientCount);
