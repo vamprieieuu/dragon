@@ -273,6 +273,16 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
             if(pth)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)pth);
             if(brush)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)brush);
         };
+        auto paintArrow=[&](float cx,float cy,bool right){
+            DRAWBOT_ColorRGBA color{.62f,.67f,.74f,1};DRAWBOT_BrushRef brush=nullptr;DRAWBOT_PathRef path=nullptr;
+            if(!db.supplier_suiteP->NewBrush(supplier,&color,&brush)&&!db.supplier_suiteP->NewPath(supplier,&path)){
+                if(right){db.path_suiteP->MoveTo(path,cx-4.f,cy-7.f);db.path_suiteP->LineTo(path,cx+4.f,cy);db.path_suiteP->LineTo(path,cx-4.f,cy+7.f);}
+                else{db.path_suiteP->MoveTo(path,cx+4.f,cy-7.f);db.path_suiteP->LineTo(path,cx-4.f,cy);db.path_suiteP->LineTo(path,cx+4.f,cy+7.f);}
+                db.path_suiteP->Close(path);db.surface_suiteP->FillPath(surface,brush,path,kDRAWBOT_FillType_Default);
+            }
+            if(path)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)path);
+            if(brush)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)brush);
+        };
         const float left=float(f->left+10),top=float(f->top+20),width=float(f->right-f->left-20),height=28;
         for(int x=0;x<96;++x){
             float r,gg,b;Sample(g,float(x)/95.f,&r,&gg,&b);DRAWBOT_ColorRGBA c{r,gg,b,1};
@@ -348,17 +358,8 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
                 for(int k=0;k<24;++k){float rr,gg,bb;Sample(&preset,float(k)/23.f,&rr,&gg,&bb);paintCell(xx+k*cellW/24.f,yy,cellW/24.f+1.f,cellH,rr,gg,bb);}
             }
             const float navY=top+154.f,mid=left+width*.5f;
-            // Left arrow
-            paintCell(mid-31.f,navY+4.f,2.f,12.f,.55f,.60f,.68f);
-            paintCell(mid-31.f,navY+4.f,7.f,2.f,.55f,.60f,.68f);
-            paintCell(mid-31.f,navY+14.f,7.f,2.f,.55f,.60f,.68f);
-            paintCell(mid-35.f,navY+8.f,5.f,5.f,.55f,.60f,.68f);
-            // Right arrow
-            paintCell(mid+29.f,navY+4.f,2.f,12.f,.55f,.60f,.68f);
-            paintCell(mid+25.f,navY+4.f,7.f,2.f,.55f,.60f,.68f);
-            paintCell(mid+25.f,navY+14.f,7.f,2.f,.55f,.60f,.68f);
-            paintCell(mid+31.f,navY+8.f,5.f,5.f,.55f,.60f,.68f);
-            if(pages>1){const float progress=float(gPresetPage+1)/float(pages);paintCell(mid-5.f,navY+9.f,10.f*progress,2.f,.30f,.62f,.84f);}
+            paintArrow(mid-28.f,navY+10.f,false);
+            paintArrow(mid+28.f,navY+10.f,true);
         }
         // Imported gradients have their own shelf and their own pagination.
         {
@@ -376,8 +377,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
                     for(int k=0;k<20;++k){float rr,gg,bb;Sample(&preset,float(k)/19.f,&rr,&gg,&bb);paintCell(xx+k*cellW/20.f,shelfY,cellW/20.f+1.f,cellH,rr,gg,bb);}
                 }
                 const float mid=left+width*.5f,navY=shelfY+25.f;
-                paintCell(mid-28.f,navY+3.f,2.f,10.f,.55f,.60f,.68f);paintCell(mid-28.f,navY+3.f,6.f,2.f,.55f,.60f,.68f);paintCell(mid-28.f,navY+11.f,6.f,2.f,.55f,.60f,.68f);
-                paintCell(mid+26.f,navY+3.f,2.f,10.f,.55f,.60f,.68f);paintCell(mid+22.f,navY+3.f,6.f,2.f,.55f,.60f,.68f);paintCell(mid+22.f,navY+11.f,6.f,2.f,.55f,.60f,.68f);
+                paintArrow(mid-25.f,navY+8.f,false);paintArrow(mid+25.f,navY+8.f,true);
             }
         }
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
