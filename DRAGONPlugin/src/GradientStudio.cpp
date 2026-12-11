@@ -196,30 +196,10 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
 
         // The selected stop is edited with AE's native Selected Stop Color control.
         // Keep a large color chip here so the active stop is always obvious.
-        const float px=left,py=top+58.f;
-        if(g->selected>=0&&g->selected<g->count){
-            const Stop& st=g->stops[g->selected];
-            paintCell(px,py,138.f,88.f,st.r,st.g,st.b);
-            paintCell(px,py,138.f,2.f,1.f,1.f,1.f);
-            paintCell(px,py+86.f,138.f,2.f,1.f,1.f,1.f);
-        }
-        static const float family[12][4][3]={
-          {{.015f,.015f,.015f},{.18f,.18f,.18f},{.58f,.58f,.58f},{1.f,1.f,1.f}},{{.22f,.22f,.22f},{.38f,.38f,.38f},{.62f,.62f,.62f},{.82f,.82f,.82f}},{{.04f,.16f,.08f},{.18f,.42f,.20f},{.52f,.68f,.28f},{.78f,.88f,.55f}},{{.03f,.04f,.02f},{.15f,.35f,.08f},{.55f,.70f,.16f},{.85f,.90f,.45f}},{{.12f,.02f,.08f},{.45f,.04f,.18f},{.85f,.22f,.20f},{1,.72f,.48f}},{{.02f,.02f,.05f},{.18f,.12f,.28f},{.42f,.35f,.55f},{.82f,.75f,.82f}},{{.01f,.06f,.08f},{.02f,.32f,.38f},{.15f,.72f,.65f},{.72f,.95f,.82f}},{{.02f,.02f,.03f},{.30f,.18f,.12f},{.70f,.42f,.20f},{.95f,.78f,.45f}},{{.02f,.02f,.02f},{.35f,.35f,.38f},{.68f,.68f,.70f},{.96f,.96f,.94f}},{{.02f,.02f,.08f},{.10f,.18f,.48f},{.45f,.12f,.55f},{.95f,.30f,.55f}},{{.03f,.02f,.12f},{.25f,.08f,.45f},{.65f,.25f,.62f},{.98f,.72f,.82f}},{{.01f,.04f,.08f},{.02f,.35f,.55f},{.10f,.72f,.78f},{.78f,.95f,.88f}}
-        };
-        // Three clearly visible square built-in gradients: Mono, Gray, Game Boy.
-        for(int n=0;n<3;++n){
-            const float xx=left+158.f+n*101.f,yy=py,swatch=90.f;
-            paintCell(xx-2.f,yy-2.f,swatch+4.f,swatch+4.f,.10f,.11f,.13f);
-            for(int k=0;k<64;++k){
-                float t=float(k)/63.f;
-                const float* a=family[n][0];const float* z=family[n][3];
-                paintCell(xx+k*swatch/64.f,yy,swatch/64.f+1.f,swatch,
-                    a[0]+(z[0]-a[0])*t,a[1]+(z[1]-a[1])*t,a[2]+(z[2]-a[2])*t);
-            }
-        }
+        const float py=top+58.f;
         if(!gImportedGradients.empty()){
             constexpr int perPage=30, cols=4;
-            constexpr float cell=110.f, gap=9.f;
+            constexpr float cell=42.f, gap=6.f;
             const int pages=(int(gImportedGradients.size())+perPage-1)/perPage;
             const int page=std::min(gImportedPage,std::max(0,pages-1));
             const float gridY=top+356.f;
@@ -248,7 +228,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
                 }
             }
             // Vertical page navigation replaces the old left/right preview controls.
-            const float navY=top+1310.f;
+            const float navY=top+770.f;
             paintCell(left,navY,width,28.f,.20f,.23f,.29f);
             paintCell(left,navY+36.f,width,28.f,.20f,.23f,.29f);
             paintCell(left+8.f,navY+8.f,width-16.f,3.f,.43f,.48f,.56f);
@@ -320,22 +300,8 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
         g->smoothness=int(Clamp01((x-left)/(right-left))*100.f+.5f);dirty=true;
     }
 
-    // Built-in square presets: Mono, Gray, Game Boy.
-    if(!dirty&&!drag&&y>=top+58.f&&y<=top+148.f&&x>=left+158.f&&x<=left+158.f+3.f*101.f){
-        static const float builtins[3][4][3]={
-          {{.015f,.015f,.015f},{.18f,.18f,.18f},{.58f,.58f,.58f},{1.f,1.f,1.f}},
-          {{.22f,.22f,.22f},{.38f,.38f,.38f},{.62f,.62f,.62f},{.82f,.82f,.82f}},
-          {{.04f,.16f,.08f},{.18f,.42f,.20f},{.52f,.68f,.28f},{.78f,.88f,.55f}}
-        };
-        const int n=std::max(0,std::min(2,int((x-(left+158.f))/101.f)));
-        gImportedSelected=-1;
-        g->count=4;g->selected=0;
-        for(int k=0;k<4;++k)g->stops[k]={(float)k/3.f,.5f,builtins[n][k][0],builtins[n][k][1],builtins[n][k][2],1.f};
-        dirty=true;
-    }
-
     // Vertical page controls and 4x8 square imported-gradient browser.
-    const float navY=top+1310.f;
+    const float navY=top+770.f
     if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=navY&&y<=navY+68.f&&x>=left&&x<=right){
         const int pages=(int(gImportedGradients.size())+29)/30;
         if(y<navY+32.f)gImportedPage=std::max(0,gImportedPage-1);
@@ -344,7 +310,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
         ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;
         return PF_Err_NONE;
     }
-    if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=top+356.f&&y<top+1300.f&&x>=left&&x<=right){
+    if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=top+356.f&&y<top+760.f&&x>=left&&x<=right){
         constexpr float cell=110.f,gap=9.f;
         const int col=std::max(0,std::min(3,int((x-left)/(cell+gap))));
         const int row=std::max(0,std::min(7,int((y-(top+356.f))/(cell+gap))));
@@ -400,9 +366,9 @@ PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_L
         const float x=float(ex->u.adjust_cursor.screen_point.h), y=float(ex->u.adjust_cursor.screen_point.v);
         const float left=float(f->left+10), top=float(f->top+366.f);
         int hover=-1;
-        if(x>=left&&x<=left+4.f*119.f&&y>=top&&y<top+8.f*119.f){
-            const int col=std::max(0,std::min(3,int((x-left)/119.f)));
-            const int row=std::max(0,std::min(7,int((y-top)/119.f)));
+        if(x>=left&&x<=left+4.f*48.f&&y>=top&&y<top+8.f*48.f){
+            const int col=std::max(0,std::min(3,int((x-left)/48.f)));
+            const int row=std::max(0,std::min(7,int((y-top)/48.f)));
             const int index=gImportedPage*30+row*4+col;
             if(index>=0&&index<int(gImportedGradients.size()))hover=index;
         }
