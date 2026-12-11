@@ -246,8 +246,8 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
         }
 
         if(!gImportedGradients.empty()){
-            constexpr int perPage=32, cols=16;
-            constexpr float cell=24.f, gap=4.f;
+            constexpr int perPage=32, cols=8;
+            constexpr float cell=38.f, gap=6.f;
             const int visibleCount=visibleGradientCount();
             const int pages=(visibleCount+perPage-1)/perPage;
             const int page=std::min(gImportedPage,std::max(0,pages-1));
@@ -273,7 +273,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
                     paintCell(drawX+drawW-1.f,drawY-1.f,2.f,drawH+2.f,1.f,.78f,.22f);
                 }else if(hovered)paintCell(drawX-1.f,drawY-1.f,drawW+2.f,2.f,.95f,.96f,1.f);
             }
-            const float navY=top+122.f;
+            const float navY=top+246.f;
             paintCell(left,navY,width,18.f,.20f,.23f,.29f);
             paintCell(left,navY+22.f,width,18.f,.20f,.23f,.29f);
             paintCell(left+8.f,navY+7.f,width-16.f,2.f,.43f,.48f,.56f);
@@ -297,7 +297,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
     bool dirty=false,drag=false;int dragIndex=-1,hit=-1;
 
     // Compact 8-column browser: 32 small swatches per page.
-    const float gridY=top+62.f,navY=top+122.f;
+    const float gridY=top+62.f,navY=top+246.f;
     if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=navY&&y<=navY+42.f&&x>=left&&x<=right){
         const int pages=(visibleGradientCount()+31)/32;
         if(y<navY+20.f)gImportedPage=std::max(0,gImportedPage-1);
@@ -306,10 +306,10 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
         ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;
         return PF_Err_NONE;
     }
-    if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=gridY&&y<gridY+56.f&&x>=left&&x<left+16.f*28.f){
-        constexpr float cell=24.f,gap=4.f;
-        const int col=std::max(0,std::min(15,int((x-left)/(cell+gap))));
-        const int row=std::max(0,std::min(1,int((y-gridY)/(cell+gap))));
+    if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=gridY&&y<gridY+4.f*44.f&&x>=left&&x<left+8.f*44.f){
+        constexpr float cell=38.f,gap=6.f;
+        const int col=std::max(0,std::min(7,int((x-left)/(cell+gap))));
+        const int row=std::max(0,std::min(3,int((y-gridY)/(cell+gap))));
         const int index=visibleGradientIndex(gImportedPage*32+row*16+col);
         if(index>=0&&index<int(gImportedGradients.size())){
             *g=gImportedGradients[index];gImportedSelected=index;dirty=true;
@@ -363,9 +363,9 @@ PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_L
         const float x=float(ex->u.adjust_cursor.screen_point.h), y=float(ex->u.adjust_cursor.screen_point.v);
         const float left=float(f->left+10), top=float(f->top+72.f);
         int hover=-1;
-        if(x>=left&&x<left+16.f*28.f&&y>=top&&y<top+2.f*28.f){
-            const int col=std::max(0,std::min(15,int((x-left)/28.f)));
-            const int row=std::max(0,std::min(1,int((y-top)/28.f)));
+        if(x>=left&&x<left+8.f*44.f&&y>=top&&y<top+4.f*44.f){
+            const int col=std::max(0,std::min(7,int((x-left)/44.f)));
+            const int row=std::max(0,std::min(3,int((y-top)/44.f)));
             const int index=visibleGradientIndex(gImportedPage*32+row*16+col);
             if(index>=0&&index<int(gImportedGradients.size()))hover=index;
         }
@@ -521,24 +521,32 @@ PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params,bo
             if(bytes.empty()||bytes.size()>64u*1024u*1024u)continue;
             std::vector<GradientData> parsed;if(parseGrd(bytes,parsed))perFile.push_back(std::move(parsed));
         }
-        // Build a balanced 500-item sampler: take one gradient at a time from
-        // each selected GRD collection so every source file contributes.
+        // Extract exactly 500 authentic gradients by round-robin sampling
+        // across every selected GRD file (the source archive contains 1,267).
         std::vector<GradientData> imported;
-        if(append){
-            for(auto& collection:perFile)imported.insert(imported.end(),collection.begin(),collection.end());
-            if(imported.empty())return PF_Err_BAD_CALLBACK_PARAM;
-        }else{
-            for(auto& collection:perFile)imported.insert(imported.end(),collection.begin(),collection.end());
-            if(imported.empty())return PF_Err_BAD_CALLBACK_PARAM;
-            append=true;
+        std::vector<size_t> offsets(perFile.size(),0);
+        bool added=true;
+        while(imported.size()<500 && added){
+            added=false;
+            for(size_t fileIndex=0;fileIndex<perFile.size() && imported.size()<500;++fileIndex){
+                auto& collection=perFile[fileIndex];
+                if(offsets[fileIndex]<collection.size()){
+                    imported.push_back(collection[offsets[fileIndex]++]);
+                    added=true;
+                }
+            }
         }
+        if(imported.size()!=500)return PF_Err_BAD_CALLBACK_PARAM;
         auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!current)return PF_Err_OUT_OF_MEMORY;
-        if(append){
-            loadImportedLibrary();
-            gImportedGradients.insert(gImportedGradients.end(),imported.begin(),imported.end());
-            saveImportedLibrary();
-            if(gImportedSelected<0&&!gImportedGradients.empty())gImportedSelected=0;
-        }else{std::vector<GradientData> savedExtras;const size_t extrasStart=std::min(gBaseGradientCount,gImportedGradients.size());savedExtras.assign(gImportedGradients.begin()+extrasStart,gImportedGradients.end());gImportedGradients=std::move(imported);gBaseGradientCount=gImportedGradients.size();gImportedGradients.insert(gImportedGradients.end(),savedExtras.begin(),savedExtras.end());gImportedSelected=0;}
+        loadImportedLibrary();
+        std::vector<GradientData> savedExtras;
+        const size_t extrasStart=std::min(gBaseGradientCount,gImportedGradients.size());
+        savedExtras.assign(gImportedGradients.begin()+extrasStart,gImportedGradients.end());
+        gImportedGradients=std::move(imported);
+        gBaseGradientCount=gImportedGradients.size();
+        gImportedGradients.insert(gImportedGradients.end(),savedExtras.begin(),savedExtras.end());
+        gImportedSelected=0;
+        saveImportedLibrary();
         gImportedPage=0;gImportedHover=-1;
         if(!gImportedGradients.empty())*current=gImportedGradients[gImportedSelected>=0?gImportedSelected:0];
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
