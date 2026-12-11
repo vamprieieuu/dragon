@@ -527,7 +527,7 @@ PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params){
         }
         if(imported.empty())return PF_Err_BAD_CALLBACK_PARAM;
         auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!current)return PF_Err_OUT_OF_MEMORY;
-        gImportedGradients=std::move(imported);gImportedPage=0;*current=gImportedGradients.front();PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
+        gImportedGradients=std::move(imported);gImportedPage=0;gImportedSelected=0;*current=gImportedGradients.front();PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
         params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
         out_data->out_flags|=PF_OutFlag_FORCE_RERENDER;
         return PF_Err_NONE;
