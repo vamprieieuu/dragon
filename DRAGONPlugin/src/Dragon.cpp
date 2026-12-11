@@ -151,7 +151,6 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  if((e=dragon_ui::CreateDefault(in_data,out_data,&def.u.arb_d.dephault))!=PF_Err_NONE)return e;
  def.uu.id=GRADIENT_UI;
  if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
- P("Gradient Applies To",2,1,"ASCII|Source Image",GRADIENT_TARGET);
  PF_CustomUIInfo cui; AEFX_CLR_STRUCT(cui); cui.events=PF_CustomEFlag_EFFECT;
  if(in_data->inter.register_ui) e=(*(in_data->inter.register_ui))(in_data->effect_ref,&cui);
  AEFX_CLR_STRUCT(def); def.param_type=PF_Param_BUTTON; PF_STRCPY(def.name,"Import Gradients"); def.flags=PF_ParamFlag_SUPERVISE;
@@ -176,6 +175,7 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_CHECKBOX("Main Colors Enabled","On",0,PF_ParamFlag_SUPERVISE,MAIN_COLORS_ENABLED);
  AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_CHECKBOX("Source Code Enabled","On",0,PF_ParamFlag_SUPERVISE,SOURCE_CODE);
  AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_CHECKBOX("Random Gradient Enabled","On",0,PF_ParamFlag_SUPERVISE,RANDOM_GRADIENT);
+ P("Gradient Applies To",2,1,"ASCII|Source Image",GRADIENT_TARGET);
  out_data->num_params=NP;return e;
 }
 static double v(PF_ParamDef**p,int i){return p[i]->u.fs_d.value;}static int pop(PF_ParamDef**p,int i){return p[i]->u.pd.value;}static bool ck(PF_ParamDef**p,int i){return p[i]->u.bd.value!=0;}
