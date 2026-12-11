@@ -632,7 +632,7 @@ static bool grdColor(const GrdValue& c,float& r,float& g,float& b){
     else return false;
     r=float(std::max(0.0,std::min(255.0,rgb[0]))/255.0);g=float(std::max(0.0,std::min(255.0,rgb[1]))/255.0);b=float(std::max(0.0,std::min(255.0,rgb[2]))/255.0);return true;
 }
-static bool parseGrd(const std::vector<unsigned char>& bytes,std::vector<GradientData>& parsed){
+static bool parseGrd(const std::vector<unsigned char>& bytes,std::vector<GradientData>& parsed,std::vector<std::string>& parsedNames){
     GrdReader r(bytes);if(r.rawString(4)!="8BGR"||r.u16()!=5||r.u32()!=16)return false;
     GrdValue root=readDescriptor(r,0);auto list=field(root,"GrdL");if(!list||list->kind!=GrdValue::List)return false;
     for(const auto& entry:list->items){
@@ -667,7 +667,7 @@ static bool parseGrd(const std::vector<unsigned char>& bytes,std::vector<Gradien
         }
         if(candidate.opacityCount<2){candidate.opacityCount=2;candidate.opacity[0]={0,.5f,1};candidate.opacity[1]={1,.5f,1};}
         else std::sort(candidate.opacity,candidate.opacity+candidate.opacityCount,[](const OpacityStop&a,const OpacityStop&b){return a.position<b.position;});
-        candidate.selected=0;parsed.push_back(candidate);
+        candidate.selected=0;parsed.push_back(candidate);std::string name=entry.text;if(name.empty())name=stringValue(field(entry,"Nm  "));if(name.empty())name=stringValue(field(entry,"name"));if(name.empty())name="Imported Gradient "+std::to_string(parsed.size());parsedNames.push_back(name);
     }
     return !parsed.empty();
 }
@@ -684,14 +684,14 @@ PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params,bo
         std::ifstream file(path,std::ios::binary);
         if(!file){MessageBoxW(GetActiveWindow(),L"Could not open this GRD file.",L"DRAGON Gradient Studio",MB_OK|MB_ICONWARNING);return PF_Err_NONE;}
         std::vector<unsigned char> bytes((std::istreambuf_iterator<char>(file)),std::istreambuf_iterator<char>());
-        std::vector<GradientData> parsed;
-        if(bytes.empty()||bytes.size()>64u*1024u*1024u||!parseGrd(bytes,parsed)){
+        std::vector<GradientData> parsed;std::vector<std::string> parsedNames;
+        if(bytes.empty()||bytes.size()>64u*1024u*1024u||!parseGrd(bytes,parsed,parsedNames)){
             MessageBoxW(GetActiveWindow(),L"This file contains no supported Photoshop gradients. Choose a valid .GRD file.",L"DRAGON Gradient Studio",MB_OK|MB_ICONWARNING);return PF_Err_NONE;
         }
         loadImportedLibrary();
         const size_t firstImported=gImportedGradients.size();
-        gImportedGradients.insert(gImportedGradients.end(),parsed.begin(),parsed.end());
-        gImportedSelected=static_cast<int>(firstImported);gImportedPage=gImportedSelected/32;gImportedHover=-1;
+        gImportedGradients.insert(gImportedGradients.end(),parsed.begin(),parsed.end());gImportedNames.insert(gImportedNames.end(),parsedNames.begin(),parsedNames.end());
+        gImportedSelected=static_cast<int>(firstImported);gUserPage=std::max(0,int((firstImported-gBaseGradientCount)/25));gImportedHover=-1;
         saveImportedLibrary();
         auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!current)return PF_Err_OUT_OF_MEMORY;
         *current=gImportedGradients[firstImported];gSelectedOpacity=0;PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
@@ -708,9 +708,9 @@ PF_Err RemoveImported(PF_InData* in_data,PF_OutData*,PF_ParamDef** params){
     if(!params||!params[kGradientUiParam])return PF_Err_BAD_CALLBACK_PARAM;
     loadImportedLibrary();
     if(gImportedGradients.empty()||gImportedSelected<static_cast<int>(gBaseGradientCount)||gImportedSelected>=static_cast<int>(gImportedGradients.size()))return PF_Err_NONE;
-    gImportedGradients.erase(gImportedGradients.begin()+gImportedSelected);
+    gImportedGradients.erase(gImportedGradients.begin()+gImportedSelected);const size_t nameIndex=size_t(gImportedSelected)-gBaseGradientCount;if(nameIndex<gImportedNames.size())gImportedNames.erase(gImportedNames.begin()+nameIndex);
     if(gImportedGradients.empty()){gImportedSelected=-1;gImportedPage=0;}
-    else{gImportedSelected=std::min(gImportedSelected,static_cast<int>(gImportedGradients.size())-1);gImportedPage=gImportedSelected/32;}
+    else{gImportedSelected=std::min(gImportedSelected,static_cast<int>(gImportedGradients.size())-1);gUserPage=std::max(0,int((size_t(gImportedSelected)-gBaseGradientCount)/25));}
     gImportedHover=-1;saveImportedLibrary();
     auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
     if(!current)return PF_Err_OUT_OF_MEMORY;
