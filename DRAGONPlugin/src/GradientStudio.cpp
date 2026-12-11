@@ -325,8 +325,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
         const bool paletteEnabled=true;
         const bool mainColorsOn=paletteEnabled&&params&&params[kMainColorsEnabledParam]&&params[kMainColorsEnabledParam]->u.bd.value&&paletteValue>1;
         const bool studioOn=params&&params[kGradientEnableParam]&&params[kGradientEnableParam]->u.bd.value;
-        GradientData mainColorsPreview{};const GradientData* stripPreview=g;
-        if(mainColorsOn){const int group=std::max(0,std::min(kMainPaletteCount-1,paletteValue-2));buildMainPalette(group,mainColorsPreview);stripPreview=&mainColorsPreview;}
+        const GradientData* stripPreview=g;
         const float targetY=float(f->top+5),mainColorsY=float(f->top+26),studioY=float(f->top+47),paletteChipY1=float(f->top+69),paletteChipY2=float(f->top+88);
         const int targetValue=params&&params[kGradientTargetParam]?params[kGradientTargetParam]->u.pd.value:1;
         paintCell(left,targetY,width,19.f,.16f,.18f,.21f);paintLabel("GRADIENT APPLIES TO",left+6.f,targetY+4.5f,width-155.f);
