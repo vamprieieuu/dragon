@@ -53,7 +53,7 @@ GradientColor sampleGradient(const GradientDefinition& g, double position) {
     else {
         const auto i = leftStop(cs, p);
         const auto& a = cs[i]; const auto& b = cs[i + 1];
-        const double t = segmentT(a, b, p);
+        double t = segmentT(a, b, p); const double smooth=std::clamp(g.smoothness/100.0,0.0,1.0); const double eased=t*t*(3.0-2.0*t); t += (eased-t)*smooth;
         out = {a.color.r + (b.color.r-a.color.r)*t,
                a.color.g + (b.color.g-a.color.g)*t,
                a.color.b + (b.color.b-a.color.b)*t,
@@ -67,7 +67,7 @@ GradientColor sampleGradient(const GradientDefinition& g, double position) {
             const auto i = leftStop(os, p);
             if (i + 1 < os.size()) {
                 const auto& a = os[i]; const auto& b = os[i + 1];
-                const double t = segmentT(a, b, p);
+                double t = segmentT(a, b, p); const double smooth=std::clamp(g.smoothness/100.0,0.0,1.0); const double eased=t*t*(3.0-2.0*t); t += (eased-t)*smooth;
                 alpha = a.opacity + (b.opacity-a.opacity)*t;
             }
         }
