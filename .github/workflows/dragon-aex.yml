@@ -1,6 +1,7 @@
 # DRAGON native AEX build
 # D20 animated control validation
 # Gradient Studio responsiveness, imported-library and native engine fixes
+# Keep the label font scoped to the custom UI draw event
 name: Build
 
 permissions:
