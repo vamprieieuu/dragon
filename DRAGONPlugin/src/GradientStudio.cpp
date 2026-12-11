@@ -381,7 +381,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
     }
     ReleaseDrawbotSuites(in_data,&db);ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;
 }
-static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_EventExtra* ex) {
+static PF_Err Click(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef* params[],PF_EventExtra* ex) {
     if(ex->effect_win.area!=PF_EA_CONTROL||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
     ensureGradientLibrary();
     if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value)return PF_Err_NONE;
@@ -416,7 +416,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
         const int col=std::max(0,std::min(presetCols-1,int((x-left)/(presetCellW+presetGap))));
         const int row=std::max(0,std::min(presetRows-1,int((y-gridY)/presetRowStep)));
         const int index=gPresetPage*presetPerPage+row*presetCols+col;
-        if(index<presetCount){applyGradient(index);PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;}
+        if(index<presetCount){applyGradient(index);if(out_data)out_data->out_flags|=PF_OutFlag_FORCE_RERENDER|PF_OutFlag_REFRESH_UI;PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;}
     }
     // Imported gradients: separate named shelf, 25 per page.
     const float importedY=top+462.f,importedNavY=top+648.f;
@@ -432,7 +432,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
         const int col=std::max(0,std::min(importedCols-1,int((x-left)/(importedCellW+importedGap))));
         const int row=std::max(0,std::min(importedRows-1,int((y-importedY)/importedRowStep)));
         const int index=int(gBaseGradientCount)+gUserPage*importedPerPage+row*importedCols+col;
-        if(index<int(gImportedGradients.size())){applyGradient(index);PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;}
+        if(index<int(gImportedGradients.size())){applyGradient(index);if(out_data)out_data->out_flags|=PF_OutFlag_FORCE_RERENDER|PF_OutFlag_REFRESH_UI;PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;}
     }
 
     // Color, opacity and midpoint handles all start a drag. A short click opens the Adobe color picker on mouse-up.
