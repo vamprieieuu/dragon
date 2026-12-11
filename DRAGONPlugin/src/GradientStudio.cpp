@@ -319,11 +319,12 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
             paintLabel(label,x+2.f,y+previewH+9.f,w-4.f);
         };
         const float left=float(f->left+10),top=float(f->top+58),width=float(f->right-f->left-20),height=28;
+        if(params&&params[kGradientLibraryParam]){const int palette=params[kGradientLibraryParam]->u.pd.value;if(palette>1){const int group=std::max(0,std::min(kMainPaletteCount-1,palette-2));if(gMainPaletteGroup!=group){buildMainPalette(group,gMainPaletteData);gMainPaletteGroup=group;}}else gMainPaletteGroup=-1;}
         const bool studioOn=params&&params[kGradientEnableParam]&&params[kGradientEnableParam]->u.bd.value;
         const float studioY=float(f->top+5),paletteLabelY=float(f->top+22),paletteChipY=float(f->top+37);
         paintCell(left,studioY,width,15.f,studioOn?.13f:.20f,studioOn?.34f:.21f,studioOn?.22f:.24f);
         paintLabel("GRADIENT STUDIO",left+6.f,studioY+3.f,width-90.f);
-        paintLabel(studioOn?"TURN ON":"TURN OFF",left+width-68.f,studioY+3.f,64.f);
+        paintLabel(studioOn?"TURN OFF":"TURN ON",left+width-68.f,studioY+3.f,64.f);
         const int paletteValue=params&&params[kGradientLibraryParam]?params[kGradientLibraryParam]->u.pd.value:1;
         const bool paletteEnabled=params&&params[kGradientPresetParam]&&params[kGradientPresetParam]->u.pd.value==1;
         std::string paletteName=paletteValue<=1?"Off":kMainPalettes[std::max(0,std::min(kMainPaletteCount-1,paletteValue-2))].name;
@@ -548,7 +549,7 @@ static PF_Err Drag(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
         bool moved=ex->u.do_click.continue_refcon[2]!=0||std::fabs(currentY-startY)>2.f;
         ex->u.do_click.continue_refcon[2]=moved?1:0;
         if(!ex->u.do_click.last_time){ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;}
-        const bool droppedOnStrip=currentY>=float(frame->top+20)&&currentY<=float(frame->top+50);
+        const bool droppedOnStrip=currentY>=float(frame->top+58)&&currentY<=float(frame->top+88);
         if(selected>=0&&selected<int(gImportedGradients.size())&&(!moved||droppedOnStrip)){
             auto* target=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
             if(target){*target=gImportedGradients[selected];const float opacity=target->opacity[0].opacity*100.f;const int smoothness=target->smoothness;gImportedSelected=selected;gSelectedOpacity=0;PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
@@ -599,6 +600,7 @@ PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_L
 }
 std::string PaletteHex(PF_InData* in_data,PF_ParamDef** params,bool allowGradient) {
     if(!params||!allowGradient)return {};
+    if(params[kGradientLibraryParam]&&params[kGradientLibraryParam]->u.pd.value>1){const int group=std::max(0,std::min(kMainPaletteCount-1,params[kGradientLibraryParam]->u.pd.value-2));if(gMainPaletteGroup!=group){buildMainPalette(group,gMainPaletteData);gMainPaletteGroup=group;}}else gMainPaletteGroup=-1;
     GradientData* editable=nullptr;const GradientData* source=nullptr;
     if(gMainPaletteGroup>=0)source=&gMainPaletteData;
     else{if(!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value)return {};editable=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!editable)return {};source=editable;}
