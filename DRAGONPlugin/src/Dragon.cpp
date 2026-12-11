@@ -143,7 +143,8 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  def.param_type=PF_Param_ARBITRARY_DATA;
  def.ui_flags=PF_PUI_CONTROL|PF_PUI_DONT_ERASE_CONTROL;
  def.ui_width=320; def.ui_height=76;
- def.u.arb_d.id=1; def.u.arb_d.refconPV=const_cast<void*>(dragon_ui::kArbRefcon);\n std::strncpy(def.name,"Gradient Studio",sizeof(def.name)-1);
+ def.u.arb_d.id=1; def.u.arb_d.refconPV=const_cast<void*>(dragon_ui::kArbRefcon);
+ std::strncpy(def.name,"Gradient Studio",sizeof(def.name)-1);
  if((e=dragon_ui::CreateDefault(in_data,out_data,&def.u.arb_d.dephault))!=PF_Err_NONE)return e;
  def.uu.id=GRADIENT_UI;
  if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
