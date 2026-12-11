@@ -195,6 +195,7 @@ std::string PaletteHex(PF_InData* in_data,PF_ParamDef** params) {
 }
 
 
+namespace dragon_ui {
 namespace {
 struct GrdValue {
     enum Kind { Empty, Number, String, Object, List } kind=Empty;
@@ -322,4 +323,5 @@ PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params){
         return PF_Err_NONE;
     }catch(...){return PF_Err_BAD_CALLBACK_PARAM;}
 }
-\n} // namespace dragon_ui\n
+
+} // namespace dragon_ui
