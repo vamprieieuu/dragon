@@ -379,6 +379,12 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
     else if(x>=left&&x<=right&&y>=top&&y<=top+30&&g->count<kMaxStops){
         float t=Clamp01((x-left)/(right-left)),r,gg,b;Sample(g,t,&r,&gg,&b);int idx=0;while(idx<g->count&&g->stops[idx].position<t)++idx;for(int j=g->count;j>idx;--j)g->stops[j]=g->stops[j-1];g->stops[idx]={t,.5f,r,gg,b,1};++g->count;g->selected=idx;dirty=true;drag=true;dragIndex=idx;
     }
+    if(hit>=0&&params[kStopColorParam]&&g->selected>=0&&g->selected<g->count){
+        params[kStopColorParam]->u.cd.value.red=(BYTE)(Clamp01(g->stops[g->selected].r)*255.f+.5f);
+        params[kStopColorParam]->u.cd.value.green=(BYTE)(Clamp01(g->stops[g->selected].g)*255.f+.5f);
+        params[kStopColorParam]->u.cd.value.blue=(BYTE)(Clamp01(g->stops[g->selected].b)*255.f+.5f);
+        params[kStopColorParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
+    }
     PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     if(dirty)params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
     if(dirty||drag){}
@@ -610,6 +616,20 @@ PF_Err RemoveImported(PF_InData* in_data,PF_OutData*,PF_ParamDef** params){
     if(gImportedSelected>=0)*current=gImportedGradients[gImportedSelected];
     PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
+    return PF_Err_NONE;
+}
+PF_Err SetSelectedStopColor(PF_ParamDef** params,const PF_ParamDef* colorParam){
+    if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value||!colorParam)
+        return PF_Err_BAD_CALLBACK_PARAM;
+    auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
+    if(!g)return PF_Err_OUT_OF_MEMORY;
+    if(g->selected>=0&&g->selected<g->count){
+        g->stops[g->selected].r=float(colorParam->u.cd.value.red)/255.f;
+        g->stops[g->selected].g=float(colorParam->u.cd.value.green)/255.f;
+        g->stops[g->selected].b=float(colorParam->u.cd.value.blue)/255.f;
+        params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
+    }
+    PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     return PF_Err_NONE;
 }
 }
