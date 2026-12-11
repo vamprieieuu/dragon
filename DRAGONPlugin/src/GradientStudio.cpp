@@ -25,7 +25,7 @@ static int gImportedHover=-1;
 static int gSelectedOpacity=0;
 static size_t gBaseGradientCount=0;
 static bool gLibraryLoaded=false;
-static constexpr uint32_t kImportedLibraryMagic=0x32475244u;
+static constexpr uint32_t kImportedLibraryMagic=0x33475244u;
 static std::wstring libraryFile(){
     wchar_t app[MAX_PATH]={};DWORD n=GetEnvironmentVariableW(L"APPDATA",app,MAX_PATH);
     std::wstring dir=n&&n<MAX_PATH?std::wstring(app):L".";
@@ -845,7 +845,7 @@ PF_Err RandomizeGradient(PF_InData* in_data,PF_ParamDef** params){
     static uint32_t state=0x9e3779b9u;state^=state<<13;state^=state>>17;state^=state<<5;const size_t randomCount=gBaseGradientCount>kMainPaletteCount?gBaseGradientCount-kMainPaletteCount:gBaseGradientCount;const int index=int(state%std::max<size_t>(1,randomCount));
     auto* target=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!target)return PF_Err_OUT_OF_MEMORY;
     forgetMainPaletteBackup(params);*target=gImportedGradients[index];const float opacity=target->opacity[0].opacity*100.f;const float smoothness=float(target->smoothness);PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
-    gImportedSelected=index;gSelectedOpacity=0;
+    gImportedSelected=index;gSelectedOpacity=0;if(params[kGradientEnableParam]){params[kGradientEnableParam]->u.bd.value=1;params[kGradientEnableParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
     if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=opacity;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
     if(params[kGradientSmoothnessParam]){params[kGradientSmoothnessParam]->u.fs_d.value=smoothness;params[kGradientSmoothnessParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
     gMainPaletteGroups.erase(params[kGradientUiParam]->u.arb_d.value);
