@@ -10,6 +10,7 @@
 #include "dragon/engine.hpp"
 #include "dragon/text_shaper.hpp"
 #include "DragonAssets.h"
+#include "GradientStudio.h"
 #include <windows.h>
 #include <gdiplus.h>
 #include <algorithm>
@@ -34,7 +35,7 @@
 #include <chrono>
 #include <atomic>
 #pragma comment(lib,"gdiplus.lib")
-enum{INPUT_LAYER=0,PRESET,RANDOMIZE,ENG,ASCII_ON,DITHER_ON,SHAPES_ON,PIXEL_ON,ASCII_START,CELL,ASPECT,CHARSET,INJECT,AUTOSORT,FIT,DETAIL,GLYPHSCALE,OFFSET,PIXELRES,JITTER,GLITCH,DEPTH,DITHER,DAMT,FONT_CATEGORY,ARABIC_FONT_START,FONT,ARABIC_FONT_END,ENGLISH_FONT_START,EN_FONT,ENGLISH_FONT_END,SYMBOL_FONT_START,SYMBOL_FONT,SYMBOL_FONT_END,ARABIC_JOIN,TEXT_MODE,REVERSE_ORDER,RANDOM_SHUFFLE,EDGE_MODE,EDGE_THRESHOLD,EDGE_STROKE,ASCII_END,DITHER_START,PIXEL,ALGO,PAL,CHROMA,THRESH,STR,DITHER_END,SHAPES_START,SHAPE,SHAPECELL,MINSZ,MAXSZ,STROKE,LEVELS,SHAPE_DITHER,SHAPE_DAMT,SHAPES_END,PIXEL_START,PXSIZE,PXPAL,COLORS,PXALGO,CLEAN,OUTLINE,OUTCOLOR,PIXEL_END,COLOR_START,CMODE,CPAL,FG,BGMODE,BGCOLOR,COLOR_END,DROP,BRIGHT,CONTRAST,GAMMA,EMPTY,ALPHACUT,INVERT,SEED,ANIM_SPEED,GRAIN,DISP,DISPAMT,DISPSCALE,ABER,ABEROP,BLOOM,BLOOMRAD,BLOOMINT,ABBLEND,BLEND,NP};
+enum{INPUT_LAYER=0,PRESET,RANDOMIZE,ENG,ASCII_ON,DITHER_ON,SHAPES_ON,PIXEL_ON,ASCII_START,CELL,ASPECT,CHARSET,INJECT,AUTOSORT,FIT,DETAIL,GLYPHSCALE,OFFSET,PIXELRES,JITTER,GLITCH,DEPTH,DITHER,DAMT,FONT_CATEGORY,ARABIC_FONT_START,FONT,ARABIC_FONT_END,ENGLISH_FONT_START,EN_FONT,ENGLISH_FONT_END,SYMBOL_FONT_START,SYMBOL_FONT,SYMBOL_FONT_END,ARABIC_JOIN,TEXT_MODE,REVERSE_ORDER,RANDOM_SHUFFLE,EDGE_MODE,EDGE_THRESHOLD,EDGE_STROKE,ASCII_END,DITHER_START,PIXEL,ALGO,PAL,CHROMA,THRESH,STR,DITHER_END,SHAPES_START,SHAPE,SHAPECELL,MINSZ,MAXSZ,STROKE,LEVELS,SHAPE_DITHER,SHAPE_DAMT,SHAPES_END,PIXEL_START,PXSIZE,PXPAL,COLORS,PXALGO,CLEAN,OUTLINE,OUTCOLOR,PIXEL_END,COLOR_START,CMODE,CPAL,FG,BGMODE,BGCOLOR,COLOR_END,DROP,BRIGHT,CONTRAST,GAMMA,EMPTY,ALPHACUT,INVERT,SEED,ANIM_SPEED,GRAIN,DISP,DISPAMT,DISPSCALE,ABER,ABEROP,BLOOM,BLOOMRAD,BLOOMINT,ABBLEND,BLEND,GRADIENT_UI,NP};
 
 struct CharDialogState{std::wstring value;HWND edit=nullptr;bool accepted=false;};
 static LRESULT CALLBACK charDialogProc(HWND h,UINT m,WPARAM w,LPARAM l){
@@ -63,7 +64,7 @@ static PF_Err UserChanged(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef**par
 
 static ULONG_PTR gt=0;static std::once_flag gdiOnce;static void initGdi(){std::call_once(gdiOnce,[]{Gdiplus::GdiplusStartupInput i;Gdiplus::GdiplusStartup(&gt,&i,nullptr);});}
 static PF_Err About(PF_InData*in_data,PF_OutData*o,PF_ParamDef*[],PF_LayerDef*){PF_SPRINTF(o->return_msg,"DRAGON Native 2.0\rFour native image engines");return PF_Err_NONE;}
-static PF_Err Setup(PF_InData*,PF_OutData*o,PF_ParamDef*[],PF_LayerDef*){o->my_version=PF_VERSION(5,6,0,PF_Stage_DEVELOP,2);o->out_flags=PF_OutFlag_SEND_UPDATE_PARAMS_UI|PF_OutFlag_NON_PARAM_VARY;o->out_flags2=PF_OutFlag2_PARAM_GROUP_START_COLLAPSED_FLAG;return PF_Err_NONE;}
+static PF_Err Setup(PF_InData*,PF_OutData*o,PF_ParamDef*[],PF_LayerDef*){o->my_version=PF_VERSION(5,6,0,PF_Stage_DEVELOP,2);o->out_flags=PF_OutFlag_SEND_UPDATE_PARAMS_UI|PF_OutFlag_NON_PARAM_VARY|PF_OutFlag_CUSTOM_UI;o->out_flags2=PF_OutFlag2_PARAM_GROUP_START_COLLAPSED_FLAG;return PF_Err_NONE;}
 #define F(n,a,b,d,id) do{AEFX_CLR_STRUCT(def);PF_ADD_FLOAT_SLIDERX(n,a,b,a,b,d,2,0,PF_ParamFlag_SUPERVISE,id);}while(0)
 #define P(n,c,d,s,id) do{AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;PF_ADD_POPUP(n,c,d,s,id);}while(0)
 #define C(n,r,g,b,id) do{AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;PF_ADD_COLOR(n,r,g,b,id);}while(0)
@@ -124,7 +125,11 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  AEFX_CLR_STRUCT(def);PF_END_TOPIC(PIXEL_END);
 
  AEFX_CLR_STRUCT(def);def.flags=0;PF_ADD_TOPIC("Colour",COLOR_START);
- P("Colour Mode",4,3,"Single|Original|Palette|Source Code",CMODE);P("Palette",21,12,"Mono|Grey 4|Grey 8|Game Boy|CGA 0|CGA 1|Pico-8|RGB 3|Sepia|Risograph|Cyber|Monitor Glow|Game Boy DMG|Oil 6|Retrotronic|Gothic Bit|Curiosities|CGA Palette 1|CGA Palette 1 Bright|CGA Palette 0 Bright|Preset Custom",CPAL);C("Ink Colour",238,55,69,FG);P("Background",2,2,"Transparent|Colour",BGMODE);C("Background Colour",5,3,4,BGCOLOR);
+ AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_POPUP("Colour Mode",4,3,"Single|Original|Palette|Source Code",CMODE);
+ AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_POPUP("Palette",21,12,"Mono|Grey 4|Grey 8|Game Boy|CGA 0|CGA 1|Pico-8|RGB 3|Sepia|Risograph|Cyber|Monitor Glow|Game Boy DMG|Oil 6|Retrotronic|Gothic Bit|Curiosities|CGA Palette 1|CGA Palette 1 Bright|CGA Palette 0 Bright|Preset Custom",CPAL);
+ AEFX_CLR_STRUCT(def);def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_COLOR("Ink Colour",238,55,69,FG);
+ AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_POPUP("Background",2,2,"Transparent|Colour",BGMODE);
+ AEFX_CLR_STRUCT(def);def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_COLOR("Background Colour",5,3,4,BGCOLOR);
  AEFX_CLR_STRUCT(def);PF_END_TOPIC(COLOR_END);
  P("Empty colour",3,1,"None|Lightest|Darkest",DROP);
  F("Brightness",-.6,.6,0,BRIGHT);F("Contrast",.2,4,1,CONTRAST);F("Gamma",.3,3,1,GAMMA);F("Empty Below",0,.95,.06,EMPTY);F("Alpha Cut",0,1,.02,ALPHACUT);
@@ -133,6 +138,17 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  F("Chromatic Aberration",0,12,0,ABER);F("Aberration Opacity",0,1,.8,ABEROP);
  AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Bloom","On",0,PF_ParamFlag_SUPERVISE,BLOOM);F("Bloom Radius",.5,30,4,BLOOMRAD);F("Bloom Intensity",0,2,.8,BLOOMINT);
  P("Aberration blend",3,1,"Screen|Multiply|Normal",ABBLEND);P("Bloom blend",3,1,"Screen|Lighten|Normal",BLEND);
+
+ AEFX_CLR_STRUCT(def);
+ def.param_type=PF_Param_ARBITRARY_DATA;
+ def.ui_flags=PF_PUI_CONTROL|PF_PUI_DONT_ERASE_CONTROL;
+ def.ui_width=320; def.ui_height=76;
+ def.u.arb_d.refconPV=const_cast<void*>(dragon_ui::kArbRefcon);
+ if((e=dragon_ui::CreateDefault(in_data,out_data,&def.u.arb_d.dephault))!=PF_Err_NONE)return e;
+ def.uu.id=GRADIENT_UI;
+ if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
+ PF_CustomUIInfo cui; AEFX_CLR_STRUCT(cui); cui.events=PF_CustomEFlag_EFFECT;
+ if(in_data->inter.register_ui) e=(*(in_data->inter.register_ui))(in_data->effect_ref,&cui);
 
  out_data->num_params=NP;return e;
 }
@@ -386,7 +402,7 @@ static void applyPreset(dragon::Settings&s,const std::string&name){auto m=parseP
 
 static PF_Err RenderCore(PF_InData*in_data,PF_OutData*,PF_ParamDef**p,PF_LayerDef*out){if(!p||!p[INPUT_LAYER]||!out||!out->data)return PF_Err_BAD_CALLBACK_PARAM;auto*src=&p[INPUT_LAYER]->u.ld;if(!src->data||src->width<=0||src->height<=0||out->width<=0||out->height<=0||src->rowbytes<0||out->rowbytes<0)return PF_Err_BAD_CALLBACK_PARAM;int w=std::min<int>(src->width,out->width),h=std::min<int>(src->height,out->height);if(w<=0||h<=0||size_t(src->rowbytes)<size_t(src->width)*sizeof(PF_Pixel)||size_t(out->rowbytes)<size_t(out->width)*sizeof(PF_Pixel))return PF_Err_BAD_CALLBACK_PARAM;auto copyInput=[&](){for(int y=0;y<h;y++){const char*sr=(const char*)src->data+y*src->rowbytes;char*dr=(char*)out->data+y*out->rowbytes;std::memmove(dr,sr,size_t(w)*sizeof(PF_Pixel));}};copyInput();constexpr size_t kMaxRenderPixels=16u*1024u*1024u;if(size_t(w)>kMaxRenderPixels/size_t(h))return PF_Err_NONE;try{dragon::Image im;im.width=w;im.height=h;im.pixels.resize(size_t(w)*h);for(int y=0;y<h;y++){auto*r=(PF_Pixel*)((char*)src->data+y*src->rowbytes);for(int x=0;x<w;x++)im.pixels[y*w+x]={r[x].red,r[x].green,r[x].blue,r[x].alpha};}
  dragon::Settings s;s.engine=pop(p,ENG)==1?"ascii":pop(p,ENG)==2?"dither":pop(p,ENG)==3?"shapes":"pixel";s.useEngineStack=true;s.asciiEnabled=ck(p,ASCII_ON);s.ditherEnabled=ck(p,DITHER_ON);s.shapesEnabled=ck(p,SHAPES_ON);s.pixelEnabled=ck(p,PIXEL_ON);static const char*cs[]={ "standard","dense","blocks","fraktur","caps","binary","hex","symbols","slashes","custom","alien","circuits1","circuits2","typewriter" };s.charset=cs[std::max(0,std::min(13,pop(p,CHARSET)-1))];s.cell=s.engine=="shapes"?v(p,SHAPECELL):v(p,CELL);s.asciiCell=v(p,CELL);s.shapeCell=v(p,SHAPECELL);s.asciiDither=dith(pop(p,DITHER));s.shapeDither=dith(pop(p,SHAPE_DITHER));s.asciiDitherStrength=v(p,DAMT);s.shapeDitherStrength=v(p,SHAPE_DAMT);s.aspect=v(p,ASPECT);s.depth=v(p,DEPTH);s.glyphScale=v(p,GLYPHSCALE);s.offset=v(p,OFFSET);s.pixelRes=(int)v(p,PIXELRES);s.autoSort=ck(p,AUTOSORT);s.fit=pop(p,FIT)==2?"grid":"fill";s.detail=pop(p,DETAIL)==2?"pixel":pop(p,DETAIL)==3?"full":"simple";s.jitter=v(p,JITTER);s.glitch=v(p,GLITCH);s.dither=dith(pop(p,s.engine=="shapes"?SHAPE_DITHER:DITHER));s.ditherStrength=v(p,s.engine=="shapes"?SHAPE_DAMT:DAMT);s.pixel=v(p,PIXEL);s.algo=dith(pop(p,ALGO)+1);s.palette=pop(p,CPAL)==21?"custom":pals(pop(p,CPAL));if(s.palette=="custom"){std::lock_guard<std::mutex>lock(customCharsMutex);auto ci=customPaletteByEffect.find(in_data->effect_ref);if(ci!=customPaletteByEffect.end())s.customPalette=ci->second;}s.chroma=pop(p,CHROMA)==2?"nearest":"luma";s.threshold=v(p,THRESH);s.strength=v(p,STR);
- static const char*sh[]={"dot","square","diamond","cross","ring","lineH","lineV","lineD","braille"};s.shape=sh[std::max(0,std::min(8,pop(p,SHAPE)-1))];s.minSize=v(p,MINSZ);s.maxSize=v(p,MAXSZ);s.stroke=v(p,STROKE);s.levels=v(p,LEVELS);s.colorMode=pop(p,CMODE)==2?"original":pop(p,CMODE)==3?"palette":pop(p,CMODE)==4?"source":"single";s.fg=hex(p,FG);s.bg=pop(p,BGMODE)==2?"color":"none";s.bgColor=hex(p,BGCOLOR);
+ static const char*sh[]={"dot","square","diamond","cross","ring","lineH","lineV","lineD","braille"};s.shape=sh[std::max(0,std::min(8,pop(p,SHAPE)-1))];s.minSize=v(p,MINSZ);s.maxSize=v(p,MAXSZ);s.stroke=v(p,STROKE);s.levels=v(p,LEVELS);s.colorMode=pop(p,CMODE)==2?"original":pop(p,CMODE)==3?"palette":pop(p,CMODE)==4?"source":"single";s.fg=hex(p,FG);s.bg=pop(p,BGMODE)==2?"color":"none";s.bgColor=hex(p,BGCOLOR);{std::string gradientPalette=dragon_ui::PaletteHex(p);if(!gradientPalette.empty()){s.palette="custom";s.customPalette=gradientPalette;s.colorMode="palette";}}
  s.reverseOrder=ck(p,REVERSE_ORDER);s.randomShuffle=ck(p,RANDOM_SHUFFLE)?0.25:0.0;s.edgeMode=pop(p,EDGE_MODE)-1;s.edgeThreshold=v(p,EDGE_THRESHOLD);s.edgeStrokeWidth=v(p,EDGE_STROKE);s.randomSpeed=v(p,ANIM_SPEED);s.animationTime=double(in_data->current_time)/std::max(1.0,double(in_data->time_scale));s.brightness=v(p,BRIGHT);s.contrast=v(p,CONTRAST);s.gamma=v(p,GAMMA);s.emptyBelow=v(p,EMPTY);s.alphaCut=v(p,ALPHACUT);s.invert=ck(p,INVERT);s.seed=int(v(p,SEED))+int(std::floor(std::max(0.0,s.animationTime)*s.randomSpeed*12.0));s.grain=v(p,GRAIN);
  static const char*dp[]={"none","noise","wave","none"};s.dispType=dp[std::max(0,std::min(3,pop(p,DISP)-1))];s.dispAmount=v(p,DISPAMT);s.dispScale=v(p,DISPSCALE);s.aberration=v(p,ABER);s.aberrationOpacity=v(p,ABEROP);s.bloom=ck(p,BLOOM);s.bloomRadius=v(p,BLOOMRAD);s.bloomIntensity=v(p,BLOOMINT);
  s.pxSize=v(p,PXSIZE);s.pxPalette=pop(p,PXPAL)==1?"auto":pals(pop(p,PXPAL)-1);s.colors=v(p,COLORS);s.pxAlgo=dith(pop(p,PXALGO));s.cleanup=v(p,CLEAN);s.outline=pop(p,OUTLINE)==2?"dark":pop(p,OUTLINE)==3?"color":"none";s.outlineColor=hex(p,OUTCOLOR);s.dropColor=pop(p,DROP)==2?"lightest":pop(p,DROP)==3?"darkest":"none";s.aberrationBlend=pop(p,ABBLEND)==2?"multiply":pop(p,ABBLEND)==3?"normal":"screen";s.bloomBlend=pop(p,BLEND)==2?"lighten":pop(p,BLEND)==3?"normal":"screen";bool presetHasCustomChars=false;if(pop(p,PRESET)>1){static const char*names[]={"Golden Grimoire","Pixel Crypt","Arcade Tomb","CRT Ghost","Blood Fraktur","Paper Fraktur","Green Terminal","Matrix Hex","VHS Blocks","Game Boy","Macintosh 1-bit","Synthwave","Riso Print","8-bit Hero","Game Boy Sprite","Pico Dungeon","Glitch Terminal","VHS Static","Newsprint","Braille Ghost","Crosshatch Crypt","Neon Rings","Engraving","Alien Signal","Crossword","Matrix 2","Motherboard"};const std::string&pn=std::string(names[std::max(0,std::min(26,pop(p,PRESET)-2))]);auto pm=parsePreset(presetObject(pn));presetHasCustomChars=pm.find("customChars")!=pm.end();auto pi=pm.find("palette"),ci=pm.find("customPalette");if(pi!=pm.end()&&pi->second=="custom"&&ci!=pm.end()){s.palette="custom";s.customPalette=ci->second;}}
@@ -434,8 +450,10 @@ extern "C" DllExport PF_Err EffectMain(
             return UserChanged(i, o, p, reinterpret_cast<const PF_UserChangedParamExtra*>(extra));
         case PF_Cmd_UPDATE_PARAMS_UI:
             return UpdateParamsUI(i, o, p, l);
+        case PF_Cmd_ARBITRARY_CALLBACK:
+            return dragon_ui::HandleArbitrary(i,o,p,l,reinterpret_cast<PF_ArbParamsExtra*>(extra));
         case PF_Cmd_EVENT:
-            return PF_Err_NONE;
+            return dragon_ui::HandleEvent(i,o,p,l,reinterpret_cast<PF_EventExtra*>(extra));
         case PF_Cmd_RENDER:
             return Render(i, o, p, l);
         default:
