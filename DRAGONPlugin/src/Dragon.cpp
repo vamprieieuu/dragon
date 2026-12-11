@@ -144,7 +144,7 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  AEFX_CLR_STRUCT(def);
  def.param_type=PF_Param_ARBITRARY_DATA;
  def.ui_flags=PF_PUI_CONTROL;
- def.ui_width=520; def.ui_height=260;
+ def.ui_width=520; def.ui_height=720;
  def.u.arb_d.id=1; def.u.arb_d.refconPV=const_cast<void*>(dragon_ui::kArbRefcon);
  PF_STRCPY(def.name,"Gradient Studio");
  if((e=dragon_ui::CreateDefault(in_data,out_data,&def.u.arb_d.dephault))!=PF_Err_NONE)return e;
@@ -152,14 +152,14 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
  PF_CustomUIInfo cui; AEFX_CLR_STRUCT(cui); cui.events=PF_CustomEFlag_EFFECT;
  if(in_data->inter.register_ui) e=(*(in_data->inter.register_ui))(in_data->effect_ref,&cui);
- AEFX_CLR_STRUCT(def); def.param_type=PF_Param_BUTTON; PF_STRCPY(def.name,"Imported Gradients"); def.flags=PF_ParamFlag_SUPERVISE;
+ AEFX_CLR_STRUCT(def); def.param_type=PF_Param_BUTTON; PF_STRCPY(def.name,"Import Gradients"); def.flags=PF_ParamFlag_SUPERVISE;
  def.u.button_d.u.namesptr="Import GRD File"; def.uu.id=IMPORT_GRD;
  if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
  AEFX_CLR_STRUCT(def); def.param_type=PF_Param_BUTTON; PF_STRCPY(def.name,"Import Gradients"); def.flags=PF_ParamFlag_SUPERVISE; def.ui_flags=PF_PUI_INVISIBLE;
  def.u.button_d.u.namesptr="Add Gradients from GRD Files"; def.uu.id=IMPORT_MORE_GRD;
  if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
- AEFX_CLR_STRUCT(def); def.param_type=PF_Param_BUTTON; PF_STRCPY(def.name,"Remove Gradient"); def.flags=PF_ParamFlag_SUPERVISE; def.ui_flags=PF_PUI_INVISIBLE;
- def.u.button_d.u.namesptr="Remove Selected Imported Gradient"; def.uu.id=REMOVE_GRADIENT;
+ AEFX_CLR_STRUCT(def); def.param_type=PF_Param_BUTTON; PF_STRCPY(def.name,"Remove Gradient"); def.flags=PF_ParamFlag_SUPERVISE;
+ def.u.button_d.u.namesptr="Remove Selected Gradient"; def.uu.id=REMOVE_GRADIENT;
  if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
  P("Main Colors",21,1,"Off|Mono|Gray 4|Gray 8|Game Boy|CGA 0|CGA 1|Pico-8|RGB 3|Sepia|Risograph|Cyber|Monitor Glow|Game Boy DMG|Oil 6|Retrotronic|Gothic Bit|Curiosities|CGA Palette 1|CGA Palette 1 Bright|CGA Palette 0 Bright",GRADIENT_LIBRARY);
  F("Gradient Smoothness",0,100,100,GRADIENT_SMOOTHNESS);
