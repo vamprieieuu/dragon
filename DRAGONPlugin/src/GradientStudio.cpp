@@ -235,12 +235,15 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
         static const float family[12][4][3]={
           {{.015f,.015f,.015f},{.18f,.18f,.18f},{.58f,.58f,.58f},{1.f,1.f,1.f}},{{.035f,.035f,.035f},{.24f,.24f,.24f},{.62f,.62f,.62f},{.94f,.94f,.94f}},{{.04f,.16f,.08f},{.18f,.42f,.20f},{.52f,.68f,.28f},{.78f,.88f,.55f}},{{.03f,.04f,.02f},{.15f,.35f,.08f},{.55f,.70f,.16f},{.85f,.90f,.45f}},{{.12f,.02f,.08f},{.45f,.04f,.18f},{.85f,.22f,.20f},{1,.72f,.48f}},{{.02f,.02f,.05f},{.18f,.12f,.28f},{.42f,.35f,.55f},{.82f,.75f,.82f}},{{.01f,.06f,.08f},{.02f,.32f,.38f},{.15f,.72f,.65f},{.72f,.95f,.82f}},{{.02f,.02f,.03f},{.30f,.18f,.12f},{.70f,.42f,.20f},{.95f,.78f,.45f}},{{.02f,.02f,.02f},{.35f,.35f,.38f},{.68f,.68f,.70f},{.96f,.96f,.94f}},{{.02f,.02f,.08f},{.10f,.18f,.48f},{.45f,.12f,.55f},{.95f,.30f,.55f}},{{.03f,.02f,.12f},{.25f,.08f,.45f},{.65f,.25f,.62f},{.98f,.72f,.82f}},{{.01f,.04f,.08f},{.02f,.35f,.55f},{.10f,.72f,.78f},{.78f,.95f,.88f}}
         };
-        // Compact sample palettes remain visible above; the complete imported
-        // Photoshop library is shown as a pageable 6x5 visual preset grid below.
-        for(int n=0;n<12;++n){
-            float xx=left+158.f+(n%3)*109.f,yy=py+(n/3)*31.f;
-            if(gImportedGradients.empty()){
-                for(int k=0;k<4;++k)paintCell(xx+k*25.f,yy,25.f,23.f,family[n][k][0],family[n][k][1],family[n][k][2]);
+        // Three clearly visible square built-in gradients: Mono, Gray, Game Boy.
+        for(int n=0;n<3;++n){
+            const float xx=left+158.f+n*101.f,yy=py,swatch=90.f;
+            paintCell(xx-2.f,yy-2.f,swatch+4.f,swatch+4.f,.10f,.11f,.13f);
+            for(int k=0;k<64;++k){
+                float t=float(k)/63.f;
+                const float* a=family[n][0];const float* z=family[n][3];
+                paintCell(xx+k*swatch/64.f,yy,swatch/64.f+1.f,swatch,
+                    a[0]+(z[0]-a[0])*t,a[1]+(z[1]-a[1])*t,a[2]+(z[2]-a[2])*t);
             }
         }
         if(!gImportedGradients.empty()){
@@ -315,25 +318,22 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
     }
     ReleaseDrawbotSuites(in_data,&db);ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;
 }
-static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_EventExtra* ex) {
+static PF_Err Click(PF_InData*,PF_OutData*,PF_ParamDef* params[],PF_EventExtra* ex) {
     if(ex->effect_win.area!=PF_EA_CONTROL||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
-    auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!g)return PF_Err_NONE;
-    const PF_Rect* f=&ex->effect_win.current_frame;float x=float(ex->u.do_click.screen_point.h),y=float(ex->u.do_click.screen_point.v);
-    float left=float(f->left+10),right=float(f->right-10),top=float(f->top+10),bottom=top+44;int hit=-1;
-    if(y>=top+30&&y<=bottom)for(int i=0;i<g->count;++i)if(std::fabs(x-StopX(f,g->stops[i].position))<9){hit=i;break;}
+    if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value)return PF_Err_NONE;
+    auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
+    if(!g)return PF_Err_OUT_OF_MEMORY;
+    const PF_Rect* f=&ex->effect_win.current_frame;
+    const float x=float(ex->u.do_click.screen_point.h),y=float(ex->u.do_click.screen_point.v);
+    const float left=float(f->left+10),right=float(f->right-10),top=float(f->top+10);
+    bool dirty=false,drag=false;int dragIndex=-1,hit=-1;
 
-    bool dirty=false,drag=false;int dragIndex=-1;
-    if(y>=top+320.f&&y<=top+342.f&&x>=left&&x<=left+105.f&&g->selected>=0&&g->selected<g->count){
-        Stop& st=g->stops[g->selected];float rr=st.r,gg=st.g,bb=st.b;
-        PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
-        if(editColorDialog(rr,gg,bb)){auto* edit=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(edit&&edit->selected>=0&&edit->selected<edit->count){edit->stops[edit->selected].r=rr;edit->stops[edit->selected].g=gg;edit->stops[edit->selected].b=bb;PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;}}
-        return PF_Err_NONE;
-    }
+    // Opacity stop handles and track.
     const float opacityY=top+228.f;
     if(y>=opacityY-3.f&&y<=opacityY+11.f&&x>=left&&x<=right){
-        int hitOpacity=-1;
-        for(int i=0;i<g->opacityCount;++i)if(std::fabs(x-(left+g->opacity[i].position*(right-left)))<9.f){hitOpacity=i;break;}
-        if(hitOpacity>=0){gOpacitySelected=hitOpacity;drag=true;dragIndex=-(hitOpacity+1);}
+        for(int i=0;i<g->opacityCount;++i)
+            if(std::fabs(x-(left+g->opacity[i].position*(right-left)))<9.f){hit=i;break;}
+        if(hit>=0){gOpacitySelected=hit;drag=true;dragIndex=-(hit+1);}
         else if(g->opacityCount<kMaxStops){
             float t=Clamp01((x-left)/(right-left));int idx=0;
             while(idx<g->opacityCount&&g->opacity[idx].position<t)++idx;
@@ -341,20 +341,30 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
             g->opacity[idx]={t,.5f,1.f};++g->opacityCount;gOpacitySelected=idx;
             dirty=true;drag=true;dragIndex=-(idx+1);
         }
-        if(dirty||drag){PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);if(dirty)params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;ex->u.do_click.send_drag=TRUE;ex->u.do_click.continue_refcon[1]=dragIndex;ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;}
-    }
-    if(y>=top+249.f&&y<=top+257.f&&x>=left&&x<=right&&gOpacitySelected>=0&&gOpacitySelected<g->opacityCount){
+    }else if(y>=top+249.f&&y<=top+257.f&&x>=left&&x<=right&&gOpacitySelected>=0&&gOpacitySelected<g->opacityCount){
         g->opacity[gOpacitySelected].opacity=Clamp01((x-left)/(right-left));dirty=true;
-    }
-    if(y>=top+258.f&&y<=top+280.f&&x>=left&&x<=right){
+    }else if(y>=top+258.f&&y<=top+280.f&&x>=left&&x<=right){
         g->geometry=std::max(0,std::min(4,int((x-left)/std::max(1.f,(right-left)/5.f))));dirty=true;
-    }
-    if(y>=top+290.f&&y<=top+310.f&&x>=left&&x<=right){
+    }else if(y>=top+290.f&&y<=top+310.f&&x>=left&&x<=right){
         g->smoothness=int(Clamp01((x-left)/(right-left))*100.f+.5f);dirty=true;
     }
-    // Vertical page navigation and square imported-gradient browser.
+
+    // Built-in square presets: Mono, Gray, Game Boy.
+    if(!dirty&&!drag&&y>=top+58.f&&y<=top+148.f&&x>=left+158.f&&x<=left+158.f+3.f*101.f){
+        static const float builtins[3][4][3]={
+          {{.015f,.015f,.015f},{.18f,.18f,.18f},{.58f,.58f,.58f},{1.f,1.f,1.f}},
+          {{.035f,.035f,.035f},{.24f,.24f,.24f},{.62f,.62f,.62f},{.94f,.94f,.94f}},
+          {{.04f,.16f,.08f},{.18f,.42f,.20f},{.52f,.68f,.28f},{.78f,.88f,.55f}}
+        };
+        const int n=std::max(0,std::min(2,int((x-(left+158.f))/101.f)));
+        g->count=4;g->selected=0;
+        for(int k=0;k<4;++k)g->stops[k]={(float)k/3.f,.5f,builtins[n][k][0],builtins[n][k][1],builtins[n][k][2],1.f};
+        dirty=true;
+    }
+
+    // Vertical page controls and 4x8 square imported-gradient browser.
     const float navY=top+1310.f;
-    if(!gImportedGradients.empty()&&y>=navY&&y<=navY+68.f&&x>=left&&x<=right){
+    if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=navY&&y<=navY+68.f&&x>=left&&x<=right){
         const int pages=(int(gImportedGradients.size())+29)/30;
         if(y<navY+32.f)gImportedPage=std::max(0,gImportedPage-1);
         else gImportedPage=std::min(std::max(0,pages-1),gImportedPage+1);
@@ -362,24 +372,32 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
         ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;
         return PF_Err_NONE;
     }
-    if(!gImportedGradients.empty()&&y>=top+356.f&&y<top+1300.f&&x>=left&&x<=right){
+    if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=top+356.f&&y<top+1300.f&&x>=left&&x<=right){
         constexpr float cell=110.f,gap=9.f;
         const int col=std::max(0,std::min(3,int((x-left)/(cell+gap))));
         const int row=std::max(0,std::min(7,int((y-(top+356.f))/(cell+gap))));
         const int index=gImportedPage*30+row*4+col;
         if(index>=0&&index<int(gImportedGradients.size())){
             *g=gImportedGradients[index];gImportedSelected=index;dirty=true;
-            if(params[kStopColorParam]&&g->selected>=0&&g->selected<g->count){
-                params[kStopColorParam]->u.cd.value.red=(A_u_char)(Clamp01(g->stops[g->selected].r)*255.f+.5f);
-                params[kStopColorParam]->    // The active stop color is edited by the standard AE color parameter.
-    if(dirty){PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;}
-    if(hit>=0&&(ex->u.do_click.modifiers&PF_Mod_OPT_ALT_KEY)&&g->count>kMinStops){
-        for(int i=hit;i<g->count-1;++i)g->stops[i]=g->stops[i+1];--g->count;g->selected=std::min(g->selected,g->count-1);dirty=true;
-    }else if(hit>=0){g->selected=hit;drag=true;dragIndex=hit;}
-    else if(x>=left&&x<=right&&y>=top&&y<=top+30&&g->count<kMaxStops){
-        float t=Clamp01((x-left)/(right-left)),r,gg,b;Sample(g,t,&r,&gg,&b);int idx=0;while(idx<g->count&&g->stops[idx].position<t)++idx;for(int j=g->count;j>idx;--j)g->stops[j]=g->stops[j-1];g->stops[idx]={t,.5f,r,gg,b,1};++g->count;g->selected=idx;dirty=true;drag=true;dragIndex=idx;
+        }
     }
-    if(hit>=0&&params[kStopColorParam]&&g->selected>=0&&g->selected<g->count){
+
+    // Gradient colour stops: select/move a triangle, Alt-click to remove,
+    // or click an empty point on the strip to add a new stop.
+    if(!dirty&&!drag&&y>=top+30.f&&y<=top+44.f){
+        for(int i=0;i<g->count;++i)if(std::fabs(x-StopX(f,g->stops[i].position))<9.f){hit=i;break;}
+        if(hit>=0&&(ex->u.do_click.modifiers&PF_Mod_OPT_ALT_KEY)&&g->count>kMinStops){
+            for(int i=hit;i<g->count-1;++i)g->stops[i]=g->stops[i+1];
+            --g->count;g->selected=std::min(g->selected,g->count-1);dirty=true;
+        }else if(hit>=0){g->selected=hit;drag=true;dragIndex=hit;}
+    }else if(!dirty&&!drag&&x>=left&&x<=right&&y>=top&&y<=top+30.f&&g->count<kMaxStops){
+        float t=Clamp01((x-left)/(right-left)),rr=0,gg=0,bb=0;Sample(g,t,&rr,&gg,&bb);
+        int idx=0;while(idx<g->count&&g->stops[idx].position<t)++idx;
+        for(int j=g->count;j>idx;--j)g->stops[j]=g->stops[j-1];
+        g->stops[idx]={t,.5f,rr,gg,bb,1.f};++g->count;g->selected=idx;dirty=true;drag=true;dragIndex=idx;
+    }
+
+    if((hit>=0||dirty)&&params[kStopColorParam]&&g->selected>=0&&g->selected<g->count){
         params[kStopColorParam]->u.cd.value.red=(BYTE)(Clamp01(g->stops[g->selected].r)*255.f+.5f);
         params[kStopColorParam]->u.cd.value.green=(BYTE)(Clamp01(g->stops[g->selected].g)*255.f+.5f);
         params[kStopColorParam]->u.cd.value.blue=(BYTE)(Clamp01(g->stops[g->selected].b)*255.f+.5f);
@@ -387,9 +405,9 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
     }
     PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     if(dirty)params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
-    if(dirty||drag){}
     if(drag){ex->u.do_click.send_drag=TRUE;ex->u.do_click.continue_refcon[1]=dragIndex;}
-    ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;
+    if(dirty||drag||hit>=0){ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;}
+    return PF_Err_NONE;
 }
 static PF_Err Drag(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_EventExtra* ex) {
     if(ex->effect_win.area!=PF_EA_CONTROL||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
