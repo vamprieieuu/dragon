@@ -12,21 +12,21 @@
 #include <string>
 
 namespace dragon_ui {
-constexpr int kGradientUiParam = 105;
-constexpr int kImportGrdParam = 106;
-constexpr int kStopColorParam = 104;
-constexpr int kGradientSmoothnessParam = 110;
-constexpr int kGradientOpacityParam = 111;
-constexpr int kGradientReverseParam = 112;
-constexpr int kGradientDitherParam = 113;
-constexpr int kGradientEnableParam = 114;
+constexpr int kGradientUiParam = 104;
+constexpr int kImportGrdParam = 105;
+constexpr int kStopColorParam = 103;
+constexpr int kGradientSmoothnessParam = 109;
+constexpr int kGradientOpacityParam = 110;
+constexpr int kGradientReverseParam = 111;
+constexpr int kGradientDitherParam = 112;
+constexpr int kGradientEnableParam = 113;
 constexpr int kGradientPresetParam = 1;
-constexpr int kRemoveGradientParam = 108;
-constexpr int kRemoveAllImportedParam = 115;
-constexpr int kMainColorsEnabledParam = 116;
-constexpr int kRandomGradientEnabledParam = 118;
-constexpr int kGradientTargetParam = 119;
-constexpr int kGradientLibraryParam = 109;
+constexpr int kRemoveGradientParam = 107;
+constexpr int kRemoveAllImportedParam = 114;
+constexpr int kMainColorsEnabledParam = 115;
+constexpr int kRandomGradientEnabledParam = 117;
+constexpr int kGradientTargetParam = 118;
+constexpr int kGradientLibraryParam = 108;
 constexpr int kMaxStops = 32;
 constexpr int kMinStops = 2;
 constexpr A_long kArbVersion = 1;
