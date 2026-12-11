@@ -802,11 +802,11 @@ PF_Err RemoveAllImported(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** p
     return PF_Err_NONE;
 }
 void SetLibraryGroup(int group){gMainPaletteGroup=group<0?-1:std::max(0,std::min(kMainPaletteCount-1,group));gMainPaletteHandle=nullptr;gImportedHover=-1;}
-PF_Err DisableMainPalette(PF_InData*,PF_ParamDef** params){
+PF_Err DisableMainPalette(PF_InData* in_data,PF_ParamDef** params){
     if(params&&params[kGradientUiParam]&&params[kGradientUiParam]->u.arb_d.value){auto handle=params[kGradientUiParam]->u.arb_d.value;auto it=gMainPaletteBackups.find(handle);if(it!=gMainPaletteBackups.end()){auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(handle));if(!current)return PF_Err_OUT_OF_MEMORY;*current=it->second;PF_UNLOCK_HANDLE(handle);gMainPaletteBackups.erase(it);params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}}
     gMainPaletteGroup=-1;gMainPaletteHandle=nullptr;return PF_Err_NONE;
 }
-PF_Err ApplyMainColorPalette(PF_InData*,PF_ParamDef** params,int group){
+PF_Err ApplyMainColorPalette(PF_InData* in_data,PF_ParamDef** params,int group){
     buildMainPalette(group,gMainPaletteData);gMainPaletteGroup=std::max(0,std::min(kMainPaletteCount-1,group));
     if(params&&params[kGradientUiParam]&&params[kGradientUiParam]->u.arb_d.value){auto handle=params[kGradientUiParam]->u.arb_d.value;auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(handle));if(!current)return PF_Err_OUT_OF_MEMORY;if(gMainPaletteBackups.find(handle)==gMainPaletteBackups.end())gMainPaletteBackups.emplace(handle,*current);*current=gMainPaletteData;PF_UNLOCK_HANDLE(handle);gMainPaletteHandle=handle;params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
     return PF_Err_NONE;
