@@ -245,7 +245,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_E
             paintCell(sx-3.f,oy+11.f,6.f,9.f,
                 i==gOpacitySelected?1.f:.72f,i==gOpacitySelected?.72f:.76f,i==gOpacitySelected?.18f:.82f);
         }
-        const float alphaY=top+243.f;
+        const float alphaY=top+250.f;
         paintCell(left,alphaY,width,6.f,.22f,.23f,.26f);
         if(gOpacitySelected>=0&&gOpacitySelected<g->opacityCount)
             paintCell(left,alphaY,width*Clamp01(g->opacity[gOpacitySelected].opacity),6.f,.30f,.66f,.82f);
@@ -278,7 +278,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
         return PF_Err_NONE;
     }
     const float opacityY=top+228.f;
-    if(y>=opacityY-3.f&&y<=opacityY+22.f&&x>=left&&x<=right){
+    if(y>=opacityY-3.f&&y<=opacityY+11.f&&x>=left&&x<=right){
         int hitOpacity=-1;
         for(int i=0;i<g->opacityCount;++i)if(std::fabs(x-(left+g->opacity[i].position*(right-left)))<9.f){hitOpacity=i;break;}
         if(hitOpacity>=0){gOpacitySelected=hitOpacity;drag=true;dragIndex=-(hitOpacity+1);}
@@ -291,7 +291,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
         }
         if(dirty||drag){PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);if(dirty)params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;ex->u.do_click.send_drag=TRUE;ex->u.do_click.continue_refcon[1]=dragIndex;ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;}
     }
-    if(y>=top+241.f&&y<=top+253.f&&x>=left&&x<=right&&gOpacitySelected>=0&&gOpacitySelected<g->opacityCount){
+    if(y>=top+249.f&&y<=top+257.f&&x>=left&&x<=right&&gOpacitySelected>=0&&gOpacitySelected<g->opacityCount){
         g->opacity[gOpacitySelected].opacity=Clamp01((x-left)/(right-left));dirty=true;
     }
     if(y>=top+258.f&&y<=top+280.f&&x>=left&&x<=right){
