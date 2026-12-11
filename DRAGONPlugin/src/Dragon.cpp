@@ -410,8 +410,8 @@ static void randomizeNative(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef**p
  for(int t=0;t<5;t++){RollChoice candidate=rollSettings(rng,W,sourceLuma,hasSource,bloom,bloomRadius,bloomIntensity,blend);if(!haveBest){best=candidate;haveBest=true;}
   if(!hasSource){best=candidate;break;}
   double lm=sourceLuma;dragon::Result r;if(!rollMeasure(p,candidate,lm,r)){best=candidate;break;}
-  int cells=r.cols*r.rows;double k=double(r.count)/std::max(1,cells);bool perCell=candidate.s.engine=="ascii"||candidate.s.engine=="shapes";
-  if(r.points<1500000&&r.count>200&&(!perCell||(k>.12&&k<.92))){best=candidate;break;}
+  int cells=r.cols*r.rows;double k=double(r.count)/std::max(1,cells);bool perCell=candidate.s.engine=="ascii"||candidate.s.engine=="shapes";bool wholeText=candidate.s.charset=="custom";
+  if(r.points<1500000&&(wholeText?r.points>20:r.count>200)&&(!perCell||wholeText||(k>.12&&k<.92))){best=candidate;break;}
  }
  if(haveBest){{std::lock_guard<std::mutex>lock(customCharsMutex);if(best.s.charset=="custom"){customCharsByEffect[in_data->effect_ref]=utf8Wide(best.s.customChars);customTextOrderByEffect[in_data->effect_ref]=true;}else customTextOrderByEffect[in_data->effect_ref]=false;}dragon_ui::DisableMainPalette(in_data,p);setRollParams(p,best);if(p[MAIN_COLORS_ENABLED]){p[MAIN_COLORS_ENABLED]->u.bd.value=0;p[MAIN_COLORS_ENABLED]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}if(best.randomGradient)dragon_ui::RandomizeGradient(in_data,p);else{if(p[RANDOM_GRADIENT]){p[RANDOM_GRADIENT]->u.bd.value=0;p[RANDOM_GRADIENT]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}if(p[GRADIENT_ENABLED]){p[GRADIENT_ENABLED]->u.bd.value=0;p[GRADIENT_ENABLED]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}}out_data->out_flags|=PF_OutFlag_FORCE_RERENDER|PF_OutFlag_REFRESH_UI;}
 }
