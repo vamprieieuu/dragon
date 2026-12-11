@@ -67,7 +67,11 @@ std::vector<Glyph> shapeTextWindows(const std::wstring&text,const std::wstring&f
    if(ch==L'\r')continue;
    if(ch==L'\n'){lineTexts.push_back(current);current.clear();continue;}
    if(std::iswspace(ch)){if(!current.empty()&&current.back()!=L' ')current.push_back(L' ');continue;}
-   if(int(current.size())>=maxChars){while(!current.empty()&&current.back()==L' ')current.pop_back();lineTexts.push_back(current);current.clear();}
+   if(int(current.size())>=maxChars){
+    size_t split=current.find_last_of(L' ');
+    if(split!=std::wstring::npos&&split>0){lineTexts.push_back(current.substr(0,split));current=current.substr(split+1);}
+    else{lineTexts.push_back(current);current.clear();}
+   }
    current.push_back(ch);
   }
   while(!current.empty()&&current.back()==L' ')current.pop_back();if(!current.empty()||lineTexts.empty())lineTexts.push_back(current);
@@ -76,7 +80,7 @@ std::vector<Glyph> shapeTextWindows(const std::wstring&text,const std::wstring&f
    for(const auto&line:lineTexts)all.push_back(line.empty()?std::vector<Glyph>{}:shapeTextWindowsSingle(line,font,cellW,cellH,glyphScale,fit,detail,pixelResolution,false));
    return all;
   };
-  auto invalidLines=[](const std::vector<std::vector<Glyph>>&v){for(const auto&line:v)for(const auto&g:line)if(g.ink<0)return true;return false;};
+  auto invalidLines=[&](const std::vector<std::vector<Glyph>>&v){for(size_t i=0;i<v.size();++i){if(!lineTexts[i].empty()&&v[i].empty())return true;for(const auto&g:v[i])if(g.ink<0)return true;}return false;};
   auto shaped=shapeLines(fontFile);if(invalidLines(shaped))shaped=shapeLines(L"system:Segoe UI");if(invalidLines(shaped))shaped=shapeLines(L"system:Arial");
   struct Part{std::vector<PathCmd>cmds;double cx=0,cy=0,w=0,h=0;bool space=false;};
   struct Line{std::vector<Part>parts;double width=0,height=0;};
