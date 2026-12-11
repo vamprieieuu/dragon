@@ -12,8 +12,8 @@
 #include <string>
 
 namespace dragon_ui {
-constexpr int kGradientUiParam = 120;
-constexpr int kImportGrdParam = 121;
+constexpr int kGradientUiParam = 96;
+constexpr int kImportGrdParam = 97;
 constexpr int kMaxStops = 32;
 constexpr int kMinStops = 2;
 constexpr A_long kArbVersion = 1;
