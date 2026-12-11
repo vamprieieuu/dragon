@@ -375,7 +375,7 @@ static bool rollMeasure(PF_ParamDef**p,const RollChoice&c,double&sourceLuma,drag
  for(int y=0;y<h;y++){auto*r=(PF_Pixel*)((char*)src->data+y*src->rowbytes);for(int x=0;x<w;x++){im.pixels[size_t(y)*w+x]={r[x].red,r[x].green,r[x].blue,r[x].alpha};if(((y*w+x)&15)==0&&r[x].alpha>25){double a=r[x].alpha/255.0;sum+=(.2126*r[x].red+.7152*r[x].green+.0722*r[x].blue)/255.*a;n+=a;}}}
  sourceLuma=n?sum/n:.5;std::vector<dragon::Glyph>glyphs;
  if(c.s.engine=="ascii"){std::wstring font=rollFontPath(c.font);glyphs=dragon::shapeTextWindows(rollRamp(c.s.charset,c.s.customChars),font,c.s.cell*c.s.aspect,c.s.cell,c.s.glyphScale,c.s.fit,c.s.detail,c.s.pixelRes,true,true,c.s.charset=="custom");if(glyphs.empty())return false;}
- result=dragon::build(im,w,h,c.s,glyphs);return true;
+ auto measureSettings=c.s;measureSettings.wholeTextLayout=c.s.charset=="custom";result=dragon::build(im,w,h,measureSettings,glyphs);return true;
 }
 static void setRollParams(PF_ParamDef**p,const RollChoice&c){
  auto&s=c.s;auto mark=[&](int id){if(p[id])p[id]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;};
