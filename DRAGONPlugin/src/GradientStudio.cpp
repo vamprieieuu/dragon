@@ -485,9 +485,9 @@ static PF_Err Drag(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
     const float startX=float(ex->u.do_click.continue_refcon[1]);
     if(idx>=2000){
         const int selected=idx-2000;const PF_Rect* frame=&ex->effect_win.current_frame;
-        const float currentX=float(ex->u.do_click.screen_point.h),currentY=float(ex->u.do_click.screen_point.v);
+        const float currentY=float(ex->u.do_click.screen_point.v);
         const float startY=float(ex->u.do_click.continue_refcon[1]);
-        bool moved=ex->u.do_click.continue_refcon[2]!=0||std::fabs(currentX-startX)>2.f||std::fabs(currentY-startY)>2.f;
+        bool moved=ex->u.do_click.continue_refcon[2]!=0||std::fabs(currentY-startY)>2.f;
         ex->u.do_click.continue_refcon[2]=moved?1:0;
         if(!ex->u.do_click.last_time){ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;}
         const bool droppedOnStrip=currentY>=float(frame->top+20)&&currentY<=float(frame->top+50);
