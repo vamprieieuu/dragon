@@ -19,7 +19,6 @@ static int gImportedPage=0;
 static int gImportedSelected=-1;
 static int gImportedHover=-1;
 static size_t gBaseGradientCount=0;
-static int gOpacitySelected=0;
 static bool gLibraryLoaded=false;
 static std::wstring libraryFile(){
     wchar_t app[MAX_PATH]={};DWORD n=GetEnvironmentVariableW(L"APPDATA",app,MAX_PATH);
@@ -224,8 +223,8 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
             if(brush)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)brush);
         };
         const float left=float(f->left+10),top=float(f->top+10),width=float(f->right-f->left-20),height=30;
-        for(int x=0;x<160;++x){
-            float r,gg,b;Sample(g,float(x)/159.f,&r,&gg,&b);DRAWBOT_ColorRGBA c{r,gg,b,1};
+        for(int x=0;x<96;++x){
+            float r,gg,b;Sample(g,float(x)/95.f,&r,&gg,&b);DRAWBOT_ColorRGBA c{r,gg,b,1};
             DRAWBOT_BrushRef br=nullptr;DRAWBOT_PathRef path=nullptr;
             if(!db.supplier_suiteP->NewBrush(supplier,&c,&br)&&!db.supplier_suiteP->NewPath(supplier,&path)){
                 DRAWBOT_RectF32 rect{left+width*x/160.f,top,width/160.f+1,height};db.path_suiteP->AddRect(path,&rect);db.surface_suiteP->FillPath(surface,br,path,kDRAWBOT_FillType_Default);
@@ -246,7 +245,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
         }
 
         if(!gImportedGradients.empty()){
-            constexpr int perPage=32, cols=8, rows=4;
+            constexpr int perPage=32, cols=8;
             constexpr float cell=24.f, gap=4.f;
             const int visibleCount=visibleGradientCount();
             const int pages=(visibleCount+perPage-1)/perPage;
@@ -323,7 +322,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
         if(hit>=0&&(ex->u.do_click.modifiers&PF_Mod_OPT_ALT_KEY)&&g->count>kMinStops){
             for(int i=hit;i<g->count-1;++i)g->stops[i]=g->stops[i+1];
             --g->count;g->selected=std::min(g->selected,g->count-1);dirty=true;
-        }else if(hit>=0){g->selected=hit;dirty=true;openPicker=true;}
+        }else if(hit>=0){g->selected=hit;dirty=true;if(ex->u.do_click.modifiers&PF_Mod_SHIFT_KEY){drag=true;dragIndex=hit;}else openPicker=true;}
     }else if(!dirty&&!drag&&x>=left&&x<=right&&y>=top&&y<=top+30.f&&g->count<kMaxStops){
         float t=Clamp01((x-left)/(right-left)),rr=0,gg=0,bb=0;Sample(g,t,&rr,&gg,&bb);
         int idx=0;while(idx<g->count&&g->stops[idx].position<t)++idx;
