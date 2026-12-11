@@ -53,6 +53,7 @@ std::string PaletteHex(PF_InData*,PF_ParamDef**);
 PF_Err ImportGrd(PF_InData*,PF_OutData*,PF_ParamDef**,bool append=false);
 PF_Err RemoveImported(PF_InData*,PF_OutData*,PF_ParamDef**);
 void SetLibraryGroup(int group);
+PF_Err DisableMainPalette(PF_InData*,PF_ParamDef**);
 PF_Err ApplyMainColorPalette(PF_InData* in_data,PF_ParamDef** params,int group);
 PF_Err SetSelectedStopColor(PF_InData*, PF_ParamDef**, const PF_ParamDef*);
 PF_Err SetGradientSmoothness(PF_InData*,PF_ParamDef**,int);
