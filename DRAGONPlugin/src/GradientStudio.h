@@ -6,7 +6,6 @@
 #include "AE_EffectSuites.h"
 #include "AE_EffectCB.h"
 #include "AE_Macros.h"
-#include "AEGP_SuiteHandler.h"
 #include "AEFX_SuiteHelper.h"
 #include <algorithm>
 #include <cmath>
