@@ -146,7 +146,7 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  P("Displacement",4,1,"None|Noise|Wave|Disabled",DISP);F("Displace Amount",0,80,12,DISPAMT);F("Displace Scale",4,300,60,DISPSCALE);
  F("Chromatic Aberration",0,12,0,ABER);F("Aberration Opacity",0,1,.8,ABEROP);
  AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Bloom","On",0,PF_ParamFlag_SUPERVISE,BLOOM);F("Bloom Radius",.5,30,4,BLOOMRAD);F("Bloom Intensity",0,2,.8,BLOOMINT);
- AEFX_CLR_STRUCT(def);def.ui_flags=PF_PUI_INVISIBLE;P("Aberration blend",3,1,"Screen|Multiply|Normal",ABBLEND);P("Bloom blend",3,1,"Screen|Lighten|Normal",BLEND);
+ AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_POPUP("Aberration blend",3,1,"Screen|Multiply|Normal",ABBLEND);P("Bloom blend",3,1,"Screen|Lighten|Normal",BLEND);
 
  AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_COLOR("Selected Stop Color",9,5,31,STOP_COLOR);
 
