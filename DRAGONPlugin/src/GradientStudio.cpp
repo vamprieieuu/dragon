@@ -17,6 +17,7 @@ static std::vector<GradientData> gImportedGradients;
 static int gImportedPage=0;
 static int gImportedSelected=-1;
 static int gImportedHover=-1;
+static size_t gBaseGradientCount=0;
 static int gOpacitySelected=0;
 static bool gLibraryLoaded=false;
 static std::wstring libraryFile(){
@@ -27,9 +28,9 @@ static std::wstring libraryFile(){
 }
 static void saveImportedLibrary(){
     const std::wstring path=libraryFile();std::ofstream out(path,std::ios::binary|std::ios::trunc);
-    if(!out)return;const uint32_t count=static_cast<uint32_t>(gImportedGradients.size());
+    if(!out)return;const size_t first=std::min(gBaseGradientCount,gImportedGradients.size());const uint32_t count=static_cast<uint32_t>(gImportedGradients.size()-first);
     out.write(reinterpret_cast<const char*>(&count),sizeof(count));
-    if(count)out.write(reinterpret_cast<const char*>(gImportedGradients.data()),std::streamsize(count*sizeof(GradientData)));
+    if(count)out.write(reinterpret_cast<const char*>(gImportedGradients.data()+first),std::streamsize(count*sizeof(GradientData)));
 }
 static void loadImportedLibrary(){
     if(gLibraryLoaded)return;gLibraryLoaded=true;
@@ -596,9 +597,10 @@ PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params,bo
         }
         auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!current)return PF_Err_OUT_OF_MEMORY;
         if(append){
+            loadImportedLibrary();
             gImportedGradients.insert(gImportedGradients.end(),imported.begin(),imported.end());\n            saveImportedLibrary();
             if(gImportedSelected<0&&!gImportedGradients.empty())gImportedSelected=0;
-        }else{gImportedGradients=std::move(imported);gImportedSelected=0;saveImportedLibrary();}
+        }else{std::vector<GradientData> savedExtras;const size_t first=std::min(gBaseGradientCount,gImportedGradients.size());savedExtras.assign(gImportedGradients.begin()+first,gImportedGradients.end());gImportedGradients=std::move(imported);gBaseGradientCount=gImportedGradients.size();gImportedGradients.insert(gImportedGradients.end(),savedExtras.begin(),savedExtras.end());gImportedSelected=0;}
         gImportedPage=0;gImportedHover=-1;
         if(!gImportedGradients.empty())*current=gImportedGradients[gImportedSelected>=0?gImportedSelected:0];
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
@@ -613,7 +615,7 @@ namespace dragon_ui {
 PF_Err RemoveImported(PF_InData*,PF_OutData*,PF_ParamDef** params){
     if(!params||!params[kGradientUiParam])return PF_Err_BAD_CALLBACK_PARAM;
     loadImportedLibrary();
-    if(gImportedGradients.empty()||gImportedSelected<0||gImportedSelected>=static_cast<int>(gImportedGradients.size()))return PF_Err_NONE;
+    if(gImportedGradients.empty()||gImportedSelected<static_cast<int>(gBaseGradientCount)||gImportedSelected>=static_cast<int>(gImportedGradients.size()))return PF_Err_NONE;
     gImportedGradients.erase(gImportedGradients.begin()+gImportedSelected);
     if(gImportedGradients.empty()){gImportedSelected=-1;gImportedPage=0;}
     else{gImportedSelected=std::min(gImportedSelected,static_cast<int>(gImportedGradients.size())-1);gImportedPage=gImportedSelected/30;}
