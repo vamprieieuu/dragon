@@ -25,6 +25,7 @@ static int gImportedHover=-1;
 static int gSelectedOpacity=0;
 static size_t gBaseGradientCount=0;
 static bool gLibraryLoaded=false;
+static constexpr uint32_t kImportedLibraryMagic=0x32475244u;
 static std::wstring libraryFile(){
     wchar_t app[MAX_PATH]={};DWORD n=GetEnvironmentVariableW(L"APPDATA",app,MAX_PATH);
     std::wstring dir=n&&n<MAX_PATH?std::wstring(app):L".";
@@ -35,6 +36,7 @@ static std::wstring libraryNamesFile(){std::wstring p=libraryFile();p+=L".names"
 static void saveImportedLibrary(){
     const std::wstring path=libraryFile();std::ofstream out(path,std::ios::binary|std::ios::trunc);
     if(!out)return;const size_t first=std::min(gBaseGradientCount,gImportedGradients.size());const uint32_t count=static_cast<uint32_t>(gImportedGradients.size()-first);
+    const uint32_t magic=kImportedLibraryMagic;out.write(reinterpret_cast<const char*>(&magic),sizeof(magic));
     out.write(reinterpret_cast<const char*>(&count),sizeof(count));
     if(count)out.write(reinterpret_cast<const char*>(gImportedGradients.data()+first),std::streamsize(count*sizeof(GradientData)));
     std::ofstream names(libraryNamesFile(),std::ios::binary|std::ios::trunc);
@@ -43,7 +45,14 @@ static void saveImportedLibrary(){
 static void loadImportedLibrary(){
     if(gLibraryLoaded)return;gLibraryLoaded=true;
     std::ifstream in(libraryFile(),std::ios::binary);if(!in)return;
-    uint32_t count=0;in.read(reinterpret_cast<char*>(&count),sizeof(count));
+    uint32_t magic=0,count=0;in.read(reinterpret_cast<char*>(&magic),sizeof(magic));
+    if(!in)return;
+    if(magic!=kImportedLibraryMagic){
+        in.close();std::ofstream reset(libraryFile(),std::ios::binary|std::ios::trunc);
+        const uint32_t empty=0;reset.write(reinterpret_cast<const char*>(&kImportedLibraryMagic),sizeof(kImportedLibraryMagic));reset.write(reinterpret_cast<const char*>(&empty),sizeof(empty));
+        std::ofstream names(libraryNamesFile(),std::ios::binary|std::ios::trunc);return;
+    }
+    in.read(reinterpret_cast<char*>(&count),sizeof(count));
     if(!in||count>100000)return;
     std::vector<GradientData> loaded(count);
     if(count)in.read(reinterpret_cast<char*>(loaded.data()),std::streamsize(count*sizeof(GradientData)));
@@ -305,14 +314,15 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
         };
         auto paintGradientTile=[&](const GradientData& preset,const std::string& label,float x,float y,float w,float h,bool selected){
             paintCell(x-1.f,y-1.f,w+2.f,h+2.f,selected?1.f:.12f,selected?.72f:.14f,selected?.22f:.17f);
-            const float previewH=h-10.f;constexpr int slices=64;
+            const float previewH=h-10.f;constexpr int slices=24;
             for(int k=0;k<slices;++k){float rr,gg,bb;Sample(&preset,(float(k)+.5f)/slices,&rr,&gg,&bb);paintCell(x+k*w/slices,y,w/slices+1.f,previewH,rr,gg,bb);}
             paintLabel(label,x+2.f,y+previewH+9.f,w-4.f);
         };
         const float left=float(f->left+10),top=float(f->top+20),width=float(f->right-f->left-20),height=28;
         const bool reversePreview=params&&params[kGradientReverseParam]&&params[kGradientReverseParam]->u.bd.value;
+        const GradientData* stripPreview=gMainPaletteGroup>=0?&gMainPaletteData:g;
         for(int x=0;x<96;++x){
-            const float t=float(x)/95.f,st=reversePreview?1.f-t:t;float r,gg,b;Sample(g,st,&r,&gg,&b);const float alpha=SampleOpacity(g,st),back=((x/6)&1)?.48f:.62f;r=r*alpha+back*(1.f-alpha);gg=gg*alpha+back*(1.f-alpha);b=b*alpha+back*(1.f-alpha);DRAWBOT_ColorRGBA c{r,gg,b,1};
+            const float t=float(x)/95.f,st=reversePreview?1.f-t:t;float r,gg,b;Sample(stripPreview,st,&r,&gg,&b);const float alpha=SampleOpacity(stripPreview,st),back=((x/6)&1)?.48f:.62f;r=r*alpha+back*(1.f-alpha);gg=gg*alpha+back*(1.f-alpha);b=b*alpha+back*(1.f-alpha);DRAWBOT_ColorRGBA c{r,gg,b,1};
             DRAWBOT_RectF32 rect{left+width*x/96.f,top,width/96.f+1,height};db.surface_suiteP->PaintRect(surface,&c,&rect);
         }
         // Opacity stops above the strip, matching Photoshop's Gradient Editor.
@@ -352,37 +362,42 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
             if(pen)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)pen);if(br)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)br);if(path)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)path);
         }
 
-        // Built-in gradients: 5 columns x 10 rows (50 per page).
+        // Built-in gradients: 5 columns x 5 rows (25 per page) to keep the ECW responsive.
         {
             const int presetCount=std::min<int>(int(gBaseGradientCount),int(gImportedGradients.size()));
-            constexpr int perPage=50,cols=5,rows=10;const float gap=6.f,cellW=(width-4.f*gap)/cols,cellH=25.f,rowStep=29.f;
+            constexpr int perPage=25,cols=5,rows=5;const float gap=6.f,cellW=(width-4.f*gap)/cols,cellH=25.f,rowStep=29.f;
             const int pages=(presetCount+perPage-1)/perPage;gPresetPage=std::max(0,std::min(gPresetPage,std::max(0,pages-1)));
             const float gridY=top+100.f;
             paintLabel("BUILT-IN GRADIENTS",left,gridY-9.f,width);
             for(int n=0;n<perPage;++n){const int index=gPresetPage*perPage+n;if(index>=presetCount)break;const int col=n%cols,row=n/cols;const float xx=left+col*(cellW+gap),yy=gridY+row*rowStep;std::string label;if(index<500){char name[32];std::snprintf(name,sizeof(name),"Gradient %03d",index+1);label=name;}else label=std::string("Main - ")+kMainPalettes[index-500].name;paintGradientTile(gImportedGradients[index],label,xx,yy,cellW,cellH,index==gImportedSelected);}
-            const float navY=top+398.f,mid=left+width*.5f;paintArrow(mid-42.f,navY+9.f,false);paintArrow(mid+42.f,navY+9.f,true);
+            const float navY=top+253.f,mid=left+width*.5f;paintArrow(mid-42.f,navY+9.f,false);paintArrow(mid+42.f,navY+9.f,true);
             char pageLabel[40];std::snprintf(pageLabel,sizeof(pageLabel),"%d / %d",gPresetPage+1,std::max(1,pages));paintLabel(pageLabel,mid-16.f,navY+12.f,32.f);
         }
-        // Imported gradients are a separate named library with independent paging.
+        // Imported gradients are a separate named library with compact paging.
         {
             const int importedCount=std::max(0,int(gImportedGradients.size())-int(gBaseGradientCount));
-            const float headerY=top+438.f,shelfY=top+462.f;paintCell(left,headerY-5.f,width,1.f,.32f,.35f,.40f);paintLabel("IMPORTED GRADIENTS",left,headerY+5.f,width);
+            const float headerY=top+282.f,shelfY=top+307.f;paintCell(left,headerY-5.f,width,1.f,.32f,.35f,.40f);paintLabel("IMPORTED GRADIENTS",left,headerY+5.f,width);
             if(importedCount>0){
-                constexpr int perPage=25,cols=5,rows=5;const float gap=6.f,cellW=(width-4.f*gap)/cols,cellH=34.f,rowStep=36.f;
+                constexpr int perPage=10,cols=5,rows=2;const float gap=6.f,cellW=(width-4.f*gap)/cols,cellH=34.f,rowStep=36.f;
                 const int pages=(importedCount+perPage-1)/perPage;gUserPage=std::max(0,std::min(gUserPage,std::max(0,pages-1)));
                 for(int n=0;n<perPage;++n){const int local=gUserPage*perPage+n;if(local>=importedCount)break;const int index=int(gBaseGradientCount)+local;const int col=n%cols,row=n/cols;const float xx=left+col*(cellW+gap),yy=shelfY+row*rowStep;const std::string label=local<static_cast<int>(gImportedNames.size())?gImportedNames[local]:"Imported Gradient "+std::to_string(local+1);paintGradientTile(gImportedGradients[index],label,xx,yy,cellW,cellH,index==gImportedSelected);}
-                const float navY=top+648.f,mid=left+width*.5f;paintArrow(mid-42.f,navY+9.f,false);paintArrow(mid+42.f,navY+9.f,true);
+                const float navY=top+390.f,mid=left+width*.5f;paintArrow(mid-42.f,navY+9.f,false);paintArrow(mid+42.f,navY+9.f,true);
                 char pageLabel[40];std::snprintf(pageLabel,sizeof(pageLabel),"%d / %d",gUserPage+1,std::max(1,pages));paintLabel(pageLabel,mid-16.f,navY+12.f,32.f);
-                if(gImportedSelected>=int(gBaseGradientCount)&&gImportedSelected<int(gImportedGradients.size())){const size_t ni=size_t(gImportedSelected)-gBaseGradientCount;const std::string selectedName=ni<gImportedNames.size()?gImportedNames[ni]:"Imported Gradient";paintLabel("Selected: "+selectedName,left,top+674.f,width);}
+                if(gImportedSelected>=int(gBaseGradientCount)&&gImportedSelected<int(gImportedGradients.size())){const size_t ni=size_t(gImportedSelected)-gBaseGradientCount;const std::string selectedName=ni<gImportedNames.size()?gImportedNames[ni]:"Imported Gradient";paintLabel("Selected: "+selectedName,left,top+416.f,width);}
             }else paintLabel("Import a .GRD file to add named gradients here.",left,shelfY+8.f,width);
         }
         if(labelFont)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)labelFont);
+        if(!params||!params[kGradientEnableParam]||!params[kGradientEnableParam]->u.bd.value){
+            DRAWBOT_ColorRGBA disabled{.20f,.21f,.23f,.58f};DRAWBOT_RectF32 disabledRect{left,top-18.f,width,458.f};
+            db.surface_suiteP->PaintRect(surface,&disabled,&disabledRect);
+        }
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     }
     ReleaseDrawbotSuites(in_data,&db);ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;
 }
 static PF_Err Click(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef* params[],PF_EventExtra* ex) {
     if(ex->effect_win.area!=PF_EA_CONTROL||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
+    if(!params||!params[kGradientEnableParam]||!params[kGradientEnableParam]->u.bd.value)return PF_Err_NONE;
     ensureGradientLibrary();
     if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value)return PF_Err_NONE;
     auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
@@ -393,13 +408,14 @@ static PF_Err Click(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef* params[
     bool dirty=false,drag=false;int dragIndex=-1,hit=-1;A_long dragStartX=static_cast<A_long>(x);
 
     // Built-in gradient browser: 5 columns x 10 rows, with immediate preview on click.
-    const float gridY=top+100.f,presetNavY=top+398.f;
-    constexpr int presetPerPage=50,presetCols=5,presetRows=10;const float presetGap=6.f,presetCellW=(right-left-4.f*presetGap)/presetCols,presetCellH=25.f,presetRowStep=29.f;
+    const float gridY=top+100.f,presetNavY=top+253.f;
+    constexpr int presetPerPage=25,presetCols=5,presetRows=5;const float presetGap=6.f,presetCellW=(right-left-4.f*presetGap)/presetCols,presetCellH=25.f,presetRowStep=29.f;
     const int presetCount=std::min<int>(int(gBaseGradientCount),int(gImportedGradients.size()));
     const int presetPages=(presetCount+presetPerPage-1)/presetPerPage;const float mid=left+(right-left)*.5f;
-    auto applyGradient=[&](int index){if(index<0||index>=int(gImportedGradients.size()))return;*g=gImportedGradients[index];gImportedSelected=index;gSelectedOpacity=0;dirty=true;
-        if(params[kGradientPresetParam]){params[kGradientPresetParam]->u.pd.value=1;params[kGradientPresetParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
-        if(params[kGradientEnableParam]){params[kGradientEnableParam]->u.bd.value=1;params[kGradientEnableParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+    auto applyGradient=[&](int index){if(index<0||index>=int(gImportedGradients.size()))return;
+        if(params[kGradientPresetParam]&&params[kGradientPresetParam]->u.pd.value!=1)return;
+        if(!params[kGradientEnableParam]||!params[kGradientEnableParam]->u.bd.value)return;
+        *g=gImportedGradients[index];gImportedSelected=index;gSelectedOpacity=0;dirty=true;
         if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=g->opacity[0].opacity*100.f;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
         if(params[kGradientSmoothnessParam]){params[kGradientSmoothnessParam]->u.fs_d.value=float(g->smoothness);params[kGradientSmoothnessParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
         if(params[kGradientReverseParam]){params[kGradientReverseParam]->u.bd.value=0;params[kGradientReverseParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
@@ -419,9 +435,9 @@ static PF_Err Click(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef* params[
         if(index<presetCount){applyGradient(index);if(out_data)out_data->out_flags|=PF_OutFlag_FORCE_RERENDER|PF_OutFlag_REFRESH_UI;PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;}
     }
     // Imported gradients: separate named shelf, 25 per page.
-    const float importedY=top+462.f,importedNavY=top+648.f;
+    const float importedY=top+307.f,importedNavY=top+390.f;
     const int importedCount=std::max(0,int(gImportedGradients.size())-int(gBaseGradientCount));
-    constexpr int importedPerPage=25,importedCols=5,importedRows=5;const float importedGap=6.f,importedCellW=(right-left-4.f*importedGap)/importedCols,importedRowStep=36.f;
+    constexpr int importedPerPage=10,importedCols=5,importedRows=2;const float importedGap=6.f,importedCellW=(right-left-4.f*importedGap)/importedCols,importedRowStep=36.f;
     const int importedPages=(importedCount+importedPerPage-1)/importedPerPage;
     if(!dirty&&!drag&&y>=importedNavY&&y<=importedNavY+20.f&&importedCount>0){
         if(x>=mid-56.f&&x<=mid-28.f)gUserPage=std::max(0,gUserPage-1);
@@ -479,6 +495,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef* params[
 }
 static PF_Err Drag(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_EventExtra* ex) {
     if(ex->effect_win.area!=PF_EA_CONTROL||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
+    if(!params||!params[kGradientEnableParam]||!params[kGradientEnableParam]->u.bd.value)return PF_Err_NONE;
     const int idx=static_cast<int>(ex->u.do_click.continue_refcon[0]);
     const float startX=float(ex->u.do_click.continue_refcon[1]);
     if(idx>=2000){
@@ -520,15 +537,16 @@ PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_L
     if(!ex)return PF_Err_NONE;
     if(ex->e_type==PF_Event_ADJUST_CURSOR && ex->effect_win.area==PF_EA_CONTROL &&
        ex->effect_win.index==kGradientUiParam){
+        if(!params||!params[kGradientEnableParam]||!params[kGradientEnableParam]->u.bd.value)return PF_Err_NONE;
         const PF_Rect* f=&ex->effect_win.current_frame;
         const float x=float(ex->u.adjust_cursor.screen_point.h),y=float(ex->u.adjust_cursor.screen_point.v);
         const float left=float(f->left+10),top=float(f->top+20);
         const float pw=(float(f->right-f->left-20)-28.f)/8.f;
         bool hover=false;
-        if(y>=top+100.f&&y<top+390.f&&x>=left&&x<float(f->right-10))hover=true;
-        if(y>=top+462.f&&y<top+642.f&&x>=left&&x<float(f->right-10)&&gImportedGradients.size()>gBaseGradientCount)hover=true;
-        if(y>=top+398.f&&y<=top+420.f)hover=true;
-        if(y>=top+648.f&&y<=top+670.f)hover=true;
+        if(y>=top+100.f&&y<top+245.f&&x>=left&&x<float(f->right-10))hover=true;
+        if(y>=top+307.f&&y<top+379.f&&x>=left&&x<float(f->right-10)&&gImportedGradients.size()>gBaseGradientCount)hover=true;
+        if(y>=top+253.f&&y<=top+275.f)hover=true;
+        if(y>=top+390.f&&y<=top+412.f)hover=true;
         if(hover){ex->u.adjust_cursor.set_cursor=PF_Cursor_FINGER_POINTER;ex->evt_out_flags|=PF_EO_HANDLED_EVENT;}
         return PF_Err_NONE;
     }
@@ -705,6 +723,21 @@ PF_Err RemoveImported(PF_InData* in_data,PF_OutData*,PF_ParamDef** params){
     PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=opacity;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
     if(params[kGradientSmoothnessParam]){params[kGradientSmoothnessParam]->u.fs_d.value=float(smoothness);params[kGradientSmoothnessParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+    params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
+    return PF_Err_NONE;
+}
+PF_Err RemoveAllImported(PF_InData*,PF_OutData*,PF_ParamDef** params){
+    if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value)return PF_Err_BAD_CALLBACK_PARAM;
+    ensureGradientLibrary();
+    if(gImportedGradients.size()>gBaseGradientCount)gImportedGradients.erase(gImportedGradients.begin()+gBaseGradientCount,gImportedGradients.end());
+    gImportedNames.clear();gImportedSelected=0;gUserPage=0;gImportedHover=-1;
+    saveImportedLibrary();
+    auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
+    if(!current)return PF_Err_OUT_OF_MEMORY;
+    if(!gImportedGradients.empty())*current=gImportedGradients[0];
+    PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
+    if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=100.f;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+    if(params[kGradientSmoothnessParam]){params[kGradientSmoothnessParam]->u.fs_d.value=100.f;params[kGradientSmoothnessParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
     params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
     return PF_Err_NONE;
 }
