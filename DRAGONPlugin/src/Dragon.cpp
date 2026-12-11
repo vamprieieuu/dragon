@@ -263,13 +263,13 @@ static void applyPresetToParams(PF_InData*in_data,PF_ParamDef**p,int presetIndex
  if(presetIndex==1){
   dragon_ui::DisableMainPalette(in_data,p);dragon_ui::SetLibraryGroup(-1);
   resetEngineDefaults(p,1);
-  if(p[CELL]){p[CELL]->u.fs_d.value=5;p[CELL]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
-  if(p[SOURCE_CODE]){p[SOURCE_CODE]->u.bd.value=0;p[SOURCE_CODE]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
+  if(p[CELL]){p[CELL]->u.fs_d.value=13;p[CELL]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
+  if(p[SOURCE_CODE]){p[SOURCE_CODE]->u.bd.value=1;p[SOURCE_CODE]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
   if(p[RANDOM_GRADIENT]){p[RANDOM_GRADIENT]->u.bd.value=0;p[RANDOM_GRADIENT]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
-  if(p[CPAL]){p[CPAL]->u.pd.value=21;p[CPAL]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
+  if(p[CPAL]){p[CPAL]->u.pd.value=12;p[CPAL]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
   if(p[GRADIENT_LIBRARY]){p[GRADIENT_LIBRARY]->u.pd.value=1;p[GRADIENT_LIBRARY]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
   if(p[MAIN_COLORS_ENABLED]){p[MAIN_COLORS_ENABLED]->u.bd.value=0;p[MAIN_COLORS_ENABLED]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
-  if(p[INVERT]){p[INVERT]->u.bd.value=1;p[INVERT]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}\n  if(p[EMPTY]){p[EMPTY]->u.fs_d.value=.06;p[EMPTY]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}\n  if(p[ASPECT]){p[ASPECT]->u.fs_d.value=.8;p[ASPECT]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}\n  if(p[GLYPHSCALE]){p[GLYPHSCALE]->u.fs_d.value=.96;p[GLYPHSCALE]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}\n  if(p[FONT_CATEGORY]){p[FONT_CATEGORY]->u.pd.value=3;p[FONT_CATEGORY]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}\n  if(p[SYMBOL_FONT]){p[SYMBOL_FONT]->u.pd.value=6;p[SYMBOL_FONT]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}\n  if(p[BGMODE]){p[BGMODE]->u.pd.value=2;p[BGMODE]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}\n  if(p[BGCOLOR]){p[BGCOLOR]->u.cd.value.red=5;p[BGCOLOR]->u.cd.value.green=3;p[BGCOLOR]->u.cd.value.blue=4;p[BGCOLOR]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}\n  {std::lock_guard<std::mutex>lock(customCharsMutex);customPaletteByEffect[in_data->effect_ref]="#3a1d0c #8c5a26 #e9c27a #fff4d6";customTextOrderByEffect[in_data->effect_ref]=false;}
+  {std::lock_guard<std::mutex>lock(customCharsMutex);customPaletteByEffect.erase(in_data->effect_ref);customTextOrderByEffect[in_data->effect_ref]=false;}
   return;
  }
  dragon_ui::DisableMainPalette(in_data,p);
