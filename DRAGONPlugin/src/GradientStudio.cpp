@@ -89,7 +89,7 @@ static PF_Err OpenStopColorPicker(PF_InData* in_data,PF_ParamDef** params){
     if(err==PF_Interrupt_CANCEL)return PF_Err_NONE;if(err)return err;
     g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!g)return PF_Err_OUT_OF_MEMORY;
     if(g->selected>=0&&g->selected<g->count){auto& s=g->stops[g->selected];s.r=Clamp01(chosen.red);s.g=Clamp01(chosen.green);s.b=Clamp01(chosen.blue);
-        if(params[kStopColorParam]){params[kStopColorParam]->u.cd.value.red=(A_u_char)(s.r*255.f+.5f);params[kStopColorParam]->u.cd.value.green=(A_u_char)(s.g*255.f+.5f);params[kStopColorParam]->u.cd.value.blue=(A_u_char)(s.b*255.f+.5f);params[kStopColorParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+        if(params[kStopColorParam]){params[kStopColorParam]->u.cd.value.red=(BYTE)(s.r*255.f+.5f);params[kStopColorParam]->u.cd.value.green=(BYTE)(s.g*255.f+.5f);params[kStopColorParam]->u.cd.value.blue=(BYTE)(s.b*255.f+.5f);params[kStopColorParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
         params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
     }
     PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);return PF_Err_NONE;
