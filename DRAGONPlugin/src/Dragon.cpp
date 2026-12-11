@@ -305,7 +305,7 @@ static double rollRnd(std::mt19937&g,double a,double b,double step=0){double v=a
 static bool rollChance(std::mt19937&g,double p){return rollRandom(g)<p;}
 static std::string rollPick(std::mt19937&g,const std::vector<std::string>&v){return v.empty()?std::string():v[std::min(v.size()-1,size_t(rollRandom(g)*v.size()))];}
 static double rollLum(const std::string&h){BYTE r=0,g=0,b=0;if(!color(h,r,g,b))return 0.5;return(.2126*r+.7152*g+.0722*b)/255.;}
-struct RollChoice{dragon::Settings s;int font=40;};
+struct RollChoice{dragon::Settings s;int font=40;bool randomGradient=false;};
 static std::vector<std::string> rollPalette(const std::string&name){
  static const std::map<std::string,std::vector<std::string>>p={
  {"grey4",{"#000000","#555555","#aaaaaa","#ffffff"}},{"grey8",{"#000000","#242424","#494949","#6d6d6d","#929292","#b6b6b6","#dbdbdb","#ffffff"}},
@@ -324,7 +324,7 @@ static std::vector<std::string> rollPalette(const std::string&name){
 static RollChoice rollSettings(std::mt19937&g,double W,double sourceLuma,bool hasSource,
  double keepBloom,double keepBloomRadius,double keepBloomIntensity,const std::string&keepBloomBlend){
  RollChoice c;auto&s=c.s;s.bloom=keepBloom!=0;s.bloomRadius=keepBloomRadius;s.bloomIntensity=keepBloomIntensity;s.bloomBlend=keepBloomBlend;
- s.seed=int(std::floor(rollRnd(g,1,2147483000)));s.randomShuffle=rollRnd(g,0,.45,.05);s.randomSpeed=rollRnd(g,1,20,1);
+ s.seed=int(std::floor(rollRnd(g,1,2147483000)));s.randomShuffle=rollRnd(g,0,.45,.05);s.randomSpeed=rollRnd(g,1,20,1);c.randomGradient=rollChance(g,.28);
  s.engine=rollPick(g,{"ascii","ascii","ascii","ascii","pixel","pixel","dither","dither","shapes","shapes"});
  bool dark=hasSource?sourceLuma<.5:rollChance(g,.5);s.invert=rollChance(g,.85)?dark:!dark;
  std::string look=rollPick(g,{"dark","dark","paper","paper","colour"});
@@ -332,7 +332,7 @@ static RollChoice rollSettings(std::mt19937&g,double W,double sourceLuma,bool ha
  s.bgColor=look=="dark"?rollPick(g,{"#07050b","#000000","#0d0221","#020a04","#0a0500","#110c17"}):rollPick(g,{"#ffffff","#f2efe6","#ece2cb","#e8e4f0"});
  double ground=s.bg=="color"?rollLum(s.bgColor):1.0;bool onDark=ground<.5;
  s.fg=onDark?rollPick(g,{"#ff2a45","#39ff6a","#ffb000","#2fbfc5","#d9d0ff","#ffffff","#ff77a8","#b14dff"}):rollPick(g,{"#111111","#b8142f","#1d2b53","#2b1d0e","#0d0221","#3a0ca3"});
- s.colorMode=look=="colour"?"original":rollPick(g,{"single","single","palette"});
+ s.colorMode=look=="colour"?"source":rollPick(g,{"original","original","source"});
  static const std::vector<std::string>palNames={"grey4","grey8","gameboy","cga0","cga1","pico8","rgb3","sepia","riso","cyber","monitorGlow","gameBoyDMG","oil6","retrotronic","gothicBit","curiosities","cgaPalette1","cgaPalette1Bright","cgaPalette0Bright"};
  for(int tries=0;tries<12;tries++){std::string pn=rollPick(g,palNames);auto cols=rollPalette(pn);std::vector<std::string>kept;for(auto&x:cols)if(std::abs(rollLum(x)-ground)>.22)kept.push_back(x);if(kept.size()<2)continue;s.palette=pn;break;}
  s.contrast=rollRnd(g,1,1.45,.05);s.gamma=rollRnd(g,.85,1.2,.05);s.brightness=rollRnd(g,-.05,.05,.01);s.emptyBelow=rollRnd(g,.03,.12,.01);
@@ -355,7 +355,7 @@ static RollChoice rollSettings(std::mt19937&g,double W,double sourceLuma,bool ha
   s.shape=rollPick(g,{"dot","dot","square","diamond","cross","ring","lineH","lineV","lineD","braille"});
   s.cell=std::max(1.0,std::min(40.0,std::round(W/rollRnd(g,45,100)*4)/4));s.minSize=rollRnd(g,0,.2,.05);s.maxSize=rollRnd(g,.85,1.2,.05);s.stroke=rollRnd(g,.15,.3,.01);
   s.levels=rollChance(g,.4)?int(std::round(rollRnd(g,3,6))):0;s.dither=rollPick(g,{"bayer4","bayer8","bayer16","halftone","radial","linesH","linesV","linesD","white","blue","floyd","atkinson","stucki","sierraLite"});s.ditherStrength=rollRnd(g,.6,1,.05);
-  if(s.colorMode=="original"&&rollChance(g,.5))s.colorMode="palette";cellPt=s.cell;
+  cellPt=s.cell;
  }
  s.grain=rollChance(g,.25)?rollRnd(g,.04,.18,.01):0;
  std::string fx=rollPick(g,{"none","none","none","none","noise","wave","aberration"});
@@ -389,7 +389,7 @@ static void setRollParams(PF_ParamDef**p,const RollChoice&c){
  if(c.font<=24){popv(FONT_CATEGORY,1);popv(FONT,c.font);}else if(c.font<=34){popv(FONT_CATEGORY,2);popv(EN_FONT,c.font-24);}else{popv(FONT_CATEGORY,3);popv(SYMBOL_FONT,c.font-34);}popv(FIT,indexOf(s.fit,{"fill","grid"}));popv(DETAIL,indexOf(s.detail,{"simple","pixel","full"}));popv(s.engine=="shapes"?SHAPE_DITHER:DITHER,indexOf(s.dither,{"none","bayer2","bayer4","bayer8","bayer16","halftone","radial","linesH","linesV","linesD","white","blue","floyd","atkinson","stucki","sierraLite"}));
  popv(ALGO,indexOf(s.algo,{"bayer2","bayer4","bayer8","bayer16","halftone","radial","linesH","linesV","linesD","white","blue","floyd","atkinson","stucki","sierraLite"}));
  popv(CPAL,indexOf(s.palette,{"mono","grey4","grey8","gameboy","cga0","cga1","pico8","rgb3","sepia","riso","cyber","monitorGlow","gameBoyDMG","oil6","retrotronic","gothicBit","curiosities","cgaPalette1","cgaPalette1Bright","cgaPalette0Bright"}));popv(PAL,1);popv(CHROMA,indexOf(s.chroma,{"luma","nearest"}));
- popv(SHAPE,indexOf(s.shape,{"dot","square","diamond","cross","ring","lineH","lineV","lineD","braille"}));popv(CMODE,1);check(SOURCE_CODE,true);check(RANDOM_GRADIENT,false);popv(BGMODE,indexOf(s.bg,{"none","color"}));
+ popv(SHAPE,indexOf(s.shape,{"dot","square","diamond","cross","ring","lineH","lineV","lineD","braille"}));popv(CMODE,1);check(SOURCE_CODE,s.colorMode=="source");check(RANDOM_GRADIENT,false);popv(BGMODE,indexOf(s.bg,{"none","color"}));
  popv(DISP,indexOf(s.dispType,{"none","noise","wave","glitch"}));popv(OUTLINE,indexOf(s.outline,{"none","dark","color"}));popv(DROP,indexOf(s.dropColor,{"none","lightest","darkest"}));
  popv(PXPAL,s.pxPalette=="auto"?1:indexOf(s.pxPalette,{"mono","grey4","grey8","gameboy","cga0","cga1","pico8","rgb3","sepia","riso","cyber","monitorGlow","gameBoyDMG","oil6","retrotronic","gothicBit","curiosities","cgaPalette1","cgaPalette1Bright","cgaPalette0Bright"})+1);
  popv(PXALGO,indexOf(s.pxAlgo,{"none","bayer2","bayer4","bayer8","bayer16","halftone","radial","linesH","linesV","linesD","white","blue","floyd","atkinson","stucki","sierraLite"}));
@@ -399,7 +399,7 @@ static void setRollParams(PF_ParamDef**p,const RollChoice&c){
  num(s.engine=="shapes"?SHAPECELL:CELL,s.cell);num(s.engine=="shapes"?SHAPE_DAMT:DAMT,s.ditherStrength);check(RANDOM_SHUFFLE,s.randomShuffle>0.001);num(ANIM_SPEED,s.randomSpeed);
  check(INVERT,s.invert);check(AUTOSORT,s.autoSort);check(BLOOM,s.bloom);num(BLOOMRAD,s.bloomRadius);num(BLOOMINT,s.bloomIntensity);
  col(FG,s.fg);col(BGCOLOR,s.bgColor);
- popv(PRESET,1);check(SOURCE_CODE,true);check(RANDOM_GRADIENT,true);
+ popv(PRESET,1);check(SOURCE_CODE,s.colorMode=="source");check(RANDOM_GRADIENT,c.randomGradient);check(GRADIENT_ENABLED,false);
 }
 static void randomizeNative(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef**p){
  if(!p)return;static std::atomic<uint64_t>rollCounter{0};std::random_device rd;auto tick=uint64_t(std::chrono::high_resolution_clock::now().time_since_epoch().count());uint64_t seq=++rollCounter;std::seed_seq seed{rd(),rd(),rd(),uint32_t(tick),uint32_t(tick>>32),uint32_t(seq),uint32_t(seq>>32)};std::mt19937 rng(seed);
@@ -413,7 +413,7 @@ static void randomizeNative(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef**p
   int cells=r.cols*r.rows;double k=double(r.count)/std::max(1,cells);bool perCell=candidate.s.engine=="ascii"||candidate.s.engine=="shapes";
   if(r.points<1500000&&r.count>200&&(!perCell||(k>.12&&k<.92))){best=candidate;break;}
  }
- if(haveBest){{std::lock_guard<std::mutex>lock(customCharsMutex);if(best.s.charset=="custom"){customCharsByEffect[in_data->effect_ref]=utf8Wide(best.s.customChars);customTextOrderByEffect[in_data->effect_ref]=true;}else customTextOrderByEffect[in_data->effect_ref]=false;}setRollParams(p,best);if(p[MAIN_COLORS_ENABLED]){p[MAIN_COLORS_ENABLED]->u.bd.value=0;p[MAIN_COLORS_ENABLED]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}if(p[RANDOM_GRADIENT]){p[RANDOM_GRADIENT]->u.bd.value=1;p[RANDOM_GRADIENT]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}dragon_ui::RandomizeGradient(in_data,p);out_data->out_flags|=PF_OutFlag_FORCE_RERENDER|PF_OutFlag_REFRESH_UI;}
+ if(haveBest){{std::lock_guard<std::mutex>lock(customCharsMutex);if(best.s.charset=="custom"){customCharsByEffect[in_data->effect_ref]=utf8Wide(best.s.customChars);customTextOrderByEffect[in_data->effect_ref]=true;}else customTextOrderByEffect[in_data->effect_ref]=false;}setRollParams(p,best);if(p[MAIN_COLORS_ENABLED]){p[MAIN_COLORS_ENABLED]->u.bd.value=0;p[MAIN_COLORS_ENABLED]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}if(best.randomGradient)dragon_ui::RandomizeGradient(in_data,p);else{if(p[RANDOM_GRADIENT]){p[RANDOM_GRADIENT]->u.bd.value=0;p[RANDOM_GRADIENT]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}if(p[GRADIENT_ENABLED]){p[GRADIENT_ENABLED]->u.bd.value=0;p[GRADIENT_ENABLED]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}}out_data->out_flags|=PF_OutFlag_FORCE_RERENDER|PF_OutFlag_REFRESH_UI;}
 }
 
 static void applyPreset(dragon::Settings&s,const std::string&name){auto m=parsePreset(presetObject(name));if(m.empty())return;auto st=[&](const char*k,std::string&v){auto i=m.find(k);if(i!=m.end())v=i->second;};auto nu=[&](const char*k,double&v){auto i=m.find(k);if(i!=m.end())v=std::atof(i->second.c_str());};auto bo=[&](const char*k,bool&v){auto i=m.find(k);if(i!=m.end())v=i->second=="true";};
