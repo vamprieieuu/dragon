@@ -272,13 +272,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
     if(g){
         auto paintCell=[&](float x,float y,float w,float h,float rr,float gg,float bb){
             DRAWBOT_ColorRGBA cc{Clamp01(rr),Clamp01(gg),Clamp01(bb),1};
-            DRAWBOT_BrushRef brush=nullptr;DRAWBOT_PathRef pth=nullptr;
-            if(!db.supplier_suiteP->NewBrush(supplier,&cc,&brush)&&!db.supplier_suiteP->NewPath(supplier,&pth)){
-                DRAWBOT_RectF32 rc{x,y,w,h};db.path_suiteP->AddRect(pth,&rc);
-                db.surface_suiteP->FillPath(surface,brush,pth,kDRAWBOT_FillType_Default);
-            }
-            if(pth)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)pth);
-            if(brush)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)brush);
+            DRAWBOT_RectF32 rc{x,y,w,h};db.surface_suiteP->PaintRect(surface,&cc,&rc);
         };
         auto paintArrow=[&](float cx,float cy,bool right){
             DRAWBOT_ColorRGBA color{.62f,.67f,.74f,1};DRAWBOT_BrushRef brush=nullptr;DRAWBOT_PathRef path=nullptr;
@@ -307,12 +301,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
         const bool reversePreview=params&&params[kGradientReverseParam]&&params[kGradientReverseParam]->u.bd.value;
         for(int x=0;x<96;++x){
             const float t=float(x)/95.f,st=reversePreview?1.f-t:t;float r,gg,b;Sample(g,st,&r,&gg,&b);const float alpha=SampleOpacity(g,st),back=((x/6)&1)?.48f:.62f;r=r*alpha+back*(1.f-alpha);gg=gg*alpha+back*(1.f-alpha);b=b*alpha+back*(1.f-alpha);DRAWBOT_ColorRGBA c{r,gg,b,1};
-            DRAWBOT_BrushRef br=nullptr;DRAWBOT_PathRef path=nullptr;
-            if(!db.supplier_suiteP->NewBrush(supplier,&c,&br)&&!db.supplier_suiteP->NewPath(supplier,&path)){
-                DRAWBOT_RectF32 rect{left+width*x/96.f,top,width/96.f+1,height};db.path_suiteP->AddRect(path,&rect);db.surface_suiteP->FillPath(surface,br,path,kDRAWBOT_FillType_Default);
-            }
-            if(path)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)path);
-            if(br)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)br);
+            DRAWBOT_RectF32 rect{left+width*x/96.f,top,width/96.f+1,height};db.surface_suiteP->PaintRect(surface,&c,&rect);
         }
         // Opacity stops above the strip, matching Photoshop's Gradient Editor.
         for(int i=0;i<g->opacityCount;++i){
