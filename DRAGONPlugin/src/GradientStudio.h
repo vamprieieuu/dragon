@@ -21,6 +21,7 @@ constexpr int kGradientReverseParam = 104;
 constexpr int kGradientDitherParam = 105;
 constexpr int kGradientEnableParam = 106;
 constexpr int kGradientPresetParam = 1;
+constexpr int kRemoveGradientParam = 100;
 constexpr int kRemoveAllImportedParam = 107;
 constexpr int kGradientLibraryParam = 101;
 constexpr int kMaxStops = 32;
