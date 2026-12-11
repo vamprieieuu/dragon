@@ -28,7 +28,7 @@
   };
 
   var CHARSETS = {
-    standard: ' .:-=+*#%@',
+    standard: ' .:-=+*#%MW',
     dense: " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$",
     blocks: ' ░▒▓█',
     fraktur: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
