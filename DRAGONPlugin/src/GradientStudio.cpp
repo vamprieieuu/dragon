@@ -205,7 +205,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
     // Imported GRD browser: twelve real gradients per page, with page navigation below.
     if(!gImportedGradients.empty()&&y>=top+184.f&&y<=top+210.f&&x>=left&&x<=right){
         const int pages=(int(gImportedGradients.size())+11)/12;
-        if(x<left+width/2.f)gImportedPage=std::max(0,gImportedPage-1);
+        if(x<left+(right-left)/2.f)gImportedPage=std::max(0,gImportedPage-1);
         else gImportedPage=std::min(std::max(0,pages-1),gImportedPage+1);
         ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
