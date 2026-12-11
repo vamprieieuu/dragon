@@ -367,6 +367,7 @@ static PF_Err Click(PF_InData*,PF_OutData*,PF_ParamDef* params[],PF_EventExtra* 
           {{.04f,.16f,.08f},{.18f,.42f,.20f},{.52f,.68f,.28f},{.78f,.88f,.55f}}
         };
         const int n=std::max(0,std::min(2,int((x-(left+158.f))/101.f)));
+        gImportedSelected=-1;
         g->count=4;g->selected=0;
         for(int k=0;k<4;++k)g->stops[k]={(float)k/3.f,.5f,builtins[n][k][0],builtins[n][k][1],builtins[n][k][2],1.f};
         dirty=true;
