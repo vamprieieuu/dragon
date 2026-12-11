@@ -175,7 +175,21 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_E
         static const float family[12][4][3]={
           {{.02f,.01f,.08f},{.20f,.03f,.28f},{.75f,.08f,.35f},{1,.72f,.30f}},{{.02f,.05f,.12f},{.08f,.30f,.52f},{.45f,.65f,.78f},{.92f,.95f,1}},{{.02f,.02f,.08f},{.15f,.05f,.42f},{.05f,.75f,.85f},{1,.25f,.55f}},{{.03f,.04f,.02f},{.15f,.35f,.08f},{.55f,.70f,.16f},{.85f,.90f,.45f}},{{.12f,.02f,.08f},{.45f,.04f,.18f},{.85f,.22f,.20f},{1,.72f,.48f}},{{.02f,.02f,.05f},{.18f,.12f,.28f},{.42f,.35f,.55f},{.82f,.75f,.82f}},{{.01f,.06f,.08f},{.02f,.32f,.38f},{.15f,.72f,.65f},{.72f,.95f,.82f}},{{.02f,.02f,.03f},{.30f,.18f,.12f},{.70f,.42f,.20f},{.95f,.78f,.45f}},{{.02f,.02f,.02f},{.35f,.35f,.38f},{.68f,.68f,.70f},{.96f,.96f,.94f}},{{.02f,.02f,.08f},{.10f,.18f,.48f},{.45f,.12f,.55f},{.95f,.30f,.55f}},{{.03f,.02f,.12f},{.25f,.08f,.45f},{.65f,.25f,.62f},{.98f,.72f,.82f}},{{.01f,.04f,.08f},{.02f,.35f,.55f},{.10f,.72f,.78f},{.78f,.95f,.88f}}
         };
-        for(int n=0;n<12;++n){float xx=left+158.f+(n%3)*109.f,yy=py+(n/3)*31.f;for(int k=0;k<4;++k)paintCell(xx+k*25.f,yy,25.f,23.f,family[n][k][0],family[n][k][1],family[n][k][2]);}
+        for(int n=0;n<12;++n){
+            float xx=left+158.f+(n%3)*109.f,yy=py+(n/3)*31.f;
+            const int libraryIndex=gImportedPage*12+n;
+            if(!gImportedGradients.empty()&&libraryIndex<int(gImportedGradients.size())){
+                const GradientData& preset=gImportedGradients[libraryIndex];
+                for(int k=0;k<16;++k){float rr,gg,bb;Sample(&preset,float(k)/15.f,&rr,&gg,&bb);paintCell(xx+k*6.25f,yy,6.5f,23.f,rr,gg,bb);}
+            }else for(int k=0;k<4;++k)paintCell(xx+k*25.f,yy,25.f,23.f,family[n][k][0],family[n][k][1],family[n][k][2]);
+        }
+        if(!gImportedGradients.empty()){
+            const int pages=(int(gImportedGradients.size())+11)/12;
+            const int page=std::min(gImportedPage,std::max(0,pages-1));
+            for(int i=0;i<16;++i){float shade=(i==page%16)?0.95f:0.32f;paintCell(left+width/2.f-40.f+i*5.f,top+187.f,3.5f,5.f,shade,shade,shade);}
+            paintCell(left,top+184.f,42.f,18.f,0.22f,0.25f,0.31f);
+            paintCell(right-42.f,top+184.f,42.f,18.f,0.22f,0.25f,0.31f);
+        }
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     }
     ReleaseDrawbotSuites(in_data,&db);ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;
@@ -188,6 +202,15 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
     if(y>=top+30&&y<=bottom)for(int i=0;i<g->count;++i)if(std::fabs(x-StopX(f,g->stops[i].position))<9){hit=i;break;}
 
     bool dirty=false,drag=false;int dragIndex=-1;
+    // Imported GRD browser: twelve real gradients per page, with page navigation below.
+    if(!gImportedGradients.empty()&&y>=top+184.f&&y<=top+210.f&&x>=left&&x<=right){
+        const int pages=(int(gImportedGradients.size())+11)/12;
+        if(x<left+width/2.f)gImportedPage=std::max(0,gImportedPage-1);
+        else gImportedPage=std::min(std::max(0,pages-1),gImportedPage+1);
+        ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;
+        PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
+        return PF_Err_NONE;
+    }
     // The picker edits the active stop; the hue rail and SV square are live controls.
     if(g->selected>=0&&g->selected<g->count&&y>=top+58.f&&y<=top+170.f&&x>=left&&x<=left+151.f){
         Stop& st=g->stops[g->selected];float mx=std::max(st.r,std::max(st.g,st.b)),mn=std::min(st.r,std::min(st.g,st.b)),d=mx-mn,h=0;
@@ -203,7 +226,10 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
           {{.02f,.01f,.08f},{.20f,.03f,.28f},{.75f,.08f,.35f},{1,.72f,.30f}},{{.02f,.05f,.12f},{.08f,.30f,.52f},{.45f,.65f,.78f},{.92f,.95f,1}},{{.02f,.02f,.08f},{.15f,.05f,.42f},{.05f,.75f,.85f},{1,.25f,.55f}},{{.03f,.04f,.02f},{.15f,.35f,.08f},{.55f,.70f,.16f},{.85f,.90f,.45f}},{{.12f,.02f,.08f},{.45f,.04f,.18f},{.85f,.22f,.20f},{1,.72f,.48f}},{{.02f,.02f,.05f},{.18f,.12f,.28f},{.42f,.35f,.55f},{.82f,.75f,.82f}},{{.01f,.06f,.08f},{.02f,.32f,.38f},{.15f,.72f,.65f},{.72f,.95f,.82f}},{{.02f,.02f,.03f},{.30f,.18f,.12f},{.70f,.42f,.20f},{.95f,.78f,.45f}},{{.02f,.02f,.02f},{.35f,.35f,.38f},{.68f,.68f,.70f},{.96f,.96f,.94f}},{{.02f,.02f,.08f},{.10f,.18f,.48f},{.45f,.12f,.55f},{.95f,.30f,.55f}},{{.03f,.02f,.12f},{.25f,.08f,.45f},{.65f,.25f,.62f},{.98f,.72f,.82f}},{{.01f,.04f,.08f},{.02f,.35f,.55f},{.10f,.72f,.78f},{.78f,.95f,.88f}}
         };
         int col=std::max(0,std::min(2,int((x-(left+158.f))/109.f))),row=std::max(0,std::min(3,int((y-(top+58.f))/31.f))),n=row*3+col;
-        g->count=4;g->selected=0;for(int k=0;k<4;++k)g->stops[k]={(float)k/3.f,.5f,family[n][k][0],family[n][k][1],family[n][k][2],1.f};dirty=true;
+        const int libraryIndex=gImportedPage*12+n;
+        if(!gImportedGradients.empty()&&libraryIndex<int(gImportedGradients.size())){*g=gImportedGradients[libraryIndex];}
+        else {g->count=4;g->selected=0;for(int k=0;k<4;++k)g->stops[k]={(float)k/3.f,.5f,family[n][k][0],family[n][k][1],family[n][k][2],1.f};}
+        dirty=true;
     }
     if(dirty){PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;}
     if(hit>=0&&(ex->u.do_click.modifiers&PF_Mod_OPT_ALT_KEY)&&g->count>kMinStops){
