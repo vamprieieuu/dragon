@@ -117,7 +117,7 @@ static PF_Err Draw(PF_InData* in,PF_OutData* out,PF_ParamDef* params[],PF_EventE
     if(err||!dr){ReleaseDrawbotSuites(in,&db);return err;}
     DRAWBOT_SupplierRef supplier=nullptr;DRAWBOT_SurfaceRef surface=nullptr;
     err=db.drawbot_suiteP->GetSupplier(dr,&supplier);if(!err)err=db.drawbot_suiteP->GetSurface(dr,&surface);
-    if(err){AEFX_ReleaseDrawbotSuites(in,out);return err;}
+    if(err){ReleaseDrawbotSuites(in,&db);return err;}
     const PF_Rect* f=&ex->effect_win.current_frame;
     DRAWBOT_ColorRGBA bg{.105f,.11f,.125f,1}; DRAWBOT_RectF32 panel{float(f->left),float(f->top),float(f->right-f->left),float(f->bottom-f->top)};
     db.surface_suiteP->PaintRect(surface,&bg,&panel);
@@ -146,7 +146,7 @@ static PF_Err Draw(PF_InData* in,PF_OutData* out,PF_ParamDef* params[],PF_EventE
         }
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     }
-    AEFX_ReleaseDrawbotSuites(in,out);ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;
+    ReleaseDrawbotSuites(in,&db);ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;
 }
 static PF_Err Click(PF_InData* in,PF_OutData* out,PF_ParamDef* params[],PF_EventExtra* ex) {
     if(ex->effect_win.area!=PF_EA_CONTROL||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
