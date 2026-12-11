@@ -78,7 +78,7 @@ std::vector<Glyph> shapeTextWindows(const std::wstring&text,const std::wstring&f
   while(!current.empty()&&current.back()==L' ')current.pop_back();if(!current.empty()||lineTexts.empty())lineTexts.push_back(current);
   auto shapeLines=[&](const std::wstring&font){
    std::vector<std::vector<Glyph>> all;all.reserve(lineTexts.size());
-   for(const auto&line:lineTexts)all.push_back(line.empty()?std::vector<Glyph>{}:shapeTextWindowsSingle(line,font,cellW,cellH,glyphScale,fit,detail=="pixel"?"pixel":"simple",pixelResolution,false,false));
+   for(const auto&line:lineTexts)all.push_back(line.empty()?std::vector<Glyph>{}:shapeTextWindowsSingle(line,font,cellW,cellH,glyphScale,fit,detail,pixelResolution,false,false));
    return all;
   };
   auto invalidLines=[&](const std::vector<std::vector<Glyph>>&v){for(size_t i=0;i<v.size();++i){if(!lineTexts[i].empty()&&v[i].empty())return true;for(const auto&g:v[i])if(g.ink<0)return true;}return false;};
