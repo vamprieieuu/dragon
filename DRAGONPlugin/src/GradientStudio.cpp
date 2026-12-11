@@ -535,9 +535,9 @@ static bool parseGrd(const std::vector<unsigned char>& bytes,std::vector<Gradien
     return !parsed.empty();
 }
 }
-PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params){
+PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params,bool append){
     if(!in_data||!out_data||!params||!params[kGradientUiParam])return PF_Err_BAD_CALLBACK_PARAM;
-    wchar_t path[32768]={};OPENFILENAMEW ofn{};ofn.lStructSize=sizeof(ofn);ofn.hwndOwner=GetActiveWindow();ofn.lpstrFilter=L"Photoshop Gradient Files (*.grd)\0*.grd\0All Files (*.*)\0*.*\0\0";ofn.lpstrTitle=L"Import Photoshop Gradient Files (loads 500 sampled gradients from all selected files)";ofn.lpstrFile=path;ofn.nMaxFile=32768;ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_EXPLORER|OFN_ALLOWMULTISELECT;
+    wchar_t path[32768]={};OPENFILENAMEW ofn{};ofn.lStructSize=sizeof(ofn);ofn.hwndOwner=GetActiveWindow();ofn.lpstrFilter=L"Photoshop Gradient Files (*.grd)\0*.grd\0All Files (*.*)\0*.*\0\0";ofn.lpstrTitle=append?L"Import Additional Photoshop Gradients":L"More Presets — Load 500 Photoshop Gradients";ofn.lpstrFile=path;ofn.nMaxFile=32768;ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_EXPLORER|OFN_ALLOWMULTISELECT;
     if(!GetOpenFileNameW(&ofn))return PF_Err_NONE;
     try{
         std::vector<std::wstring> paths;
@@ -553,21 +553,30 @@ PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params){
         }
         // Build a balanced 500-item sampler: take one gradient at a time from
         // each selected GRD collection so every source file contributes.
-        constexpr size_t kTargetGradientCount=500;
-        std::vector<GradientData> imported;imported.reserve(kTargetGradientCount);
-        for(size_t round=0;imported.size()<kTargetGradientCount;++round){
-            bool added=false;
-            for(const auto& collection:perFile){
-                if(round<collection.size()){
-                    imported.push_back(collection[round]);added=true;
-                    if(imported.size()==kTargetGradientCount)break;
+        std::vector<GradientData> imported;
+        if(append){
+            for(auto& collection:perFile)imported.insert(imported.end(),collection.begin(),collection.end());
+            if(imported.empty())return PF_Err_BAD_CALLBACK_PARAM;
+        }else{
+            constexpr size_t kTargetGradientCount=500;
+            imported.reserve(kTargetGradientCount);
+            for(size_t round=0;imported.size()<kTargetGradientCount;++round){
+                bool added=false;
+                for(const auto& collection:perFile){
+                    if(round<collection.size()){imported.push_back(collection[round]);added=true;if(imported.size()==kTargetGradientCount)break;}
                 }
+                if(!added)break;
             }
-            if(!added)break;
+            if(imported.size()!=kTargetGradientCount)return PF_Err_BAD_CALLBACK_PARAM;
         }
-        if(imported.size()!=kTargetGradientCount)return PF_Err_BAD_CALLBACK_PARAM;
         auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!current)return PF_Err_OUT_OF_MEMORY;
-        gImportedGradients=std::move(imported);gImportedPage=0;gImportedSelected=0;gImportedHover=-1;*current=gImportedGradients.front();PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
+        if(append){
+            gImportedGradients.insert(gImportedGradients.end(),imported.begin(),imported.end());
+            if(gImportedSelected<0&&!gImportedGradients.empty())gImportedSelected=0;
+        }else{gImportedGradients=std::move(imported);gImportedSelected=0;}
+        gImportedPage=0;gImportedHover=-1;
+        if(!gImportedGradients.empty())*current=gImportedGradients[gImportedSelected>=0?gImportedSelected:0];
+        PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
         params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
         out_data->out_flags|=PF_OutFlag_FORCE_RERENDER;
         return PF_Err_NONE;
