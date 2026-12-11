@@ -610,7 +610,7 @@ PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_L
         const float x=float(ex->u.adjust_cursor.screen_point.h),y=float(ex->u.adjust_cursor.screen_point.v);
         const float left=float(f->left+10),top=float(f->top+100);
         if(((y>=float(f->top+5)&&y<=float(f->top+24))||(y>=float(f->top+26)&&y<=float(f->top+45)))&&x>=left&&x<=float(f->right-10)){ex->u.adjust_cursor.set_cursor=PF_Cursor_FINGER_POINTER;ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;}
-        if(((y>=float(f->top+48)&&y<=float(f->top+65))||(y>=float(f->top+67)&&y<=float(f->top+84)))&&x>=left&&x<=float(f->right-10)&&params&&params[kGradientPresetParam]&&params[kGradientPresetParam]->u.pd.value==1){ex->u.adjust_cursor.set_cursor=PF_Cursor_FINGER_POINTER;ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;}
+        if(((y>=float(f->top+48)&&y<=float(f->top+65))||(y>=float(f->top+67)&&y<=float(f->top+84)))&&x>=left&&x<=float(f->right-10)){ex->u.adjust_cursor.set_cursor=PF_Cursor_FINGER_POINTER;ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;}
         if(!params||!params[kGradientEnableParam]||!params[kGradientEnableParam]->u.bd.value)return PF_Err_NONE;
         const float pw=(float(f->right-f->left-20)-28.f)/8.f;
         bool hover=false;
