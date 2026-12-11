@@ -59,8 +59,8 @@ static void buildMainPalette(int group,GradientData& d){
  d.opacity[0]={0,.5f,1.f};d.opacity[1]={1,.5f,1.f};
 }
 
-static int visibleGradientCount(){return (int)gImportedGradients.size();}
-static int visibleGradientIndex(int visible){return visible>=0&&visible<(int)gImportedGradients.size()?visible:-1;}
+static int visibleGradientCount(){return (int)std::min<size_t>(500,gBaseGradientCount);}
+static int visibleGradientIndex(int visible){return visible>=0&&visible<visibleGradientCount()?visible:-1;}
 static void ensureGradientLibrary(){
     if(gBuiltInGenerated)return;
     loadImportedLibrary();
@@ -345,7 +345,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
         constexpr float cell=38.f,gap=6.f;
         const int col=std::max(0,std::min(7,int((x-left)/(cell+gap))));
         const int row=std::max(0,std::min(3,int((y-gridY)/(cell+gap))));
-        const int index=visibleGradientIndex(gImportedPage*32+row*16+col);
+        const int index=visibleGradientIndex(gImportedPage*32+row*8+col);
         if(index>=0&&index<int(gImportedGradients.size())){
             *g=gImportedGradients[index];gImportedSelected=index;dirty=true;
         }
@@ -396,7 +396,7 @@ PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_L
        ex->effect_win.index==kGradientUiParam && !gImportedGradients.empty()){
         const PF_Rect* f=&ex->effect_win.current_frame;
         const float x=float(ex->u.adjust_cursor.screen_point.h), y=float(ex->u.adjust_cursor.screen_point.v);
-        const float left=float(f->left+10), top=float(f->top+72.f);
+        const float left=float(f->left+10), top=float(f->top+92.f);
         int hover=-1;
         if(x>=left&&x<left+8.f*44.f&&y>=top&&y<top+4.f*44.f){
             const int col=std::max(0,std::min(7,int((x-left)/44.f)));
@@ -542,6 +542,7 @@ static bool parseGrd(const std::vector<unsigned char>& bytes,std::vector<Gradien
 PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params,bool append){
     if(!in_data||!out_data||!params||!params[kGradientUiParam])return PF_Err_BAD_CALLBACK_PARAM;
     ensureGradientLibrary();
+    (void)append;
     wchar_t path[32768]={};OPENFILENAMEW ofn{};ofn.lStructSize=sizeof(ofn);ofn.hwndOwner=GetActiveWindow();ofn.lpstrFilter=L"Photoshop Gradient Files (*.grd)\0*.grd\0All Files (*.*)\0*.*\0\0";ofn.lpstrTitle=L"Import Photoshop Gradients";ofn.lpstrFile=path;ofn.nMaxFile=32768;ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_EXPLORER|OFN_ALLOWMULTISELECT;
     if(!GetOpenFileNameW(&ofn))return PF_Err_NONE;
     try{
