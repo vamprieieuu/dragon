@@ -15,6 +15,7 @@
 namespace dragon_ui {
 static std::vector<GradientData> gImportedGradients;
 static int gImportedPage=0;
+static int gImportedSelected=-1;
 static int gOpacitySelected=0;
 struct ColorEditState { float r=0,g=0,b=0; HWND fields[7]{}; bool accepted=false; };
 static void setEditText(HWND h,const wchar_t* value){SetWindowTextW(h,value);}
