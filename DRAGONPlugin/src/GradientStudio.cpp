@@ -5,6 +5,25 @@
 #include <iomanip>
 
 namespace dragon_ui {
+static PF_Err AcquireDrawbotSuites(PF_InData* in, DRAWBOT_Suites* db) {
+    if(!in||!in->pica_basicP||!db)return PF_Err_INTERNAL_STRUCT_DAMAGED;
+    std::memset(db,0,sizeof(*db));
+    SPErr e=in->pica_basicP->AcquireSuite(kDRAWBOT_DrawSuite,kDRAWBOT_DrawSuite_Version1,(const void**)&db->drawbot_suiteP);
+    if(!e)e=in->pica_basicP->AcquireSuite(kDRAWBOT_SupplierSuite,kDRAWBOT_SupplierSuite_Version1,(const void**)&db->supplier_suiteP);
+    if(!e)e=in->pica_basicP->AcquireSuite(kDRAWBOT_SurfaceSuite,kDRAWBOT_SurfaceSuite_Version2,(const void**)&db->surface_suiteP);
+    if(!e)e=in->pica_basicP->AcquireSuite(kDRAWBOT_PathSuite,kDRAWBOT_PathSuite_Version1,(const void**)&db->path_suiteP);
+    if(e){if(db->path_suiteP)in->pica_basicP->ReleaseSuite(kDRAWBOT_PathSuite,kDRAWBOT_PathSuite_Version1);if(db->surface_suiteP)in->pica_basicP->ReleaseSuite(kDRAWBOT_SurfaceSuite,kDRAWBOT_SurfaceSuite_Version2);if(db->supplier_suiteP)in->pica_basicP->ReleaseSuite(kDRAWBOT_SupplierSuite,kDRAWBOT_SupplierSuite_Version1);if(db->drawbot_suiteP)in->pica_basicP->ReleaseSuite(kDRAWBOT_DrawSuite,kDRAWBOT_DrawSuite_Version1);std::memset(db,0,sizeof(*db));}
+    return (PF_Err)e;
+}
+static void ReleaseDrawbotSuites(PF_InData* in, DRAWBOT_Suites* db) {
+    if(!in||!in->pica_basicP||!db)return;
+    if(db->path_suiteP)in->pica_basicP->ReleaseSuite(kDRAWBOT_PathSuite,kDRAWBOT_PathSuite_Version1);
+    if(db->surface_suiteP)in->pica_basicP->ReleaseSuite(kDRAWBOT_SurfaceSuite,kDRAWBOT_SurfaceSuite_Version2);
+    if(db->supplier_suiteP)in->pica_basicP->ReleaseSuite(kDRAWBOT_SupplierSuite,kDRAWBOT_SupplierSuite_Version1);
+    if(db->drawbot_suiteP)in->pica_basicP->ReleaseSuite(kDRAWBOT_DrawSuite,kDRAWBOT_DrawSuite_Version1);
+    std::memset(db,0,sizeof(*db));
+}
+
 static PF_Handle NewHandle(PF_InData* in) {
     AEGP_SuiteHandler suites(in->pica_basicP);
     return suites.HandleSuite1()->host_new_handle(sizeof(GradientData));
@@ -91,11 +110,11 @@ static float StopX(const PF_Rect* f,float p){return float(f->left+10)+p*float(f-
 static PF_Err Draw(PF_InData* in,PF_OutData* out,PF_ParamDef* params[],PF_EventExtra* ex) {
     if(ex->effect_win.area!=PF_EA_CONTROL||(*ex->contextH)->w_type!=PF_Window_EFFECT||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
     DRAWBOT_DrawRef dr=nullptr; DRAWBOT_Suites db{};
-    PF_Err err=AEFX_AcquireDrawbotSuites(in,out,&db);
-    PF_EffectCustomUISuite1* cui=nullptr;
-    if(!err)err=AEFX_AcquireSuite(in,out,kPFEffectCustomUISuite,kPFEffectCustomUISuiteVersion1,nullptr,(void**)&cui);
-    if(!err&&cui){err=cui->PF_GetDrawingReference(ex->contextH,&dr);AEFX_ReleaseSuite(in,out,kPFEffectCustomUISuite,kPFEffectCustomUISuiteVersion1,nullptr);}
-    if(err||!dr){AEFX_ReleaseDrawbotSuites(in,out);return err;}
+    PF_Err err=AcquireDrawbotSuites(in,&db);
+    PF_EffectCustomUISuite2* cui=nullptr;
+    if(!err)err=in->pica_basicP->AcquireSuite(kPFEffectCustomUISuite,kPFEffectCustomUISuiteVersion2,(const void**)&cui);
+    if(!err&&cui){err=cui->PF_GetDrawingReference(ex->contextH,&dr);in->pica_basicP->ReleaseSuite(kPFEffectCustomUISuite,kPFEffectCustomUISuiteVersion2);}
+    if(err||!dr){ReleaseDrawbotSuites(in,&db);return err;}
     DRAWBOT_SupplierRef supplier=nullptr;DRAWBOT_SurfaceRef surface=nullptr;
     err=db.drawbot_suiteP->GetSupplier(dr,&supplier);if(!err)err=db.drawbot_suiteP->GetSurface(dr,&surface);
     if(err){AEFX_ReleaseDrawbotSuites(in,out);return err;}
