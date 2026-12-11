@@ -45,6 +45,9 @@ static void loadImportedLibrary(){
     if(!gImportedGradients.empty()&&gImportedSelected<0)gImportedSelected=0;
 }
 static bool gBuiltInGenerated=false;
+static int gLibraryGroup=0;
+static int visibleGradientCount(){if(gLibraryGroup==0)return (int)gImportedGradients.size();return (int)std::min<size_t>(125,gBaseGradientCount>size_t((gLibraryGroup-1)*125)?gBaseGradientCount-size_t((gLibraryGroup-1)*125):0);}
+static int visibleGradientIndex(int visible){if(visible<0)return -1;if(gLibraryGroup==0)return visible<(int)gImportedGradients.size()?visible:-1;int actual=(gLibraryGroup-1)*125+visible;return actual<(int)gBaseGradientCount?actual:-1;}
 static void ensureGradientLibrary(){
     if(gBuiltInGenerated)return;
     loadImportedLibrary();
@@ -245,11 +248,12 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
         if(!gImportedGradients.empty()){
             constexpr int perPage=32, cols=8, rows=4;
             constexpr float cell=24.f, gap=4.f;
-            const int pages=(int(gImportedGradients.size())+perPage-1)/perPage;
+            const int visibleCount=visibleGradientCount();
+            const int pages=(visibleCount+perPage-1)/perPage;
             const int page=std::min(gImportedPage,std::max(0,pages-1));
             const float gridY=top+62.f;
             for(int n=0;n<perPage;++n){
-                const int index=page*perPage+n;if(index>=int(gImportedGradients.size()))break;
+                const int index=visibleGradientIndex(page*perPage+n);if(index<0||index>=int(gImportedGradients.size()))break;
                 const int col=n%cols,row=n/cols;
                 const float xx=left+col*(cell+gap),yy=gridY+row*(cell+gap);
                 const GradientData& preset=gImportedGradients[index];
@@ -295,7 +299,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
     // Compact 8-column browser: 32 small swatches per page.
     const float gridY=top+62.f,navY=top+184.f;
     if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=navY&&y<=navY+42.f&&x>=left&&x<=right){
-        const int pages=(int(gImportedGradients.size())+31)/32;
+        const int pages=(visibleGradientCount()+31)/32;
         if(y<navY+20.f)gImportedPage=std::max(0,gImportedPage-1);
         else gImportedPage=std::min(std::max(0,pages-1),gImportedPage+1);
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
@@ -306,7 +310,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
         constexpr float cell=24.f,gap=4.f;
         const int col=std::max(0,std::min(7,int((x-left)/(cell+gap))));
         const int row=std::max(0,std::min(3,int((y-gridY)/(cell+gap))));
-        const int index=gImportedPage*32+row*8+col;
+        const int index=visibleGradientIndex(gImportedPage*32+row*8+col);
         if(index>=0&&index<int(gImportedGradients.size())){
             *g=gImportedGradients[index];gImportedSelected=index;dirty=true;
         }
@@ -362,7 +366,7 @@ PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_L
         if(x>=left&&x<left+8.f*28.f&&y>=top&&y<top+4.f*28.f){
             const int col=std::max(0,std::min(7,int((x-left)/28.f)));
             const int row=std::max(0,std::min(3,int((y-top)/28.f)));
-            const int index=gImportedPage*32+row*8+col;
+            const int index=visibleGradientIndex(gImportedPage*32+row*8+col);
             if(index>=0&&index<int(gImportedGradients.size()))hover=index;
         }
         if(hover!=gImportedHover){gImportedHover=hover;ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;}
@@ -561,6 +565,7 @@ PF_Err RemoveImported(PF_InData* in_data,PF_OutData*,PF_ParamDef** params){
     params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
     return PF_Err_NONE;
 }
+void SetLibraryGroup(int group){gLibraryGroup=std::max(0,std::min(4,group));gImportedPage=0;gImportedHover=-1;}
 PF_Err SetSelectedStopColor(PF_InData* in_data,PF_ParamDef** params,const PF_ParamDef* colorParam){
     if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value||!colorParam)
         return PF_Err_BAD_CALLBACK_PARAM;
