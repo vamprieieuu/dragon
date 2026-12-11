@@ -19,6 +19,7 @@ constexpr int kGradientSmoothnessParam = 102;
 constexpr int kGradientOpacityParam = 103;
 constexpr int kGradientReverseParam = 104;
 constexpr int kGradientDitherParam = 105;
+constexpr int kGradientLibraryParam = 101;
 constexpr int kMaxStops = 32;
 constexpr int kMinStops = 2;
 constexpr A_long kArbVersion = 1;
