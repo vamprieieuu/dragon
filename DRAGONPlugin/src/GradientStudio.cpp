@@ -81,30 +81,44 @@ static void buildMainPalette(int group,GradientData& d){
 }
 static int visibleGradientCount(){return static_cast<int>(std::min<size_t>(gImportedGradients.size(),static_cast<size_t>(std::numeric_limits<int>::max())));}
 static int visibleGradientIndex(int visible){return visible>=0&&visible<visibleGradientCount()?visible:-1;}
+static void hsvToRgb(float h,float sat,float val,float& r,float& gg,float& b){
+    h=std::fmod(h,360.f);if(h<0)h+=360.f;sat=Clamp01(sat);val=Clamp01(val);
+    const float c=val*sat,x=c*(1.f-std::fabs(std::fmod(h/60.f,2.f)-1.f)),m=val-c;
+    float rr=0,g=0,bb=0;
+    if(h<60){rr=c;g=x;}else if(h<120){rr=x;g=c;}else if(h<180){g=c;bb=x;}
+    else if(h<240){g=x;bb=c;}else if(h<300){rr=x;bb=c;}else{rr=c;bb=x;}
+    r=rr+m;gg=g+m;b=bb+m;
+}
 static void ensureGradientLibrary(){
     if(gBuiltInGenerated)return;
     loadImportedLibrary();
     std::vector<GradientData> built;built.reserve(500);
-    // 20 distinct Main Colors families × 25 controlled variations = 500 presets.
-    for(int family=0;family<kMainPaletteCount;++family){
-        const auto& palette=kMainPalettes[family];
-        for(int variant=0;variant<25;++variant){
-            GradientData d{};d.version=kArbVersion;d.geometry=0;d.smoothness=100;
-            d.count=std::max(2,std::min(kMaxStops,palette.count));d.opacityCount=2;d.selected=0;
-            const int rotation=variant%palette.count;const bool reverse=(variant/5)%2!=0;
-            const float gamma=.75f+float(variant%5)*.125f;
-            const float brightness=(float(variant/5)-2.f)*.035f;
-            for(int stop=0;stop<d.count;++stop){
-                const int ordered=reverse?(d.count-1-stop):stop;
-                const int source=(ordered+rotation)%palette.count;const char* hex=palette.colors[source];
-                const float rr=Clamp01(std::pow(hexChannel(hex[1],hex[2]),gamma)+brightness);
-                const float gg=Clamp01(std::pow(hexChannel(hex[3],hex[4]),gamma)+brightness);
-                const float bb=Clamp01(std::pow(hexChannel(hex[5],hex[6]),gamma)+brightness);
-                const float pos=d.count<=1?0.f:float(stop)/float(d.count-1);
-                d.stops[stop]={pos,.5f,rr,gg,bb,1.f};
-            }
-            d.opacity[0]={0,.5f,1.f};d.opacity[1]={1,.5f,1.f};built.push_back(d);
+    // 500 individually composed gradients: golden-angle hue progression and
+    // eight distinct harmony/contrast recipes, not palette rotations.
+    static const float offsets[8][5]={
+        {0,0,0,0,0},{-34,0,34,0,0},{0,180,0,0,0},{0,150,210,0,0},
+        {0,120,240,0,0},{0,90,180,270,0},{-24,-8,12,34,0},{0,42,190,232,0}
+    };
+    static const int stopCounts[8]={3,4,3,3,3,4,5,4};
+    for(int index=0;index<500;++index){
+        const int recipe=index%8;const int cycle=index/8;
+        const float hue=std::fmod(float(cycle)*137.507764f+float(recipe)*19.3f,360.f);
+        const int count=stopCounts[recipe];
+        GradientData d{};d.version=kArbVersion;d.geometry=0;d.smoothness=35+(index*17)%66;
+        d.count=count;d.opacityCount=2;d.selected=0;
+        const float satBase=.48f+float((index*13)%48)/100.f;
+        const float valBase=.42f+float((index*29)%55)/100.f;
+        for(int stop=0;stop<count;++stop){
+            const float offset=offsets[recipe][stop];
+            const float sat=Clamp01(satBase+((stop%2)?-.12f:.08f));
+            const float val=Clamp01(valBase+((stop%3)-1)*.17f);
+            float rr=0,gg=0,bb=0;
+            hsvToRgb(hue+offset,sat,val,rr,gg,bb);
+            const float pos=float(stop)/float(count-1);
+            const float midpoint=.38f+float((index+stop*11)%25)/100.f;
+            d.stops[stop]={pos,midpoint,rr,gg,bb,1.f};
         }
+        d.opacity[0]={0,.5f,1.f};d.opacity[1]={1,.5f,1.f};built.push_back(d);
     }
     gBaseGradientCount=built.size();
     gImportedGradients.insert(gImportedGradients.begin(),built.begin(),built.end());
