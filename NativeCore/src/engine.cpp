@@ -21,7 +21,7 @@ const std::map<std::string,std::vector<std::string>> PALS={
  {"rgb3",{"#000000","#ff0000","#00ff00","#0000ff","#ffff00","#00ffff","#ff00ff","#ffffff"}},
  {"sepia",{"#2b1d0e","#6b4f2a","#b08d57","#e8d5b0"}},{"riso",{"#1a1a1a","#0078bf","#ff48b0","#ffe800","#f2efe6"}},
  {"cyber",{"#0d0221","#261447","#ff3864","#2de2e6","#f6019d","#ffffff"}},
- {"monitorGlow",{"#222323","#f0f6f0"}},{"gameBoyDMG",{"#0f380f","#306230","#8bac0f","#9bbc0f"}},
+ {"monitorGlow",{"#222323","#f0f6f0"}},{"gameBoyDMG",{"#0f380f","#306230","#8bac0f","#0FCADC"}},
  {"oil6",{"#fbf5ef","#f2d3ab","#c69fa5","#8b6d9c","#494d7e","#272744"}},
  {"retrotronic",{"#392b35","#7a9c96","#486b7f","#d1bfb0","#bb474f"}},
  {"gothicBit",{"#0e0e12","#1a1a24","#333346","#535373","#8080a4","#a6a6bf","#c1c1d2","#e6e6ec"}},
