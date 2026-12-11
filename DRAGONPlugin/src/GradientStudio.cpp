@@ -49,7 +49,7 @@ static void loadImportedLibrary(){
 }
 static bool gBuiltInGenerated=false;
 static int gLibraryGroup=0;
-static int gMainPaletteGroup=0;
+static int gMainPaletteGroup=-1;
 struct MainPalette { const char* name; int count; const char* colors[16]; };
 static const MainPalette kMainPalettes[]={
  {"Mono",2,{"#000000","#ffffff"}},
