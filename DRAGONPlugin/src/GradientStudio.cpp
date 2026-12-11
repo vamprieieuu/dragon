@@ -388,46 +388,42 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
     const float left=float(f->left+10),right=float(f->right-10),top=float(f->top+20);
     bool dirty=false,drag=false;int dragIndex=-1,hit=-1;A_long dragStartX=static_cast<A_long>(x);
 
-    // Main Colors row is independent of the 500-gradient browser.
-    const float paletteY=top+64.f,paletteH=12.f,paletteGap=4.f,paletteW=(right-left-9.f*paletteGap)/10.f;
-    if(y>=paletteY&&y<=paletteY+2.f*paletteH+4.f&&x>=left&&x<=right){
-        const int pcol=std::max(0,std::min(9,int((x-left)/(paletteW+paletteGap))));const int prow=y>paletteY+paletteH+2.f?1:0;const int family=std::min(kMainPaletteCount-1,prow*10+pcol);
-        buildMainPalette(family,*g);gMainPaletteGroup=family;gLibraryGroup=0;gSelectedOpacity=0;dirty=true;if(params[kGradientLibraryParam]){params[kGradientLibraryParam]->u.pd.value=family+2;params[kGradientLibraryParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
-        if(params[kGradientSmoothnessParam]){params[kGradientSmoothnessParam]->u.fs_d.value=100;params[kGradientSmoothnessParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
-        if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=100;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
-    }
-
-    // Built-in preset shelf: compact 8 x 2 grid with arrow navigation.
-    const float gridY=top+100.f,presetNavY=top+154.f;
+    // Built-in gradient browser: 5 columns x 10 rows, with immediate preview on click.
+    const float gridY=top+100.f,presetNavY=top+398.f;
+    constexpr int presetPerPage=50,presetCols=5,presetRows=10;const float presetGap=6.f,presetCellW=(right-left-4.f*presetGap)/presetCols,presetCellH=25.f,presetRowStep=29.f;
     const int presetCount=std::min<int>(int(gBaseGradientCount),int(gImportedGradients.size()));
-    const int presetPages=(presetCount+15)/16;const float presetCellW=(right-left-7.f*4.f)/8.f,presetCellH=22.f;
-    const float mid=left+(right-left)*.5f;
-    if(!dirty&&!drag&&y>=presetNavY&&y<=presetNavY+22.f){
-        if(x>=mid-40.f&&x<=mid-18.f)gPresetPage=std::max(0,gPresetPage-1);
-        else if(x>=mid+18.f&&x<=mid+40.f)gPresetPage=std::min(std::max(0,presetPages-1),gPresetPage+1);
-        PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
-        ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;
+    const int presetPages=(presetCount+presetPerPage-1)/presetPerPage;const float mid=left+(right-left)*.5f;
+    auto applyGradient=[&](int index){if(index<0||index>=int(gImportedGradients.size()))return;*g=gImportedGradients[index];gImportedSelected=index;gSelectedOpacity=0;dirty=true;
+        if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=g->opacity[0].opacity*100.f;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+        if(params[kGradientSmoothnessParam]){params[kGradientSmoothnessParam]->u.fs_d.value=float(g->smoothness);params[kGradientSmoothnessParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+        if(params[kGradientReverseParam]){params[kGradientReverseParam]->u.bd.value=0;params[kGradientReverseParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+    };
+    if(!dirty&&!drag&&y>=presetNavY&&y<=presetNavY+20.f){
+        if(x>=mid-56.f&&x<=mid-28.f)gPresetPage=std::max(0,gPresetPage-1);
+        else if(x>=mid+28.f&&x<=mid+56.f)gPresetPage=std::min(std::max(0,presetPages-1),gPresetPage+1);
+        PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;
     }
-    if(!dirty&&!drag&&y>=gridY&&y<gridY+2.f*(presetCellH+4.f)&&x>=left&&x<=right){
-        const int col=std::max(0,std::min(7,int((x-left)/(presetCellW+4.f))));
-        const int row=std::max(0,std::min(1,int((y-gridY)/(presetCellH+4.f))));
-        const int index=gPresetPage*16+row*8+col;
-        if(index>=0&&index<presetCount){drag=true;dragIndex=2000+index;dragStartX=static_cast<A_long>(y);}
+    if(!dirty&&!drag&&y>=gridY&&y<gridY+presetRows*presetRowStep&&x>=left&&x<=right){
+        const int col=std::max(0,std::min(presetCols-1,int((x-left)/(presetCellW+presetGap))));
+        const int row=std::max(0,std::min(presetRows-1,int((y-gridY)/presetRowStep)));
+        const int index=gPresetPage*presetPerPage+row*presetCols+col;
+        if(index<presetCount){applyGradient(index);drag=true;dragIndex=2000+index;dragStartX=static_cast<A_long>(y);}
     }
-    // Imported gradients live on a separate shelf below the built-in presets.
-    const float importedY=top+190.f,importedNavY=importedY+25.f;
+    // Imported gradients: separate named shelf, 25 per page.
+    const float importedY=top+462.f,importedNavY=top+648.f;
     const int importedCount=std::max(0,int(gImportedGradients.size())-int(gBaseGradientCount));
-    const int importedPages=(importedCount+7)/8;const float importedCellW=(right-left-7.f*4.f)/8.f;
-    if(!dirty&&!drag&&importedCount>0&&y>=importedNavY&&y<=importedNavY+18.f){
-        if(x>=mid-36.f&&x<=mid-16.f)gUserPage=std::max(0,gUserPage-1);
-        else if(x>=mid+16.f&&x<=mid+36.f)gUserPage=std::min(std::max(0,importedPages-1),gUserPage+1);
-        PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
-        ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;
+    constexpr int importedPerPage=25,importedCols=5,importedRows=5;const float importedGap=6.f,importedCellW=(right-left-4.f*importedGap)/importedCols,importedRowStep=36.f;
+    const int importedPages=(importedCount+importedPerPage-1)/importedPerPage;
+    if(!dirty&&!drag&&y>=importedNavY&&y<=importedNavY+20.f&&importedCount>0){
+        if(x>=mid-56.f&&x<=mid-28.f)gUserPage=std::max(0,gUserPage-1);
+        else if(x>=mid+28.f&&x<=mid+56.f)gUserPage=std::min(std::max(0,importedPages-1),gUserPage+1);
+        PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;
     }
-    if(!dirty&&!drag&&importedCount>0&&y>=importedY&&y<importedY+22.f&&x>=left&&x<=right){
-        const int col=std::max(0,std::min(7,int((x-left)/(importedCellW+4.f))));
-        const int index=int(gBaseGradientCount)+gUserPage*8+col;
-        if(index>=int(gBaseGradientCount)&&index<int(gImportedGradients.size())){drag=true;dragIndex=2000+index;dragStartX=static_cast<A_long>(y);}
+    if(!dirty&&!drag&&importedCount>0&&y>=importedY&&y<importedY+importedRows*importedRowStep&&x>=left&&x<=right){
+        const int col=std::max(0,std::min(importedCols-1,int((x-left)/(importedCellW+importedGap))));
+        const int row=std::max(0,std::min(importedRows-1,int((y-importedY)/importedRowStep)));
+        const int index=int(gBaseGradientCount)+gUserPage*importedPerPage+row*importedCols+col;
+        if(index<int(gImportedGradients.size())){applyGradient(index);drag=true;dragIndex=2000+index;dragStartX=static_cast<A_long>(y);}
     }
 
     // Color, opacity and midpoint handles all start a drag. A short click opens the Adobe color picker on mouse-up.
