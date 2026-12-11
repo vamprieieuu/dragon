@@ -2,6 +2,9 @@
 #include <cstdio>
 #include <cstring>
 #include <sstream>
+#include <array>
+#include <stdexcept>
+#include <iterator>
 #include <fstream>
 #include <map>
 #include <vector>
@@ -293,7 +296,7 @@ static bool parseGrd(const std::vector<unsigned char>& bytes,GradientData& out){
                 double pos=std::max(0.0,std::min(4096.0,fieldNumber(stop,"Lctn",0)))/4096.0;
                 double mid=std::max(.001,std::min(.999,fieldNumber(stop,"Mdpn",50)/100.0));
                 double opacity=fieldNumber(stop,"Opct",100);auto op=field(stop,"Opct");if(op&&op->kind==GrdValue::Number&&op->number<=1.0)opacity=op->number*100.0;
-                candidate.opacity[candidate.opacityCount++]={float(pos),float(mid),float(std::max(0.0,std::min(100.0,opacity))/100.0};
+                candidate.opacity[candidate.opacityCount++]={float(pos),float(mid),float(std::max(0.0,std::min(100.0,opacity))/100.0)};
             }
         }
         if(candidate.opacityCount<2){candidate.opacityCount=2;candidate.opacity[0]={0,.5f,1};candidate.opacity[1]={1,.5f,1};}
@@ -305,7 +308,7 @@ static bool parseGrd(const std::vector<unsigned char>& bytes,GradientData& out){
 }
 PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params){
     if(!in_data||!out_data||!params||!params[kGradientUiParam])return PF_Err_BAD_CALLBACK_PARAM;
-    wchar_t path[MAX_PATH]={};OPENFILENAMEW ofn{};ofn.lStructSize=sizeof(ofn);ofn.hwndOwner=(HWND)in_data->hwnd;ofn.lpstrFilter=L"Photoshop Gradient Files (*.grd)\\0*.grd\\0All Files (*.*)\\0*.*\\0\\0";ofn.lpstrFile=path;ofn.nMaxFile=MAX_PATH;ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_EXPLORER;
+    wchar_t path[MAX_PATH]={};OPENFILENAMEW ofn{};ofn.lStructSize=sizeof(ofn);ofn.hwndOwner=GetActiveWindow();ofn.lpstrFilter=L"Photoshop Gradient Files (*.grd)\0*.grd\0All Files (*.*)\0*.*\0\0";ofn.lpstrFile=path;ofn.nMaxFile=MAX_PATH;ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_EXPLORER;
     if(!GetOpenFileNameW(&ofn))return PF_Err_NONE;
     try{
         std::ifstream file(path,std::ios::binary);if(!file)return PF_Err_NONE;
@@ -319,3 +322,4 @@ PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params){
         return PF_Err_NONE;
     }catch(...){return PF_Err_BAD_CALLBACK_PARAM;}
 }
+\n} // namespace dragon_ui\n
