@@ -4,6 +4,7 @@
 # Keep the label font scoped to the custom UI draw event
 # Verify Main Colors Off restores the underlying gradient
 # Ensure adaptive sampling preserves full-frame geometry across engines
+# Keep imported page index safe after deleting its final item
 name: Build
 
 permissions:
