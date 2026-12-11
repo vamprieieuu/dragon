@@ -250,7 +250,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_E
         if(gOpacitySelected>=0&&gOpacitySelected<g->opacityCount)
             paintCell(left,alphaY,width*Clamp01(g->opacity[gOpacitySelected].opacity),6.f,.30f,.66f,.82f);
         const float gy=top+258.f;
-        for(int i=0;i<4;++i)paintCell(left+i*(width/4.f),gy,width/4.f-3.f,20.f,
+        for(int i=0;i<5;++i)paintCell(left+i*(width/5.f),gy,width/5.f-3.f,20.f,
             g->geometry==i?.30f:.17f,g->geometry==i?.48f:.20f,g->geometry==i?.70f:.24f);
         const float sy=top+293.f;
         paintCell(left,sy,width,7.f,.22f,.23f,.26f);
@@ -295,7 +295,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
         g->opacity[gOpacitySelected].opacity=Clamp01((x-left)/(right-left));dirty=true;
     }
     if(y>=top+258.f&&y<=top+280.f&&x>=left&&x<=right){
-        g->geometry=std::max(0,std::min(3,int((x-left)/std::max(1.f,(right-left)/4.f))));dirty=true;
+        g->geometry=std::max(0,std::min(4,int((x-left)/std::max(1.f,(right-left)/5.f))));dirty=true;
     }
     if(y>=top+290.f&&y<=top+310.f&&x>=left&&x<=right){
         g->smoothness=int(Clamp01((x-left)/(right-left))*100.f+.5f);dirty=true;
@@ -446,7 +446,7 @@ static bool parseGrd(const std::vector<unsigned char>& bytes,std::vector<Gradien
         auto form=field(g->fields.count("GrdF")?*field(*g,"GrdF"):GrdValue(),"value");
         (void)form;
         auto format=field(*g,"GrdF");if(format&&stringValue(format)=="ClNs")continue;
-        GradientData candidate{};candidate.version=kArbVersion;candidate.geometry=0;candidate.smoothness=(A_long)std::max(0.0,std::min(100.0,fieldNumber(*g,"Intr",4096)/4096.0*100.0));
+        GradientData candidate{};candidate.version=kArbVersion;{std::string gt=stringValue(format);candidate.geometry=gt=="Rdl "?1:gt=="Angl"?2:gt=="Rflc"?3:gt=="Dmnd"?4:0;}candidate.smoothness=(A_long)std::max(0.0,std::min(100.0,fieldNumber(*g,"Intr",4096)/4096.0*100.0));
         auto colors=field(*g,"Clrs");if(colors&&colors->kind==GrdValue::List){
             for(const auto& stop:colors->items){
                 if(candidate.count>=kMaxStops)break;
