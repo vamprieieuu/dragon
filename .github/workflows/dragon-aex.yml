@@ -123,6 +123,7 @@ jobs:
           compression-level: 0
 
       - name: Publish standalone DRAGON.aex preview
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dragon-phase2-cpp'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: dragon-rework-295-preview
@@ -134,6 +135,7 @@ jobs:
           prerelease: true
 
       - name: Add standalone link to workflow summary
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dragon-phase2-cpp'
         shell: pwsh
         run: |
           Add-Content $env:GITHUB_STEP_SUMMARY '## Standalone download'
