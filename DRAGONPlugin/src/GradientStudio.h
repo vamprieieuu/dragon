@@ -15,6 +15,8 @@ namespace dragon_ui {
 constexpr int kGradientUiParam = 97;
 constexpr int kImportGrdParam = 98;
 constexpr int kStopColorParam = 96;
+constexpr int kGradientSmoothnessParam = 102;
+constexpr int kGradientOpacityParam = 103;
 constexpr int kMaxStops = 32;
 constexpr int kMinStops = 2;
 constexpr A_long kArbVersion = 1;
