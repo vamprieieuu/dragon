@@ -301,7 +301,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
     }
 
     // Vertical page controls and 4x8 square imported-gradient browser.
-    const float navY=top+770.f
+    const float navY=top+710.f;
     if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=navY&&y<=navY+68.f&&x>=left&&x<=right){
         const int pages=(int(gImportedGradients.size())+29)/30;
         if(y<navY+32.f)gImportedPage=std::max(0,gImportedPage-1);
