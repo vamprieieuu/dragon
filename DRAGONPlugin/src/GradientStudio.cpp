@@ -1,5 +1,6 @@
 #include "GradientStudio.h"
 #include <cstdio>
+#include <cstdint>
 #include <cstring>
 #include <cwchar>
 #include <sstream>
@@ -598,7 +599,8 @@ PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params,bo
         auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!current)return PF_Err_OUT_OF_MEMORY;
         if(append){
             loadImportedLibrary();
-            gImportedGradients.insert(gImportedGradients.end(),imported.begin(),imported.end());\n            saveImportedLibrary();
+            gImportedGradients.insert(gImportedGradients.end(),imported.begin(),imported.end());
+            saveImportedLibrary();
             if(gImportedSelected<0&&!gImportedGradients.empty())gImportedSelected=0;
         }else{std::vector<GradientData> savedExtras;const size_t first=std::min(gBaseGradientCount,gImportedGradients.size());savedExtras.assign(gImportedGradients.begin()+first,gImportedGradients.end());gImportedGradients=std::move(imported);gBaseGradientCount=gImportedGradients.size();gImportedGradients.insert(gImportedGradients.end(),savedExtras.begin(),savedExtras.end());gImportedSelected=0;}
         gImportedPage=0;gImportedHover=-1;
