@@ -456,7 +456,7 @@
     "emptyBelow": 0,
     "alphaCut": 0.02,
     "depth": 1.1,
-    "autoSort": false,
+    "autoSort": true,
     "colorMode": "palette",
     "palette": "custom",
     "customPalette": "#0a1424 #1c2d44 #3c536b #6d8298 #b8c7d6 #edf4fa",
