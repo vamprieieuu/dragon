@@ -516,10 +516,10 @@ PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_L
         const float left=float(f->left+10),top=float(f->top+20);
         const float pw=(float(f->right-f->left-20)-28.f)/8.f;
         bool hover=false;
-        if(y>=top+100.f&&y<top+152.f&&x>=left&&x<float(f->right-10))hover=true;
-        if(y>=top+190.f&&y<top+212.f&&x>=left&&x<float(f->right-10)&&gImportedGradients.size()>gBaseGradientCount)hover=true;
-        if(y>=top+154.f&&y<=top+176.f)hover=true;
-        if(y>=top+215.f&&y<=top+235.f)hover=true;
+        if(y>=top+100.f&&y<top+390.f&&x>=left&&x<float(f->right-10))hover=true;
+        if(y>=top+462.f&&y<top+642.f&&x>=left&&x<float(f->right-10)&&gImportedGradients.size()>gBaseGradientCount)hover=true;
+        if(y>=top+398.f&&y<=top+420.f)hover=true;
+        if(y>=top+648.f&&y<=top+670.f)hover=true;
         if(hover){ex->u.adjust_cursor.set_cursor=PF_Cursor_FINGER_POINTER;ex->evt_out_flags|=PF_EO_HANDLED_EVENT;}
         return PF_Err_NONE;
     }
