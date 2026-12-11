@@ -16,6 +16,7 @@
 
 namespace dragon_ui {
 static std::vector<GradientData> gImportedGradients;
+static std::vector<std::string> gImportedNames;
 static int gImportedPage=0;
 static int gPresetPage=0;
 static int gUserPage=0;
@@ -30,11 +31,14 @@ static std::wstring libraryFile(){
     if(n&&n<MAX_PATH){dir+=L"\\DRAGON";CreateDirectoryW(dir.c_str(),nullptr);}
     return dir+L"\\DRAGON_ImportedGradients.bin";
 }
+static std::wstring libraryNamesFile(){std::wstring p=libraryFile();p+=L".names";return p;}
 static void saveImportedLibrary(){
     const std::wstring path=libraryFile();std::ofstream out(path,std::ios::binary|std::ios::trunc);
     if(!out)return;const size_t first=std::min(gBaseGradientCount,gImportedGradients.size());const uint32_t count=static_cast<uint32_t>(gImportedGradients.size()-first);
     out.write(reinterpret_cast<const char*>(&count),sizeof(count));
     if(count)out.write(reinterpret_cast<const char*>(gImportedGradients.data()+first),std::streamsize(count*sizeof(GradientData)));
+    std::ofstream names(libraryNamesFile(),std::ios::binary|std::ios::trunc);
+    for(size_t i=0;i<count;++i){std::string name=i<gImportedNames.size()?gImportedNames[i]:"Imported Gradient "+std::to_string(i+1);names<<name<<"\n";}
 }
 static void loadImportedLibrary(){
     if(gLibraryLoaded)return;gLibraryLoaded=true;
@@ -44,7 +48,8 @@ static void loadImportedLibrary(){
     std::vector<GradientData> loaded(count);
     if(count)in.read(reinterpret_cast<char*>(loaded.data()),std::streamsize(count*sizeof(GradientData)));
     if(!in)return;
-    for(const auto& g:loaded)if(g.version==kArbVersion&&g.count>=kMinStops&&g.count<=kMaxStops&&g.opacityCount>=2&&g.opacityCount<=kMaxStops)gImportedGradients.push_back(g);
+    std::vector<std::string> names;std::ifstream nameIn(libraryNamesFile(),std::ios::binary);std::string name;while(std::getline(nameIn,name))names.push_back(name);
+    for(uint32_t i=0;i<count;++i){const auto&g=loaded[i];if(g.version==kArbVersion&&g.count>=kMinStops&&g.count<=kMaxStops&&g.opacityCount>=2&&g.opacityCount<=kMaxStops){gImportedGradients.push_back(g);gImportedNames.push_back(i<names.size()&&!names[i].empty()?names[i]:"Imported Gradient "+std::to_string(gImportedNames.size()+1));}}
     if(!gImportedGradients.empty()&&gImportedSelected<0)gImportedSelected=0;
 }
 static bool gBuiltInGenerated=false;
