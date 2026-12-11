@@ -493,7 +493,7 @@ PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params){
     try{
         std::vector<std::wstring> paths;
         wchar_t* cursor=path;std::wstring first=cursor;cursor+=first.size()+1;
-        if(*cursor==L'\\0')paths.push_back(first);
+        if(*cursor==L'\0')paths.push_back(first);
         else{const std::wstring folder=first;while(*cursor){std::wstring name=cursor;paths.push_back(folder+L"\\"+name);cursor+=name.size()+1;}}
         std::vector<GradientData> imported;
         for(const auto& selectedPath:paths){
