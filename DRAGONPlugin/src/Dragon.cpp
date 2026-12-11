@@ -144,7 +144,7 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  AEFX_CLR_STRUCT(def);
  def.param_type=PF_Param_ARBITRARY_DATA;
  def.ui_flags=PF_PUI_CONTROL;
- def.ui_width=520; def.ui_height=350;
+ def.ui_width=520; def.ui_height=260;
  def.u.arb_d.id=1; def.u.arb_d.refconPV=const_cast<void*>(dragon_ui::kArbRefcon);
  PF_STRCPY(def.name,"Gradient Studio");
  if((e=dragon_ui::CreateDefault(in_data,out_data,&def.u.arb_d.dephault))!=PF_Err_NONE)return e;
