@@ -444,14 +444,14 @@ static PF_Err Click(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef* params[
         }
         ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;
     }
-    if(!params[kGradientEnableParam]->u.bd.value)return PF_Err_NONE;
+    if(!params[kGradientEnableParam]->u.bd.value||!params[kGradientPresetParam]||params[kGradientPresetParam]->u.pd.value!=1)return PF_Err_NONE;
     ensureGradientLibrary();
     auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
     if(!g)return PF_Err_OUT_OF_MEMORY;
     const float top=float(f->top+58);
     bool dirty=false,drag=false;int dragIndex=-1,hit=-1;A_long dragStartX=static_cast<A_long>(x);
 
-    // Built-in gradient browser: 5 columns x 10 rows, with immediate preview on click.
+    // Built-in gradient browser: 5 columns x 5 rows, with immediate preview on click.
     const float gridY=top+100.f,presetNavY=top+253.f;
     constexpr int presetPerPage=25,presetCols=5,presetRows=5;const float presetGap=6.f,presetCellW=(right-left-4.f*presetGap)/presetCols,presetCellH=25.f,presetRowStep=29.f;
     const int presetCount=std::min<int>(int(gBaseGradientCount),int(gImportedGradients.size()));
@@ -539,7 +539,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef* params[
 }
 static PF_Err Drag(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_EventExtra* ex) {
     if(ex->effect_win.area!=PF_EA_CONTROL||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
-    if(!params||!params[kGradientEnableParam]||!params[kGradientEnableParam]->u.bd.value)return PF_Err_NONE;
+    if(!params||!params[kGradientEnableParam]||!params[kGradientEnableParam]->u.bd.value||!params[kGradientPresetParam]||params[kGradientPresetParam]->u.pd.value!=1)return PF_Err_NONE;
     const int idx=static_cast<int>(ex->u.do_click.continue_refcon[0]);
     const float startX=float(ex->u.do_click.continue_refcon[1]);
     if(idx>=2000){
@@ -585,8 +585,8 @@ PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_L
         const float x=float(ex->u.adjust_cursor.screen_point.h),y=float(ex->u.adjust_cursor.screen_point.v);
         const float left=float(f->left+10),top=float(f->top+58);
         if(y>=float(f->top+5)&&y<=float(f->top+20)&&x>=left&&x<=float(f->right-10)){ex->u.adjust_cursor.set_cursor=PF_Cursor_FINGER_POINTER;ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;}
-        if(y>=float(f->top+37)&&y<=float(f->top+51)&&x>=left&&x<=float(f->right-10)){ex->u.adjust_cursor.set_cursor=PF_Cursor_FINGER_POINTER;ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;}
-        if(!params||!params[kGradientEnableParam]||!params[kGradientEnableParam]->u.bd.value)return PF_Err_NONE;
+        if(y>=float(f->top+37)&&y<=float(f->top+51)&&x>=left&&x<=float(f->right-10)&&params&&params[kGradientPresetParam]&&params[kGradientPresetParam]->u.pd.value==1){ex->u.adjust_cursor.set_cursor=PF_Cursor_FINGER_POINTER;ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;}
+        if(!params||!params[kGradientEnableParam]||!params[kGradientEnableParam]->u.bd.value||!params[kGradientPresetParam]||params[kGradientPresetParam]->u.pd.value!=1)return PF_Err_NONE;
         const float pw=(float(f->right-f->left-20)-28.f)/8.f;
         bool hover=false;
         if(y>=top+100.f&&y<top+245.f&&x>=left&&x<float(f->right-10))hover=true;
