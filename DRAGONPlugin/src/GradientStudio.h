@@ -2,12 +2,12 @@
 #include "AEConfig.h"
 #include "AE_Effect.h"
 #include "AE_EffectUI.h"
+#include <adobesdk/DrawbotSuite.h>
 #include "AE_EffectSuites.h"
 #include "AE_EffectCB.h"
 #include "AE_Macros.h"
 #include "AEGP_SuiteHandler.h"
 #include "AEFX_SuiteHelper.h"
-#include <adobesdk/DrawbotSuite.h>
 #include <algorithm>
 #include <cmath>
 #include <string>
