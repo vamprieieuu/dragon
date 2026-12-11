@@ -169,7 +169,7 @@ static PF_Err Drag(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
     if(ex->effect_win.area!=PF_EA_CONTROL||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
     int idx=(int)ex->u.do_click.continue_refcon[1];auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!g)return PF_Err_NONE;
     bool changed=false;const PF_Rect* f=&ex->effect_win.current_frame;
-    if(idx>=0&&idx<g->count){float t=Clamp01((float(ex->u.do_click.screen_point.h)-float(f->left+10))/float(std::max(1L,f->right-f->left-20)));float lo=idx?g->stops[idx-1].position+.001f:0;float hi=idx+1<g->count?g->stops[idx+1].position-.001f:1;g->stops[idx].position=std::max(lo,std::min(hi,t));changed=true;}
+    if(idx>=0&&idx<g->count){float t=Clamp01((float(ex->u.do_click.screen_point.h)-float(f->left+10))/float(std::max<int>(1,int(f->right-f->left-20))));float lo=idx?g->stops[idx-1].position+.001f:0;float hi=idx+1<g->count?g->stops[idx+1].position-.001f:1;g->stops[idx].position=std::max(lo,std::min(hi,t));changed=true;}
     PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     if(changed)params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
     ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;
