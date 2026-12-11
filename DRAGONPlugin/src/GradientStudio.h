@@ -42,7 +42,7 @@ struct GradientData {
 PF_Err CreateDefault(PF_InData*, PF_OutData*, PF_ArbitraryH*);
 PF_Err HandleArbitrary(PF_InData*, PF_OutData*, PF_ParamDef**, PF_LayerDef*, PF_ArbParamsExtra*);
 PF_Err HandleEvent(PF_InData*, PF_OutData*, PF_ParamDef**, PF_LayerDef*, PF_EventExtra*);
-std::string PaletteHex(PF_ParamDef**);
+std::string PaletteHex(PF_InData*,PF_ParamDef**);
 
 inline float Clamp01(float v) { return std::max(0.0f, std::min(1.0f, v)); }
 inline void Sample(const GradientData* g, float t, float* r, float* gg, float* b) {
