@@ -150,8 +150,8 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
  PF_CustomUIInfo cui; AEFX_CLR_STRUCT(cui); cui.events=PF_CustomEFlag_EFFECT;
  if(in_data->inter.register_ui) e=(*(in_data->inter.register_ui))(in_data->effect_ref,&cui);
- AEFX_CLR_STRUCT(def); def.param_type=PF_Param_BUTTON; PF_STRCPY(def.name,"Import GRD"); def.flags=PF_ParamFlag_SUPERVISE;
- def.u.button_d.u.namesptr="Import Photoshop .GRD"; def.uu.id=IMPORT_GRD;
+ AEFX_CLR_STRUCT(def); def.param_type=PF_Param_BUTTON; PF_STRCPY(def.name,"Import All GRD"); def.flags=PF_ParamFlag_SUPERVISE;
+ def.u.button_d.u.namesptr="Load 12 Photoshop GRD Files"; def.uu.id=IMPORT_GRD;
  if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
 
  out_data->num_params=NP;return e;
