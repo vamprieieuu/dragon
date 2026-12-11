@@ -318,7 +318,31 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
             for(int k=0;k<slices;++k){float rr,gg,bb;Sample(&preset,(float(k)+.5f)/slices,&rr,&gg,&bb);paintCell(x+k*w/slices,y,w/slices+1.f,previewH,rr,gg,bb);}
             paintLabel(label,x+2.f,y+previewH+9.f,w-4.f);
         };
-        const float left=float(f->left+10),top=float(f->top+20),width=float(f->right-f->left-20),height=28;
+        const bool studioOn=params&&params[kGradientEnableParam]&&params[kGradientEnableParam]->u.bd.value;
+        const float studioY=float(f->top+5),paletteLabelY=float(f->top+22),paletteChipY=float(f->top+37);
+        paintCell(left,studioY,width,15.f,studioOn?.13f:.20f,studioOn?.34f:.21f,studioOn?.22f:.24f);
+        paintLabel("GRADIENT STUDIO",left+6.f,studioY+3.f,width-90.f);
+        paintLabel(studioOn?"TURN ON":"TURN OFF",left+width-68.f,studioY+3.f,64.f);
+        const int paletteValue=params&&params[kGradientLibraryParam]?params[kGradientLibraryParam]->u.pd.value:1;
+        const bool paletteEnabled=params&&params[kGradientPresetParam]&&params[kGradientPresetParam]->u.pd.value==1;
+        std::string paletteName=paletteValue<=1?"Off":kMainPalettes[std::max(0,std::min(kMainPaletteCount-1,paletteValue-2))].name;
+        paintLabel("MAIN COLORS",left,paletteLabelY,width);
+        paintLabel(paletteName,left+88.f,paletteLabelY,width-88.f);
+        const float chipGap=2.f,chipW=(width-chipGap*20.f)/21.f;
+        for(int i=0;i<21;++i){
+            const float xx=left+i*(chipW+chipGap);
+            const bool selected=paletteValue==i+1;
+            paintCell(xx-1.f,paletteChipY-1.f,chipW+2.f,14.f,selected?1.f:.10f,selected?.70f:.12f,selected?.20f:.15f);
+            if(i==0){paintCell(xx,paletteChipY,chipW,12.f,.25f,.26f,.28f);paintLabel("OFF",xx+1.f,paletteChipY+2.f,chipW-2.f);}
+            else{
+                GradientData chip{};buildMainPalette(i-1,chip);
+                constexpr int slices=4;
+                for(int k=0;k<slices;++k){float rr,gg,bb;Sample(&chip,(float(k)+.5f)/slices,&rr,&gg,&bb);paintCell(xx+k*chipW/slices,paletteChipY,chipW/slices+1.f,12.f,rr,gg,bb);}
+            }
+            if(!paletteEnabled){DRAWBOT_ColorRGBA tint{.12f,.12f,.13f,.48f};DRAWBOT_RectF32 rc{xx,paletteChipY,chipW,12.f};db.surface_suiteP->PaintRect(surface,&tint,&rc);}
+        }
+
+        const float left=float(f->left+10),top=float(f->top+58),width=float(f->right-f->left-20),height=28;
         const bool reversePreview=params&&params[kGradientReverseParam]&&params[kGradientReverseParam]->u.bd.value;
         const GradientData* stripPreview=gMainPaletteGroup>=0?&gMainPaletteData:g;
         for(int x=0;x<96;++x){
@@ -388,7 +412,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
         }
         if(labelFont)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)labelFont);
         if(!params||!params[kGradientEnableParam]||!params[kGradientEnableParam]->u.bd.value){
-            DRAWBOT_ColorRGBA disabled{.20f,.21f,.23f,.58f};DRAWBOT_RectF32 disabledRect{left,top-18.f,width,458.f};
+            DRAWBOT_ColorRGBA disabled{.20f,.21f,.23f,.58f};DRAWBOT_RectF32 disabledRect{left,top-3.f,width,460.f};
             db.surface_suiteP->PaintRect(surface,&disabled,&disabledRect);
         }
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
@@ -397,14 +421,33 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
 }
 static PF_Err Click(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef* params[],PF_EventExtra* ex) {
     if(ex->effect_win.area!=PF_EA_CONTROL||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
-    if(!params||!params[kGradientEnableParam]||!params[kGradientEnableParam]->u.bd.value)return PF_Err_NONE;
-    ensureGradientLibrary();
-    if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value)return PF_Err_NONE;
-    auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
-    if(!g)return PF_Err_OUT_OF_MEMORY;
+    if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value||!params[kGradientEnableParam]||!params[kGradientLibraryParam])return PF_Err_NONE;
     const PF_Rect* f=&ex->effect_win.current_frame;
     const float x=float(ex->u.do_click.screen_point.h),y=float(ex->u.do_click.screen_point.v);
-    const float left=float(f->left+10),right=float(f->right-10),top=float(f->top+20);
+    const float left=float(f->left+10),right=float(f->right-10);
+    auto setDisabled=[&](int id,bool disabled){if(!params[id])return;if(disabled)params[id]->ui_flags|=PF_PUI_DISABLED;else params[id]->ui_flags&=~PF_PUI_DISABLED;};
+    auto setStudioControls=[&](bool enabled){setDisabled(kImportGrdParam,!enabled);setDisabled(kImportGrdParam+1,!enabled);setDisabled(kRemoveGradientParam,!enabled);setDisabled(kRemoveAllImportedParam,!enabled);setDisabled(kGradientSmoothnessParam,!enabled);setDisabled(kGradientOpacityParam,!enabled);setDisabled(kGradientReverseParam,!enabled);setDisabled(kGradientDitherParam,!enabled);};
+    const float studioY=float(f->top+5),paletteChipY=float(f->top+37);
+    if(y>=studioY&&y<=studioY+16.f&&x>=left&&x<=right){
+        const bool enabled=!params[kGradientEnableParam]->u.bd.value;params[kGradientEnableParam]->u.bd.value=enabled?1:0;params[kGradientEnableParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;setStudioControls(enabled);
+        if(out_data)out_data->out_flags|=PF_OutFlag_FORCE_RERENDER|PF_OutFlag_REFRESH_UI;
+        ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;
+    }
+    if(y>=paletteChipY&&y<=paletteChipY+14.f&&x>=left&&x<=right){
+        if(params[kGradientPresetParam]&&params[kGradientPresetParam]->u.pd.value==1){
+            const float chipGap=2.f,chipW=(right-left-20.f*chipGap)/21.f;
+            const int chip=std::max(0,std::min(20,int((x-left)/(chipW+chipGap))));
+            params[kGradientLibraryParam]->u.pd.value=chip+1;params[kGradientLibraryParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
+            if(chip==0)DisableMainPalette(in_data,params);else ApplyMainColorPalette(in_data,params,chip-1);
+            if(out_data)out_data->out_flags|=PF_OutFlag_FORCE_RERENDER|PF_OutFlag_REFRESH_UI;
+        }
+        ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;
+    }
+    if(!params[kGradientEnableParam]->u.bd.value)return PF_Err_NONE;
+    ensureGradientLibrary();
+    auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
+    if(!g)return PF_Err_OUT_OF_MEMORY;
+    const float top=float(f->top+58);
     bool dirty=false,drag=false;int dragIndex=-1,hit=-1;A_long dragStartX=static_cast<A_long>(x);
 
     // Built-in gradient browser: 5 columns x 10 rows, with immediate preview on click.
@@ -537,10 +580,12 @@ PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_L
     if(!ex)return PF_Err_NONE;
     if(ex->e_type==PF_Event_ADJUST_CURSOR && ex->effect_win.area==PF_EA_CONTROL &&
        ex->effect_win.index==kGradientUiParam){
-        if(!params||!params[kGradientEnableParam]||!params[kGradientEnableParam]->u.bd.value)return PF_Err_NONE;
         const PF_Rect* f=&ex->effect_win.current_frame;
         const float x=float(ex->u.adjust_cursor.screen_point.h),y=float(ex->u.adjust_cursor.screen_point.v);
-        const float left=float(f->left+10),top=float(f->top+20);
+        const float left=float(f->left+10),top=float(f->top+58);
+        if(y>=float(f->top+5)&&y<=float(f->top+20)&&x>=left&&x<=float(f->right-10)){ex->u.adjust_cursor.set_cursor=PF_Cursor_FINGER_POINTER;ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;}
+        if(y>=float(f->top+37)&&y<=float(f->top+51)&&x>=left&&x<=float(f->right-10)){ex->u.adjust_cursor.set_cursor=PF_Cursor_FINGER_POINTER;ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;}
+        if(!params||!params[kGradientEnableParam]||!params[kGradientEnableParam]->u.bd.value)return PF_Err_NONE;
         const float pw=(float(f->right-f->left-20)-28.f)/8.f;
         bool hover=false;
         if(y>=top+100.f&&y<top+245.f&&x>=left&&x<float(f->right-10))hover=true;
