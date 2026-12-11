@@ -12,6 +12,8 @@
 #include <commdlg.h>
 
 namespace dragon_ui {
+static std::vector<GradientData> gImportedGradients;
+static int gImportedPage=0;
 static PF_Err AcquireDrawbotSuites(PF_InData* in_data, DRAWBOT_Suites* db) {
     if(!in_data || !in_data->pica_basicP || !db) return PF_Err_INTERNAL_STRUCT_DAMAGED;
     std::memset(db,0,sizeof(*db));
@@ -310,7 +312,7 @@ static bool grdColor(const GrdValue& c,float& r,float& g,float& b){
     else return false;
     r=float(std::max(0.0,std::min(255.0,rgb[0]))/255.0);g=float(std::max(0.0,std::min(255.0,rgb[1]))/255.0);b=float(std::max(0.0,std::min(255.0,rgb[2]))/255.0);return true;
 }
-static bool parseGrd(const std::vector<unsigned char>& bytes,GradientData& out){
+static bool parseGrd(const std::vector<unsigned char>& bytes,std::vector<GradientData>& parsed){
     GrdReader r(bytes);if(r.rawString(4)!="8BGR"||r.u16()!=5||r.u32()!=16)return false;
     GrdValue root=readDescriptor(r,0);auto list=field(root,"GrdL");if(!list||list->kind!=GrdValue::List)return false;
     for(const auto& entry:list->items){
@@ -345,9 +347,9 @@ static bool parseGrd(const std::vector<unsigned char>& bytes,GradientData& out){
         }
         if(candidate.opacityCount<2){candidate.opacityCount=2;candidate.opacity[0]={0,.5f,1};candidate.opacity[1]={1,.5f,1};}
         else std::sort(candidate.opacity,candidate.opacity+candidate.opacityCount,[](const OpacityStop&a,const OpacityStop&b){return a.position<b.position;});
-        candidate.selected=0;out=candidate;return true;
+        candidate.selected=0;parsed.push_back(candidate);
     }
-    return false;
+    return !parsed.empty();
 }
 }
 PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params){
@@ -358,9 +360,9 @@ PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params){
         std::ifstream file(path,std::ios::binary);if(!file)return PF_Err_NONE;
         std::vector<unsigned char> bytes((std::istreambuf_iterator<char>(file)),std::istreambuf_iterator<char>());
         if(bytes.empty()||bytes.size()>64u*1024u*1024u)return PF_Err_BAD_CALLBACK_PARAM;
-        GradientData imported{};if(!parseGrd(bytes,imported))return PF_Err_BAD_CALLBACK_PARAM;
+        std::vector<GradientData> imported;if(!parseGrd(bytes,imported))return PF_Err_BAD_CALLBACK_PARAM;
         auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!current)return PF_Err_OUT_OF_MEMORY;
-        *current=imported;PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
+        gImportedGradients=std::move(imported);gImportedPage=0;*current=gImportedGradients.front();PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
         params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
         out_data->out_flags|=PF_OutFlag_FORCE_RERENDER;
         return PF_Err_NONE;
