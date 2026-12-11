@@ -447,7 +447,7 @@
     "customChars": "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",
     "font": "file:matrix code nfi.ttf",
     "fit": "grid",
-    "cell": 71,
+    "cell": 90,
     "aspect": 1,
     "glyphScale": 0.58,
     "dither": "bayer4",
