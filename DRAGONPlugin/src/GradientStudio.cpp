@@ -360,7 +360,15 @@ PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_L
 std::string PaletteHex(PF_InData* in_data,PF_ParamDef** params) {
     if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value)return {};
     auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!g)return {};
-    std::ostringstream out;for(int i=0;i<g->count;++i){char h[8];std::snprintf(h,sizeof(h),"#%02X%02X%02X",int(Clamp01(g->stops[i].r)*255+.5f),int(Clamp01(g->stops[i].g)*255+.5f),int(Clamp01(g->stops[i].b)*255+.5f));if(i)out<<' ';out<<h;}
+    std::ostringstream out;
+    // Resample the editable gradient uniformly so stop positions and midpoint values
+    // are represented by the actual DRAGON palette instead of treating every stop equally.
+    constexpr int kPaletteSamples=32;
+    for(int i=0;i<kPaletteSamples;++i){
+        float rr=0,gg=0,bb=0;Sample(g,float(i)/float(kPaletteSamples-1),&rr,&gg,&bb);
+        char h[8];std::snprintf(h,sizeof(h),"#%02X%02X%02X",int(Clamp01(rr)*255+.5f),int(Clamp01(gg)*255+.5f),int(Clamp01(bb)*255+.5f));
+        if(i)out<<' ';out<<h;
+    }
     PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);return out.str();
 }
 }
