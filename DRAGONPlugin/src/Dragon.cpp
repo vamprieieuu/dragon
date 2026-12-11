@@ -161,7 +161,7 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  AEFX_CLR_STRUCT(def); def.param_type=PF_Param_BUTTON; PF_STRCPY(def.name,"Remove Gradient"); def.flags=PF_ParamFlag_SUPERVISE; def.ui_flags=PF_PUI_INVISIBLE;
  def.u.button_d.u.namesptr="Remove Selected Imported Gradient"; def.uu.id=REMOVE_GRADIENT;
  if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
- P("Main Colors",4,1,"Mono|Gray 4|Gray 8|Game Boy",GRADIENT_LIBRARY);
+ P("Main Colors",20,1,"Mono|Gray 4|Gray 8|Game Boy|CGA 0|CGA 1|Pico-8|RGB 3|Sepia|Risograph|Cyber|Monitor Glow|Game Boy DMG|Oil 6|Retrotronic|Gothic Bit|Curiosities|CGA Palette 1|CGA Palette 1 Bright|CGA Palette 0 Bright",GRADIENT_LIBRARY);
  out_data->num_params=NP;return e;
 }
 static double v(PF_ParamDef**p,int i){return p[i]->u.fs_d.value;}static int pop(PF_ParamDef**p,int i){return p[i]->u.pd.value;}static bool ck(PF_ParamDef**p,int i){return p[i]->u.bd.value!=0;}
