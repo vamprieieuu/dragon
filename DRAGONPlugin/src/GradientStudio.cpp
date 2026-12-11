@@ -419,7 +419,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
         const int col=std::max(0,std::min(7,int((x-left)/(presetCellW+4.f))));
         const int row=std::max(0,std::min(1,int((y-gridY)/(presetCellH+4.f))));
         const int index=gPresetPage*16+row*8+col;
-        if(index>=0&&index<presetCount){drag=true;dragIndex=2000+index;}
+        if(index>=0&&index<presetCount){drag=true;dragIndex=2000+index;dragStartX=static_cast<A_long>(y);}
     }
     // Imported gradients live on a separate shelf below the built-in presets.
     const float importedY=top+190.f,importedNavY=importedY+25.f;
@@ -434,7 +434,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
     if(!dirty&&!drag&&importedCount>0&&y>=importedY&&y<importedY+22.f&&x>=left&&x<=right){
         const int col=std::max(0,std::min(7,int((x-left)/(importedCellW+4.f))));
         const int index=int(gBaseGradientCount)+gUserPage*8+col;
-        if(index>=int(gBaseGradientCount)&&index<int(gImportedGradients.size())){drag=true;dragIndex=2000+index;}
+        if(index>=int(gBaseGradientCount)&&index<int(gImportedGradients.size())){drag=true;dragIndex=2000+index;dragStartX=static_cast<A_long>(y);}
     }
 
     // Color, opacity and midpoint handles all start a drag. A short click opens the Adobe color picker on mouse-up.
@@ -483,11 +483,14 @@ static PF_Err Drag(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
     if(ex->effect_win.area!=PF_EA_CONTROL||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
     const int idx=static_cast<int>(ex->u.do_click.continue_refcon[0]);
     const float startX=float(ex->u.do_click.continue_refcon[1]);
-    if(idx>=2000&&ex->u.do_click.last_time){
-        const int selected=idx-2000;const bool moved=ex->u.do_click.continue_refcon[2]!=0;
-        const PF_Rect* frame=&ex->effect_win.current_frame;
-        const float dropY=float(ex->u.do_click.screen_point.v);
-        const bool droppedOnStrip=dropY>=float(frame->top+20)&&dropY<=float(frame->top+50);
+    if(idx>=2000){
+        const int selected=idx-2000;const PF_Rect* frame=&ex->effect_win.current_frame;
+        const float currentX=float(ex->u.do_click.screen_point.h),currentY=float(ex->u.do_click.screen_point.v);
+        const float startY=float(ex->u.do_click.continue_refcon[1]);
+        bool moved=ex->u.do_click.continue_refcon[2]!=0||std::fabs(currentX-startX)>2.f||std::fabs(currentY-startY)>2.f;
+        ex->u.do_click.continue_refcon[2]=moved?1:0;
+        if(!ex->u.do_click.last_time){ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;}
+        const bool droppedOnStrip=currentY>=float(frame->top+20)&&currentY<=float(frame->top+50);
         if(selected>=0&&selected<int(gImportedGradients.size())&&(!moved||droppedOnStrip)){
             auto* target=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
             if(target){*target=gImportedGradients[selected];const float opacity=target->opacity[0].opacity*100.f;const int smoothness=target->smoothness;gImportedSelected=selected;gSelectedOpacity=0;PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
