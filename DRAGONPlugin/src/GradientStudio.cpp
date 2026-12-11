@@ -832,7 +832,7 @@ PF_Err ApplyMainColorPalette(PF_InData* in_data,PF_ParamDef** params,int group){
 PF_Err RandomizeGradient(PF_InData* in_data,PF_ParamDef** params){
     if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value)return PF_Err_BAD_CALLBACK_PARAM;
     ensureGradientLibrary();if(gBaseGradientCount==0)return PF_Err_NONE;
-    static uint32_t state=0x9e3779b9u;state^=state<<13;state^=state>>17;state^=state<<5;const int index=int(state%gBaseGradientCount);
+    static uint32_t state=0x9e3779b9u;state^=state<<13;state^=state>>17;state^=state<<5;const size_t randomCount=gBaseGradientCount>kMainPaletteCount?gBaseGradientCount-kMainPaletteCount:gBaseGradientCount;const int index=int(state%std::max<size_t>(1,randomCount));
     auto* target=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!target)return PF_Err_OUT_OF_MEMORY;
     forgetMainPaletteBackup(params);*target=gImportedGradients[index];const float opacity=target->opacity[0].opacity*100.f;const float smoothness=float(target->smoothness);PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     gImportedSelected=index;gSelectedOpacity=0;
