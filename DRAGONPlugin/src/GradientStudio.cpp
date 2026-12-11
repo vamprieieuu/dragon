@@ -62,13 +62,13 @@ PF_Err HandleArbitrary(PF_InData* in,PF_OutData* out,PF_ParamDef**,PF_LayerDef*,
     switch(ex->which_function){
     case PF_Arbitrary_NEW_FUNC:
         if(ex->u.new_func_params.refconPV!=kArbRefcon)return PF_Err_INTERNAL_STRUCT_DAMAGED;
-        return CreateDefault(in,out,ex->u.new_func_params.arbPH);
+        return CreateDefault(in_data,out,ex->u.new_func_params.arbPH);
     case PF_Arbitrary_DISPOSE_FUNC:
         if(ex->u.dispose_func_params.refconPV==kArbRefcon)PF_DISPOSE_HANDLE(ex->u.dispose_func_params.arbH);
         return PF_Err_NONE;
     case PF_Arbitrary_COPY_FUNC:
         if(ex->u.copy_func_params.refconPV==kArbRefcon){
-            PF_Err e=CreateDefault(in,out,ex->u.copy_func_params.dst_arbPH);
+            PF_Err e=CreateDefault(in_data,out,ex->u.copy_func_params.dst_arbPH);
             if(e==PF_Err_NONE)e=CopyArb(in,&ex->u.copy_func_params.src_arbH,ex->u.copy_func_params.dst_arbPH);
             return e;
         } return PF_Err_NONE;
@@ -93,7 +93,7 @@ PF_Err HandleArbitrary(PF_InData* in,PF_OutData* out,PF_ParamDef**,PF_LayerDef*,
     case PF_Arbitrary_INTERP_FUNC:
         // Preserve the left gradient for topology changes; interpolate matching stops.
         if(ex->u.interp_func_params.refconPV==kArbRefcon){
-            PF_Err e=CreateDefault(in,out,ex->u.interp_func_params.interpPH); if(e!=PF_Err_NONE)return e;
+            PF_Err e=CreateDefault(in_data,out,ex->u.interp_func_params.interpPH); if(e!=PF_Err_NONE)return e;
             auto* l=static_cast<GradientData*>(PF_LOCK_HANDLE(ex->u.interp_func_params.left_arbH));
             auto* r=static_cast<GradientData*>(PF_LOCK_HANDLE(ex->u.interp_func_params.right_arbH));
             auto* o=static_cast<GradientData*>(PF_LOCK_HANDLE(*ex->u.interp_func_params.interpPH));
@@ -110,14 +110,14 @@ static float StopX(const PF_Rect* f,float p){return float(f->left+10)+p*float(f-
 static PF_Err Draw(PF_InData* in,PF_OutData* out,PF_ParamDef* params[],PF_EventExtra* ex) {
     if(ex->effect_win.area!=PF_EA_CONTROL||(*ex->contextH)->w_type!=PF_Window_EFFECT||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
     DRAWBOT_DrawRef dr=nullptr; DRAWBOT_Suites db{};
-    PF_Err err=AcquireDrawbotSuites(in,&db);
+    PF_Err err=AcquireDrawbotSuites(in_data,&db);
     PF_EffectCustomUISuite2* cui=nullptr;
     if(!err)err=in->pica_basicP->AcquireSuite(kPFEffectCustomUISuite,kPFEffectCustomUISuiteVersion2,(const void**)&cui);
     if(!err&&cui){err=cui->PF_GetDrawingReference(ex->contextH,&dr);in->pica_basicP->ReleaseSuite(kPFEffectCustomUISuite,kPFEffectCustomUISuiteVersion2);}
-    if(err||!dr){ReleaseDrawbotSuites(in,&db);return err;}
+    if(err||!dr){ReleaseDrawbotSuites(in_data,&db);return err;}
     DRAWBOT_SupplierRef supplier=nullptr;DRAWBOT_SurfaceRef surface=nullptr;
     err=db.drawbot_suiteP->GetSupplier(dr,&supplier);if(!err)err=db.drawbot_suiteP->GetSurface(dr,&surface);
-    if(err){ReleaseDrawbotSuites(in,&db);return err;}
+    if(err){ReleaseDrawbotSuites(in_data,&db);return err;}
     const PF_Rect* f=&ex->effect_win.current_frame;
     DRAWBOT_ColorRGBA bg{.105f,.11f,.125f,1}; DRAWBOT_RectF32 panel{float(f->left),float(f->top),float(f->right-f->left),float(f->bottom-f->top)};
     db.surface_suiteP->PaintRect(surface,&bg,&panel);
@@ -146,7 +146,7 @@ static PF_Err Draw(PF_InData* in,PF_OutData* out,PF_ParamDef* params[],PF_EventE
         }
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     }
-    ReleaseDrawbotSuites(in,&db);ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;
+    ReleaseDrawbotSuites(in_data,&db);ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;
 }
 static PF_Err Click(PF_InData* in,PF_OutData* out,PF_ParamDef* params[],PF_EventExtra* ex) {
     if(ex->effect_win.area!=PF_EA_CONTROL||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
