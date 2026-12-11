@@ -5,6 +5,7 @@
 # Verify Main Colors Off restores the underlying gradient
 # Ensure adaptive sampling preserves full-frame geometry across engines
 # Keep imported page index safe after deleting its final item
+# Provide PF_InData to the Main Colors Off handle lock
 name: Build
 
 permissions:
