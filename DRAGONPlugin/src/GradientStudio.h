@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <string>
+#include <cstdint>
 
 namespace dragon_ui {
 constexpr int kGradientUiParam = 97;
@@ -19,6 +20,8 @@ constexpr int kGradientSmoothnessParam = 102;
 constexpr int kGradientOpacityParam = 103;
 constexpr int kGradientReverseParam = 104;
 constexpr int kGradientDitherParam = 105;
+constexpr int kGradientEnableParam = 106;
+constexpr int kGradientPresetParam = 1;
 constexpr int kGradientLibraryParam = 101;
 constexpr int kMaxStops = 32;
 constexpr int kMinStops = 2;
@@ -57,6 +60,7 @@ PF_Err DisableMainPalette(PF_InData*,PF_ParamDef**);
 PF_Err ApplyMainColorPalette(PF_InData* in_data,PF_ParamDef** params,int group);
 PF_Err SetSelectedStopColor(PF_InData*, PF_ParamDef**, const PF_ParamDef*);
 PF_Err SetGradientSmoothness(PF_InData*,PF_ParamDef**,int);
+PF_Err RandomizeGradient(PF_InData*,PF_ParamDef**,int seed);
 PF_Err SetSelectedOpacity(PF_InData*,PF_ParamDef**,int);
 
 inline float Clamp01(float v) { return std::max(0.0f, std::min(1.0f, v)); }
