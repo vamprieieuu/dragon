@@ -614,7 +614,7 @@ PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params,bo
 
 } // namespace dragon_ui
 namespace dragon_ui {
-PF_Err RemoveImported(PF_InData*,PF_OutData*,PF_ParamDef** params){
+PF_Err RemoveImported(PF_InData* in_data,PF_OutData*,PF_ParamDef** params){
     if(!params||!params[kGradientUiParam])return PF_Err_BAD_CALLBACK_PARAM;
     loadImportedLibrary();
     if(gImportedGradients.empty()||gImportedSelected<static_cast<int>(gBaseGradientCount)||gImportedSelected>=static_cast<int>(gImportedGradients.size()))return PF_Err_NONE;
