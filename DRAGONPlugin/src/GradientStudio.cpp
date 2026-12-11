@@ -46,19 +46,37 @@ static void loadImportedLibrary(){
 static bool gBuiltInGenerated=false;
 static int gLibraryGroup=0;
 static int gMainPaletteGroup=0;
-static const float kMainPalettes[4][8][3]={
- {{0.f,0.f,0.f},{1.f,1.f,1.f}},
- {{0.f,0.f,0.f},{.3333f,.3333f,.3333f},{.6667f,.6667f,.6667f},{1.f,1.f,1.f}},
- {{0.f,0.f,0.f},{.1412f,.1412f,.1412f},{.2863f,.2863f,.2863f},{.4275f,.4275f,.4275f},{.5725f,.5725f,.5725f},{.7137f,.7137f,.7137f},{.8588f,.8588f,.8588f},{1.f,1.f,1.f}},
- {{.0588f,.2196f,.0588f},{.1882f,.3843f,.1882f},{.5451f,.6745f,.0588f},{.6078f,.7373f,.0588f}}
+struct MainPalette { const char* name; int count; const char* colors[16]; };
+static const MainPalette kMainPalettes[]={
+ {"Mono",2,{"#000000","#ffffff"}},
+ {"Gray 4",4,{"#000000","#555555","#aaaaaa","#ffffff"}},
+ {"Gray 8",8,{"#000000","#242424","#494949","#6d6d6d","#929292","#b6b6b6","#dbdbdb","#ffffff"}},
+ {"Game Boy",4,{"#0f380f","#306230","#8bac0f","#9bbc0f"}},
+ {"CGA 0",4,{"#000000","#00aa00","#aa0000","#aa5500"}},
+ {"CGA 1",4,{"#000000","#00aaaa","#aa00aa","#aaaaaa"}},
+ {"Pico-8",16,{"#000000","#1d2b53","#7e2553","#008751","#ab5236","#5f574f","#c2c3c7","#fff1e8","#ff004d","#ffa300","#ffec27","#00e436","#29adff","#83769c","#ff77a8","#ffccaa"}},
+ {"RGB 3",8,{"#000000","#ff0000","#00ff00","#0000ff","#ffff00","#00ffff","#ff00ff","#ffffff"}},
+ {"Sepia",4,{"#2b1d0e","#6b4f2a","#b08d57","#e8d5b0"}},
+ {"Risograph",5,{"#1a1a1a","#0078bf","#ff48b0","#ffe800","#f2efe6"}},
+ {"Cyber",6,{"#0d0221","#261447","#ff3864","#2de2e6","#f6019d","#ffffff"}},
+ {"Monitor Glow",2,{"#222323","#f0f6f0"}},
+ {"Game Boy DMG",4,{"#0f380f","#306230","#8bac0f","#9bbc0f"}},
+ {"Oil 6",6,{"#fbf5ef","#f2d3ab","#c69fa5","#8b6d9c","#494d7e","#272744"}},
+ {"Retrotronic",5,{"#392b35","#7a9c96","#486b7f","#d1bfb0","#bb474f"}},
+ {"Gothic Bit",8,{"#0e0e12","#1a1a24","#333346","#535373","#8080a4","#a6a6bf","#c1c1d2","#e6e6ec"}},
+ {"Curiosities",6,{"#46425e","#15788c","#00b9be","#ffeecc","#ffb0a3","#ff6973"}},
+ {"CGA Palette 1",4,{"#000000","#aa00aa","#00aaaa","#aaaaaa"}},
+ {"CGA Palette 1 Bright",4,{"#000000","#ff55ff","#55ffff","#ffffff"}},
+ {"CGA Palette 0 Bright",4,{"#000000","#ff5555","#55ff55","#ffff55"}}
 };
-static const int kMainPaletteCounts[4]={2,4,8,4};
+static constexpr int kMainPaletteCount=20;
+static float hexChannel(char a,char b){auto n=[](char c)->int{if(c>='0'&&c<='9')return c-'0';if(c>='a'&&c<='f')return c-'a'+10;if(c>='A'&&c<='F')return c-'A'+10;return 0;};return float(n(a)*16+n(b))/255.f;}
 static void buildMainPalette(int group,GradientData& d){
- group=std::max(0,std::min(3,group));std::memset(&d,0,sizeof(d));d.version=kArbVersion;d.geometry=0;d.smoothness=100;d.count=kMainPaletteCounts[group];d.opacityCount=2;d.selected=0;
- for(int i=0;i<d.count;++i){float pos=d.count<=1?0.f:float(i)/float(d.count-1);const float* rgb=kMainPalettes[group][i];d.stops[i]={pos,.5f,rgb[0],rgb[1],rgb[2],1.f};}
+ group=std::max(0,std::min(kMainPaletteCount-1,group));const auto& p=kMainPalettes[group];
+ std::memset(&d,0,sizeof(d));d.version=kArbVersion;d.geometry=0;d.smoothness=100;d.count=p.count;d.opacityCount=2;d.selected=0;
+ for(int i=0;i<d.count;++i){const char* h=p.colors[i];float pos=d.count<=1?0.f:float(i)/float(d.count-1);d.stops[i]={pos,.5f,hexChannel(h[1],h[2]),hexChannel(h[3],h[4]),hexChannel(h[5],h[6]),1.f};}
  d.opacity[0]={0,.5f,1.f};d.opacity[1]={1,.5f,1.f};
 }
-
 static int visibleGradientCount(){return (int)std::min<size_t>(500,gBaseGradientCount);}
 static int visibleGradientIndex(int visible){return visible>=0&&visible<visibleGradientCount()?visible:-1;}
 static void ensureGradientLibrary(){
@@ -248,17 +266,17 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
             if(br)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)br);
         }
         // Main Colors swatches: Mono, Gray 4, Gray 8 and Game Boy.
-        const float paletteY=top+50.f,paletteH=22.f,paletteGap=8.f,paletteW=(width-3.f*paletteGap)/4.f;
-        for(int family=0;family<4;++family){
-            const float px=left+family*(paletteW+paletteGap);
-            paintCell(px-1.f,paletteY-1.f,paletteW+2.f,paletteH+2.f,
+        const float paletteY=top+48.f,paletteH=12.f,paletteGap=4.f,paletteW=(width-9.f*paletteGap)/10.f;
+        for(int family=0;family<kMainPaletteCount;++family){
+            const int prow=family/10,pcol=family%10;const float px=left+pcol*(paletteW+paletteGap),py=paletteY+prow*(paletteH+4.f);
+            paintCell(px-1.f,py-1.f,paletteW+2.f,paletteH+2.f,
                       family==gMainPaletteGroup?1.f:.12f,
                       family==gMainPaletteGroup?.78f:.14f,
                       family==gMainPaletteGroup?.22f:.17f);
-            const int n=kMainPaletteCounts[family];
+            const auto& palette=kMainPalettes[family];const int n=palette.count;
             for(int k=0;k<n;++k){
-                const float* rgb=kMainPalettes[family][k];
-                paintCell(px+k*paletteW/n,paletteY,paletteW/n+1.f,paletteH,rgb[0],rgb[1],rgb[2]);
+                const char* h=palette.colors[k];float rr=hexChannel(h[1],h[2]),gg=hexChannel(h[3],h[4]),bb=hexChannel(h[5],h[6]);
+                paintCell(px+k*paletteW/n,py,paletteW/n+1.f,paletteH,rr,gg,bb);
             }
         }
         for(int i=0;i<g->count;++i){
@@ -279,7 +297,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
             const int visibleCount=visibleGradientCount();
             const int pages=(visibleCount+perPage-1)/perPage;
             const int page=std::min(gImportedPage,std::max(0,pages-1));
-            const float gridY=top+82.f;
+            const float gridY=top+86.f;
             for(int n=0;n<perPage;++n){
                 const int index=visibleGradientIndex(page*perPage+n);if(index<0||index>=int(gImportedGradients.size()))break;
                 const int col=n%cols,row=n/cols;
@@ -301,7 +319,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
                     paintCell(drawX+drawW-1.f,drawY-1.f,2.f,drawH+2.f,1.f,.78f,.22f);
                 }else if(hovered)paintCell(drawX-1.f,drawY-1.f,drawW+2.f,2.f,.95f,.96f,1.f);
             }
-            const float navY=top+266.f;
+            const float navY=top+270.f;
             paintCell(left,navY,width,18.f,.20f,.23f,.29f);
             paintCell(left,navY+22.f,width,18.f,.20f,.23f,.29f);
             paintCell(left+8.f,navY+7.f,width-16.f,2.f,.43f,.48f,.56f);
@@ -325,14 +343,14 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
     bool dirty=false,drag=false;int dragIndex=-1,hit=-1;
 
     // Main Colors row is independent of the 500-gradient browser.
-    const float paletteY=top+50.f,paletteH=22.f,paletteGap=8.f,paletteW=(right-left-3.f*paletteGap)/4.f;
-    if(y>=paletteY&&y<=paletteY+paletteH&&x>=left&&x<=right){
-        const int family=std::max(0,std::min(3,int((x-left)/(paletteW+paletteGap))));
+    const float paletteY=top+48.f,paletteH=12.f,paletteGap=4.f,paletteW=(right-left-9.f*paletteGap)/10.f;
+    if(y>=paletteY&&y<=paletteY+2.f*paletteH+4.f&&x>=left&&x<=right){
+        const int pcol=std::max(0,std::min(9,int((x-left)/(paletteW+paletteGap))));const int prow=y>paletteY+paletteH+2.f?1:0;const int family=std::min(kMainPaletteCount-1,prow*10+pcol);
         buildMainPalette(family,*g);gMainPaletteGroup=family;gLibraryGroup=0;dirty=true;
     }
 
     // Vertical 8-column square browser: 32 gradients per page.
-    const float gridY=top+82.f,navY=top+266.f;
+    const float gridY=top+86.f,navY=top+270.f;
     if(!dirty&&!drag&&!gImportedGradients.empty()&&y>=navY&&y<=navY+42.f&&x>=left&&x<=right){
         const int pages=(visibleGradientCount()+31)/32;
         if(y<navY+20.f)gImportedPage=std::max(0,gImportedPage-1);
@@ -396,7 +414,7 @@ PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_L
        ex->effect_win.index==kGradientUiParam && !gImportedGradients.empty()){
         const PF_Rect* f=&ex->effect_win.current_frame;
         const float x=float(ex->u.adjust_cursor.screen_point.h), y=float(ex->u.adjust_cursor.screen_point.v);
-        const float left=float(f->left+10), top=float(f->top+92.f);
+        const float left=float(f->left+10), top=float(f->top+96.f);
         int hover=-1;
         if(x>=left&&x<left+8.f*44.f&&y>=top&&y<top+4.f*44.f){
             const int col=std::max(0,std::min(7,int((x-left)/44.f)));
@@ -609,7 +627,7 @@ PF_Err RemoveImported(PF_InData* in_data,PF_OutData*,PF_ParamDef** params){
     params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
     return PF_Err_NONE;
 }
-void SetLibraryGroup(int group){gMainPaletteGroup=std::max(0,std::min(3,group));gLibraryGroup=0;gImportedPage=0;gImportedHover=-1;}
+void SetLibraryGroup(int group){gMainPaletteGroup=std::max(0,std::min(kMainPaletteCount-1,group));gLibraryGroup=0;gImportedPage=0;gImportedHover=-1;}
 PF_Err ApplyMainColorPalette(PF_ParamDef** params,int group){
     if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value)return PF_Err_BAD_CALLBACK_PARAM;
     auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!g)return PF_Err_OUT_OF_MEMORY;
