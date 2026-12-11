@@ -173,7 +173,8 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  def.u.button_d.u.namesptr="Remove All Imported"; def.uu.id=REMOVE_ALL_GRADIENTS;
  if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
  AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_CHECKBOX("Main Colors Enabled","On",0,PF_ParamFlag_SUPERVISE,MAIN_COLORS_ENABLED);
- AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_CHECKBOX("Source Code Enabled","On",0,PF_ParamFlag_SUPERVISE,SOURCE_CODE);\n AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_CHECKBOX("Random Gradient Enabled","On",0,PF_ParamFlag_SUPERVISE,RANDOM_GRADIENT);
+ AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_CHECKBOX("Source Code Enabled","On",0,PF_ParamFlag_SUPERVISE,SOURCE_CODE);
+ AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_CHECKBOX("Random Gradient Enabled","On",0,PF_ParamFlag_SUPERVISE,RANDOM_GRADIENT);
  out_data->num_params=NP;return e;
 }
 static double v(PF_ParamDef**p,int i){return p[i]->u.fs_d.value;}static int pop(PF_ParamDef**p,int i){return p[i]->u.pd.value;}static bool ck(PF_ParamDef**p,int i){return p[i]->u.bd.value!=0;}
@@ -254,7 +255,8 @@ static void applyPresetToParams(PF_InData*in_data,PF_ParamDef**p,int presetIndex
   dragon_ui::DisableMainPalette(in_data,p);dragon_ui::SetLibraryGroup(-1);
   resetEngineDefaults(p,1);
   if(p[CELL]){p[CELL]->u.fs_d.value=13;p[CELL]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
-  if(p[SOURCE_CODE]){p[SOURCE_CODE]->u.bd.value=1;p[SOURCE_CODE]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}\n  if(p[RANDOM_GRADIENT]){p[RANDOM_GRADIENT]->u.bd.value=0;p[RANDOM_GRADIENT]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
+  if(p[SOURCE_CODE]){p[SOURCE_CODE]->u.bd.value=1;p[SOURCE_CODE]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
+  if(p[RANDOM_GRADIENT]){p[RANDOM_GRADIENT]->u.bd.value=0;p[RANDOM_GRADIENT]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
   if(p[CPAL]){p[CPAL]->u.pd.value=12;p[CPAL]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
   if(p[GRADIENT_LIBRARY]){p[GRADIENT_LIBRARY]->u.pd.value=1;p[GRADIENT_LIBRARY]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
   if(p[MAIN_COLORS_ENABLED]){p[MAIN_COLORS_ENABLED]->u.bd.value=0;p[MAIN_COLORS_ENABLED]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
@@ -263,7 +265,8 @@ static void applyPresetToParams(PF_InData*in_data,PF_ParamDef**p,int presetIndex
  }
  dragon_ui::DisableMainPalette(in_data,p);
  if(p[MAIN_COLORS_ENABLED]){p[MAIN_COLORS_ENABLED]->u.bd.value=0;p[MAIN_COLORS_ENABLED]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
- if(p[SOURCE_CODE]){p[SOURCE_CODE]->u.bd.value=0;p[SOURCE_CODE]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}\n if(p[RANDOM_GRADIENT]){p[RANDOM_GRADIENT]->u.bd.value=0;p[RANDOM_GRADIENT]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
+ if(p[SOURCE_CODE]){p[SOURCE_CODE]->u.bd.value=0;p[SOURCE_CODE]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
+ if(p[RANDOM_GRADIENT]){p[RANDOM_GRADIENT]->u.bd.value=0;p[RANDOM_GRADIENT]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
  if(p[GRADIENT_LIBRARY]){p[GRADIENT_LIBRARY]->u.pd.value=1;p[GRADIENT_LIBRARY]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}
  dragon_ui::SetLibraryGroup(-1);
  auto m=parsePreset(presetObject(names[presetIndex-2]));if(m.empty())return;{std::lock_guard<std::mutex>lock(customCharsMutex);auto ci=m.find("customPalette");if(ci!=m.end())customPaletteByEffect[in_data->effect_ref]=ci->second;else customPaletteByEffect.erase(in_data->effect_ref);}resetEngineDefaults(p,1);{std::lock_guard<std::mutex>lock(customCharsMutex);customTextOrderByEffect[in_data->effect_ref]=false;}
