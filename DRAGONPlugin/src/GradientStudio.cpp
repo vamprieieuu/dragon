@@ -699,8 +699,11 @@ PF_Err RemoveImported(PF_InData* in_data,PF_OutData*,PF_ParamDef** params){
     gImportedHover=-1;saveImportedLibrary();
     auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
     if(!current)return PF_Err_OUT_OF_MEMORY;
-    if(gImportedSelected>=0)*current=gImportedGradients[gImportedSelected];
+    float opacity=100.f;int smoothness=100;
+    if(gImportedSelected>=0){*current=gImportedGradients[gImportedSelected];opacity=current->opacity[0].opacity*100.f;smoothness=current->smoothness;}
     PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
+    if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=opacity;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+    if(params[kGradientSmoothnessParam]){params[kGradientSmoothnessParam]->u.fs_d.value=float(smoothness);params[kGradientSmoothnessParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
     params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
     return PF_Err_NONE;
 }
