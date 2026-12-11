@@ -35,7 +35,7 @@
 #include <chrono>
 #include <atomic>
 #pragma comment(lib,"gdiplus.lib")
-enum{INPUT_LAYER=0,PRESET,RANDOMIZE,ENG,ASCII_ON,DITHER_ON,SHAPES_ON,PIXEL_ON,ASCII_START,CELL,ASPECT,CHARSET,INJECT,AUTOSORT,FIT,DETAIL,GLYPHSCALE,OFFSET,PIXELRES,JITTER,GLITCH,DEPTH,DITHER,DAMT,FONT_CATEGORY,ARABIC_FONT_START,FONT,ARABIC_FONT_END,ENGLISH_FONT_START,EN_FONT,ENGLISH_FONT_END,SYMBOL_FONT_START,SYMBOL_FONT,SYMBOL_FONT_END,ARABIC_JOIN,TEXT_MODE,REVERSE_ORDER,RANDOM_SHUFFLE,EDGE_MODE,EDGE_THRESHOLD,EDGE_STROKE,ASCII_END,DITHER_START,PIXEL,ALGO,PAL,CHROMA,THRESH,STR,DITHER_END,SHAPES_START,SHAPE,SHAPECELL,MINSZ,MAXSZ,STROKE,LEVELS,SHAPE_DITHER,SHAPE_DAMT,SHAPES_END,PIXEL_START,PXSIZE,PXPAL,COLORS,PXALGO,CLEAN,OUTLINE,OUTCOLOR,PIXEL_END,COLOR_START,CMODE,CPAL,FG,BGMODE,BGCOLOR,COLOR_END,DROP,BRIGHT,CONTRAST,GAMMA,EMPTY,ALPHACUT,INVERT,SEED,ANIM_SPEED,GRAIN,DISP,DISPAMT,DISPSCALE,ABER,ABEROP,BLOOM,BLOOMRAD,BLOOMINT,ABBLEND,BLEND,STOP_COLOR,GRADIENT_ENABLED,GRADIENT_LIBRARY,GRADIENT_UI,IMPORT_GRD,IMPORT_MORE_GRD,REMOVE_GRADIENT,REMOVE_ALL_GRADIENTS,GRADIENT_SMOOTHNESS,GRADIENT_OPACITY,GRADIENT_REVERSE,GRADIENT_DITHER,NP};
+enum{INPUT_LAYER=0,PRESET,RANDOMIZE,ENG,ASCII_ON,DITHER_ON,SHAPES_ON,PIXEL_ON,ASCII_START,CELL,ASPECT,CHARSET,INJECT,AUTOSORT,FIT,DETAIL,GLYPHSCALE,OFFSET,PIXELRES,JITTER,GLITCH,DEPTH,DITHER,DAMT,FONT_CATEGORY,ARABIC_FONT_START,FONT,ARABIC_FONT_END,ENGLISH_FONT_START,EN_FONT,ENGLISH_FONT_END,SYMBOL_FONT_START,SYMBOL_FONT,SYMBOL_FONT_END,ARABIC_JOIN,TEXT_MODE,REVERSE_ORDER,RANDOM_SHUFFLE,EDGE_MODE,EDGE_THRESHOLD,EDGE_STROKE,ASCII_END,DITHER_START,PIXEL,ALGO,PAL,CHROMA,THRESH,STR,DITHER_END,SHAPES_START,SHAPE,SHAPECELL,MINSZ,MAXSZ,STROKE,LEVELS,SHAPE_DITHER,SHAPE_DAMT,SHAPES_END,PIXEL_START,PXSIZE,PXPAL,COLORS,PXALGO,CLEAN,OUTLINE,OUTCOLOR,PIXEL_END,COLOR_START,CMODE,CPAL,FG,BGMODE,BGCOLOR,COLOR_END,DROP,BRIGHT,CONTRAST,GAMMA,EMPTY,ALPHACUT,INVERT,SEED,ANIM_SPEED,GRAIN,DISP,DISPAMT,DISPSCALE,ABER,ABEROP,BLOOM,BLOOMRAD,BLOOMINT,ABBLEND,BLEND,STOP_COLOR,GRADIENT_UI,IMPORT_GRD,IMPORT_MORE_GRD,REMOVE_GRADIENT,GRADIENT_LIBRARY,GRADIENT_SMOOTHNESS,GRADIENT_OPACITY,GRADIENT_REVERSE,GRADIENT_DITHER,GRADIENT_ENABLED,REMOVE_ALL_GRADIENTS,NP};
 
 struct CharDialogState{std::wstring value;HWND edit=nullptr;bool accepted=false;};
 static LRESULT CALLBACK charDialogProc(HWND h,UINT m,WPARAM w,LPARAM l){
@@ -57,7 +57,7 @@ static std::wstring customCharsFile(){wchar_t app[MAX_PATH]={};DWORD n=GetEnviro
 static std::wstring loadSavedCustomChars(){std::ifstream f(customCharsFile(),std::ios::binary);if(!f)return L"";std::string bytes((std::istreambuf_iterator<char>(f)),{});return utf8Wide(bytes);}
 static void saveCustomChars(const std::wstring&v){int n=WideCharToMultiByte(CP_UTF8,0,v.data(),int(v.size()),nullptr,0,nullptr,nullptr);if(n<=0)return;std::string bytes(n,'\0');WideCharToMultiByte(CP_UTF8,0,v.data(),int(v.size()),bytes.data(),n,nullptr,nullptr);std::ofstream f(customCharsFile(),std::ios::binary|std::ios::trunc);if(f)f.write(bytes.data(),bytes.size());}
 static std::string presetObject(const std::string&name);static std::map<std::string,std::string> parsePreset(const std::string&obj);static void applyPresetToParams(PF_InData*,PF_ParamDef**,int);static void randomizeNative(PF_InData*,PF_OutData*,PF_ParamDef**);static void updateEngineGroups(PF_ParamDef**);static PF_Err UpdateParamsUI(PF_InData*,PF_OutData*,PF_ParamDef**,PF_LayerDef*);
-static void updateGradientStudioUI(PF_ParamDef**p){if(!p)return;const bool enabled=p[GRADIENT_ENABLED]&&p[GRADIENT_ENABLED]->u.bd.value;auto disable=[&](int id){if(!p[id])return;if(enabled)p[id]->ui_flags&=~PF_PUI_DISABLED;else p[id]->ui_flags|=PF_PUI_DISABLED;};disable(GRADIENT_UI);disable(IMPORT_GRD);disable(IMPORT_MORE_GRD);disable(REMOVE_GRADIENT);disable(REMOVE_ALL_GRADIENTS);disable(GRADIENT_SMOOTHNESS);disable(GRADIENT_OPACITY);disable(GRADIENT_REVERSE);disable(GRADIENT_DITHER);}
+static void updateGradientStudioUI(PF_ParamDef**p){if(!p)return;const bool enabled=p[GRADIENT_ENABLED]&&p[GRADIENT_ENABLED]->u.bd.value;auto disable=[&](int id){if(!p[id])return;if(enabled)p[id]->ui_flags&=~PF_PUI_DISABLED;else p[id]->ui_flags|=PF_PUI_DISABLED;};disable(IMPORT_GRD);disable(IMPORT_MORE_GRD);disable(REMOVE_GRADIENT);disable(REMOVE_ALL_GRADIENTS);disable(GRADIENT_SMOOTHNESS);disable(GRADIENT_OPACITY);disable(GRADIENT_REVERSE);disable(GRADIENT_DITHER);}
 static void updateEngineGroups(PF_ParamDef**p){if(!p)return;auto set=[&](int id,bool collapsed){if(!p[id])return;if(collapsed)p[id]->flags|=PF_ParamFlag_COLLAPSE_TWIRLY;else p[id]->flags&=~PF_ParamFlag_COLLAPSE_TWIRLY;};set(ASCII_START,!(p[ASCII_ON]&&p[ASCII_ON]->u.bd.value));set(DITHER_START,!(p[DITHER_ON]&&p[DITHER_ON]->u.bd.value));set(SHAPES_START,!(p[SHAPES_ON]&&p[SHAPES_ON]->u.bd.value));set(PIXEL_START,!(p[PIXEL_ON]&&p[PIXEL_ON]->u.bd.value));bool colorRelevant=(p[ASCII_ON]&&p[ASCII_ON]->u.bd.value)||(p[DITHER_ON]&&p[DITHER_ON]->u.bd.value)||(p[SHAPES_ON]&&p[SHAPES_ON]->u.bd.value);set(COLOR_START,!colorRelevant);int fc=p[FONT_CATEGORY]?p[FONT_CATEGORY]->u.pd.value:1;set(ARABIC_FONT_START,fc!=1);set(ENGLISH_FONT_START,fc!=2);set(SYMBOL_FONT_START,fc!=3);}
 static PF_Err UpdateParamsUI(PF_InData*,PF_OutData*,PF_ParamDef**p,PF_LayerDef*){updateEngineGroups(p);updateGradientStudioUI(p);return PF_Err_NONE;}
 static void resetEngineDefaults(PF_ParamDef**p,int engine){if(!p)return;auto n=[&](int id,double x){if(p[id]){p[id]->u.fs_d.value=x;p[id]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}};auto q=[&](int id,int x){if(p[id]){p[id]->u.pd.value=x;p[id]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}};auto b=[&](int id,bool x){if(p[id]){p[id]->u.bd.value=x;p[id]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}};auto col=[&](int id,int r,int g,int bl){if(p[id]){p[id]->u.cd.value.red=r;p[id]->u.cd.value.green=g;p[id]->u.cd.value.blue=bl;p[id]->uu.change_flags=PF_ChangeFlag_CHANGED_VALUE;}};q(PRESET,1);b(GRADIENT_DITHER,false);n(BRIGHT,0);n(CONTRAST,1);n(GAMMA,1);n(EMPTY,.05);n(ALPHACUT,.02);b(INVERT,false);n(SEED,7);n(ANIM_SPEED,1);n(GRAIN,0);q(DISP,1);n(DISPAMT,12);n(DISPSCALE,60);n(ABER,0);n(ABEROP,.8);b(BLOOM,false);n(BLOOMRAD,4);n(BLOOMINT,.8);q(ABBLEND,1);q(BLEND,1);q(CMODE,1);col(FG,238,55,69);q(BGMODE,1);col(BGCOLOR,255,255,255);q(DROP,1);q(CHARSET,1);n(CELL,6);n(ASPECT,.8);q(FIT,1);q(DETAIL,1);n(GLYPHSCALE,.96);n(OFFSET,0);n(PIXELRES,6);n(JITTER,0);n(GLITCH,0);n(DEPTH,1);q(DITHER,3);n(DAMT,.8);q(PAL,1);q(FONT_CATEGORY,2);q(FONT,2);q(EN_FONT,6);q(SYMBOL_FONT,6);q(ARABIC_JOIN,2);q(TEXT_MODE,1);b(REVERSE_ORDER,false);b(RANDOM_SHUFFLE,true);q(EDGE_MODE,1);n(EDGE_THRESHOLD,.25);n(EDGE_STROKE,1);q(ALGO,2);n(PIXEL,3);q(PAL,2);q(CHROMA,1);n(THRESH,0);n(STR,1);q(SHAPE,1);n(SHAPECELL,6);n(MINSZ,0);n(MAXSZ,1);n(STROKE,.18);n(LEVELS,0);q(SHAPE_DITHER,5);n(SHAPE_DAMT,.8);n(PXSIZE,10);q(PXPAL,1);n(COLORS,8);q(PXALGO,1);n(CLEAN,1);q(OUTLINE,1);col(OUTCOLOR,0,0,0);q(CPAL,2);q(ENG,engine);b(ASCII_ON,engine==1);b(DITHER_ON,engine==2);b(SHAPES_ON,engine==3);b(PIXEL_ON,engine==4);if(engine==2){q(ALGO,2);q(PAL,2);}if(engine==3){q(SHAPE,1);q(CMODE,1);}if(engine==4){q(PXPAL,1);q(PXALGO,1);}}
@@ -142,14 +142,12 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
 
  AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_COLOR("Color Wheel - Selected Stop",9,5,31,STOP_COLOR);
 
- AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Gradient Studio","Turn On",1,PF_ParamFlag_SUPERVISE,GRADIENT_ENABLED);
- P("Main Colors",21,1,"Off|Mono|Gray 4|Gray 8|Game Boy|CGA 0|CGA 1|Pico-8|RGB 3|Sepia|Risograph|Cyber|Monitor Glow|Game Boy DMG|Oil 6|Retrotronic|Gothic Bit|Curiosities|CGA Palette 1|CGA Palette 1 Bright|CGA Palette 0 Bright",GRADIENT_LIBRARY);
  AEFX_CLR_STRUCT(def);
  def.param_type=PF_Param_ARBITRARY_DATA;
  def.ui_flags=PF_PUI_CONTROL;
  def.ui_width=520; def.ui_height=520;
  def.u.arb_d.id=1; def.u.arb_d.refconPV=const_cast<void*>(dragon_ui::kArbRefcon);
- PF_STRCPY(def.name,"Gradient Editor");
+ PF_STRCPY(def.name,"Gradient Studio");
  if((e=dragon_ui::CreateDefault(in_data,out_data,&def.u.arb_d.dephault))!=PF_Err_NONE)return e;
  def.uu.id=GRADIENT_UI;
  if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
@@ -164,13 +162,16 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  AEFX_CLR_STRUCT(def); def.param_type=PF_Param_BUTTON; PF_STRCPY(def.name,"Remove Gradient"); def.flags=PF_ParamFlag_SUPERVISE;
  def.u.button_d.u.namesptr="Remove Selected Gradient"; def.uu.id=REMOVE_GRADIENT;
  if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
- AEFX_CLR_STRUCT(def); def.param_type=PF_Param_BUTTON; PF_STRCPY(def.name,"Remove All Imported"); def.flags=PF_ParamFlag_SUPERVISE;
- def.u.button_d.u.namesptr="Remove All Imported"; def.uu.id=REMOVE_ALL_GRADIENTS;
- if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
+ AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;
+ PF_ADD_POPUP("Main Colors",21,1,"Off|Mono|Gray 4|Gray 8|Game Boy|CGA 0|CGA 1|Pico-8|RGB 3|Sepia|Risograph|Cyber|Monitor Glow|Game Boy DMG|Oil 6|Retrotronic|Gothic Bit|Curiosities|CGA Palette 1|CGA Palette 1 Bright|CGA Palette 0 Bright",GRADIENT_LIBRARY);
  F("Gradient Smoothness",0,100,100,GRADIENT_SMOOTHNESS);
  F("Gradient Opacity",0,100,100,GRADIENT_OPACITY);
  AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Gradient Reverse","On",0,PF_ParamFlag_SUPERVISE,GRADIENT_REVERSE);
  AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Gradient Dither","On",0,PF_ParamFlag_SUPERVISE,GRADIENT_DITHER);
+ AEFX_CLR_STRUCT(def);def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_CHECKBOX("Use Gradient","On",0,PF_ParamFlag_SUPERVISE,GRADIENT_ENABLED);
+ AEFX_CLR_STRUCT(def); def.param_type=PF_Param_BUTTON; PF_STRCPY(def.name,"Remove All Imported"); def.flags=PF_ParamFlag_SUPERVISE;
+ def.u.button_d.u.namesptr="Remove All Imported"; def.uu.id=REMOVE_ALL_GRADIENTS;
+ if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
  out_data->num_params=NP;return e;
 }
 static double v(PF_ParamDef**p,int i){return p[i]->u.fs_d.value;}static int pop(PF_ParamDef**p,int i){return p[i]->u.pd.value;}static bool ck(PF_ParamDef**p,int i){return p[i]->u.bd.value!=0;}
