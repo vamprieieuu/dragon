@@ -17,7 +17,7 @@ constexpr int kGradientUiParam = 120;
 constexpr int kMaxStops = 32;
 constexpr int kMinStops = 2;
 constexpr A_long kArbVersion = 1;
-constexpr void* kArbRefcon = reinterpret_cast<void*>(0xD6A601);
+static const void* const kArbRefcon = reinterpret_cast<void*>(0xD6A601);
 
 struct Stop {
     float position;
