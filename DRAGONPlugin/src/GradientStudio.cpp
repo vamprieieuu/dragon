@@ -188,7 +188,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_E
             const int page=std::min(gImportedPage,std::max(0,pages-1));
             for(int i=0;i<16;++i){float shade=(i==page%16)?0.95f:0.32f;paintCell(left+width/2.f-40.f+i*5.f,top+187.f,3.5f,5.f,shade,shade,shade);}
             paintCell(left,top+184.f,42.f,18.f,0.22f,0.25f,0.31f);
-            paintCell(right-42.f,top+184.f,42.f,18.f,0.22f,0.25f,0.31f);
+            paintCell(left+width-42.f,top+184.f,42.f,18.f,0.22f,0.25f,0.31f);
         }
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     }
