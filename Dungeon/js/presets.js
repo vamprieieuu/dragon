@@ -98,8 +98,8 @@ window.ASP = {
     engine: 'shapes', shape: 'lineH', cell: 4, minSize: 0, maxSize: 1, depth: 1.1, colorMode: 'single', fg: '#1b1b1b', bg: 'none'
   },
   'Mosaic': {
-    engine: 'ascii', mosaic: true, charset: 'custom', customChars: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',
-    font: 'file:matrix code nfi.ttf', fit: 'grid', cell: 8, aspect: 1, glyphScale: 0.58,
+    engine: 'ascii', mosaic: true, mosaicGrid: true, mosaicGridColor: '#000000', charset: 'custom', customChars: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    font: 'file:matrix code nfi.ttf', fit: 'grid', cell: 71, aspect: 1, glyphScale: 0.58,
     dither: 'bayer4', ditherStrength: 0.6, invert: true, emptyBelow: 0, alphaCut: 0.02, depth: 1.1, autoSort: false,
     colorMode: 'palette', palette: 'custom', customPalette: '#0a1424 #1c2d44 #3c536b #6d8298 #b8c7d6 #edf4fa',
     fg: '#eaf2ff', bg: 'color', bgColor: '#0b1424', reverseOrder: false, randomShuffle: 0.25, animationSpeed: 1.5,
