@@ -49,7 +49,8 @@ struct GradientData {
 PF_Err CreateDefault(PF_InData*, PF_OutData*, PF_ArbitraryH*);
 PF_Err HandleArbitrary(PF_InData*, PF_OutData*, PF_ParamDef**, PF_LayerDef*, PF_ArbParamsExtra*);
 PF_Err HandleEvent(PF_InData*, PF_OutData*, PF_ParamDef**, PF_LayerDef*, PF_EventExtra*);
-std::string PaletteHex(PF_InData*,PF_ParamDef**);
+std::string PaletteHex(PF_InData*,PF_ParamDef**,bool allowGradient);
+PF_Err RandomizeGradient(PF_InData*,PF_ParamDef**);
 PF_Err ImportGrd(PF_InData*,PF_OutData*,PF_ParamDef**,bool append=false);
 PF_Err RemoveImported(PF_InData*,PF_OutData*,PF_ParamDef**);
 void SetLibraryGroup(int group);
