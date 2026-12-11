@@ -287,7 +287,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
         DRAWBOT_FontRef labelFont=nullptr;db.supplier_suiteP->NewDefaultFont(supplier,8.f,&labelFont);
         auto paintLabel=[&](const std::string& value,float x,float y,float maxWidth){
             if(!labelFont||value.empty())return;int n=MultiByteToWideChar(CP_UTF8,0,value.c_str(),-1,nullptr,0);if(n<=1)return;
-            std::wstring wide(size_t(n),L'\\0');MultiByteToWideChar(CP_UTF8,0,value.c_str(),-1,wide.data(),n);
+            std::wstring wide(size_t(n),L'\0');MultiByteToWideChar(CP_UTF8,0,value.c_str(),-1,wide.data(),n);
             DRAWBOT_ColorRGBA color{.78f,.80f,.84f,1};DRAWBOT_BrushRef brush=nullptr;
             if(!db.supplier_suiteP->NewBrush(supplier,&color,&brush)){DRAWBOT_PointF32 origin{x,y};db.surface_suiteP->DrawString(surface,brush,labelFont,reinterpret_cast<const DRAWBOT_UTF16Char*>(wide.c_str()),&origin,kDRAWBOT_TextAlignment_Left,kDRAWBOT_TextTruncation_EndEllipsis,maxWidth);db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)brush);}
         };
@@ -364,9 +364,9 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
                 if(gImportedSelected>=int(gBaseGradientCount)&&gImportedSelected<int(gImportedGradients.size())){const size_t ni=size_t(gImportedSelected)-gBaseGradientCount;const std::string selectedName=ni<gImportedNames.size()?gImportedNames[ni]:"Imported Gradient";paintLabel("Selected: "+selectedName,left,top+674.f,width);}
             }else paintLabel("Import a .GRD file to add named gradients here.",left,shelfY+8.f,width);
         }
+        if(labelFont)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)labelFont);
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     }
-    if(labelFont)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)labelFont);
     ReleaseDrawbotSuites(in_data,&db);ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;
 }
 static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_EventExtra* ex) {
