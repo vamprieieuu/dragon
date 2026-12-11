@@ -309,7 +309,8 @@
         L = Math.max(0, Math.min(n - 1, L));
         var gl = glyphs[L], glyphColor = pick(j);
         if (s.mosaic) {
-          var tileGap = Math.max(0.08, Math.min(cw, ch) * 0.035), tileColor = pick(j);
+          var tileGap = s.mosaicGrid === false ? 0 : Math.max(0.08, Math.min(cw, ch) * 0.035), tileColor = pick(j);
+          if (s.mosaicGrid !== false) tileBag.add(s.mosaicGridColor || "#000000", rect(g.ox + c * cw, g.oy + r * ch, cw, ch), g.oy + r * ch, 4);
           tileBag.add(tileColor, rect(g.ox + c * cw + tileGap, g.oy + r * ch + tileGap, Math.max(0.1, cw - 2 * tileGap), Math.max(0.1, ch - 2 * tileGap)), g.oy + r * ch, 4);
           glyphColor = luma(hexToRgb(tileColor)) < 0.43 ? '#eaf2ff' : '#14243a';
         }
