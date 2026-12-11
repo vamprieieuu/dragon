@@ -99,7 +99,7 @@ static void hsvToRgb(float h,float sat,float val,float& r,float& gg,float& b){
 static void ensureGradientLibrary(){
     if(gBuiltInGenerated)return;
     loadImportedLibrary();
-    std::vector<GradientData> built;built.reserve(500);
+    std::vector<GradientData> built;built.reserve(520);
     // 500 individually composed gradients: golden-angle hue progression and
     // eight distinct harmony/contrast recipes, not palette rotations.
     static const float offsets[8][5]={
@@ -127,6 +127,8 @@ static void ensureGradientLibrary(){
         }
         d.opacity[0]={0,.5f,1.f};d.opacity[1]={1,.5f,1.f};built.push_back(d);
     }
+    // Fold the former small Main Colors swatches into the full-size gradient library.
+    for(int family=0;family<kMainPaletteCount;++family){GradientData d{};buildMainPalette(family,d);built.push_back(d);}
     gBaseGradientCount=built.size();
     gImportedGradients.insert(gImportedGradients.begin(),built.begin(),built.end());
     if(gImportedSelected<0)gImportedSelected=0;
@@ -356,7 +358,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
             const int pages=(presetCount+perPage-1)/perPage;gPresetPage=std::max(0,std::min(gPresetPage,std::max(0,pages-1)));
             const float gridY=top+100.f;
             paintLabel("BUILT-IN GRADIENTS",left,gridY-9.f,width);
-            for(int n=0;n<perPage;++n){const int index=gPresetPage*perPage+n;if(index>=presetCount)break;const int col=n%cols,row=n/cols;const float xx=left+col*(cellW+gap),yy=gridY+row*rowStep;char label[32];std::snprintf(label,sizeof(label),"Gradient %03d",index+1);paintGradientTile(gImportedGradients[index],label,xx,yy,cellW,cellH,index==gImportedSelected);}
+            for(int n=0;n<perPage;++n){const int index=gPresetPage*perPage+n;if(index>=presetCount)break;const int col=n%cols,row=n/cols;const float xx=left+col*(cellW+gap),yy=gridY+row*rowStep;std::string label;if(index<500){char name[32];std::snprintf(name,sizeof(name),"Gradient %03d",index+1);label=name;}else label=std::string("Main - ")+kMainPalettes[index-500].name;paintGradientTile(gImportedGradients[index],label,xx,yy,cellW,cellH,index==gImportedSelected);}
             const float navY=top+398.f,mid=left+width*.5f;paintArrow(mid-42.f,navY+9.f,false);paintArrow(mid+42.f,navY+9.f,true);
             char pageLabel[40];std::snprintf(pageLabel,sizeof(pageLabel),"%d / %d",gPresetPage+1,std::max(1,pages));paintLabel(pageLabel,mid-16.f,navY+12.f,32.f);
         }
