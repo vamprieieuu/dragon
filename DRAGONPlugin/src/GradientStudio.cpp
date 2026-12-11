@@ -17,6 +17,8 @@
 namespace dragon_ui {
 static std::vector<GradientData> gImportedGradients;
 static int gImportedPage=0;
+static int gPresetPage=0;
+static int gUserPage=0;
 static int gImportedSelected=-1;
 static int gImportedHover=-1;
 static int gSelectedOpacity=0;
@@ -332,41 +334,51 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
             if(pen)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)pen);if(br)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)br);if(path)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)path);
         }
 
-        if(!gImportedGradients.empty()){
-            constexpr int perPage=32, cols=8;
-            constexpr float cell=38.f, gap=6.f;
-            const int visibleCount=visibleGradientCount();
-            const int pages=(visibleCount+perPage-1)/perPage;
-            const int page=std::min(gImportedPage,std::max(0,pages-1));
+        // Compact built-in preset browser: 16 gradients per page, with real arrow controls.
+        {
+            const int presetCount=std::min<int>(int(gBaseGradientCount),int(gImportedGradients.size()));
+            constexpr int perPage=16,cols=8;const float cellW=(width-7.f*4.f)/8.f,cellH=22.f,gap=4.f;
+            const int pages=(presetCount+perPage-1)/perPage;gPresetPage=std::max(0,std::min(gPresetPage,std::max(0,pages-1)));
             const float gridY=top+100.f;
             for(int n=0;n<perPage;++n){
-                const int index=visibleGradientIndex(page*perPage+n);if(index<0||index>=int(gImportedGradients.size()))break;
-                const int col=n%cols,row=n/cols;
-                const float xx=left+col*(cell+gap),yy=gridY+row*(cell+gap);
+                const int index=gPresetPage*perPage+n;if(index>=presetCount)break;
+                const int col=n%cols,row=n/cols;const float xx=left+col*(cellW+gap),yy=gridY+row*(cellH+gap);
                 const GradientData& preset=gImportedGradients[index];
-                const bool hovered=(index==gImportedHover);
-                const float scale=hovered?1.08f:1.f;
-                const float drawW=cell*scale,drawH=cell*scale;
-                const float drawX=xx+(cell-drawW)*.5f,drawY=yy+(cell-drawH)*.5f;
-                paintCell(drawX-1.f,drawY-1.f,drawW+2.f,drawH+2.f,.10f,.11f,.13f);
-                for(int k=0;k<12;++k){
-                    float rr,gg,bb;Sample(&preset,float(k)/11.f,&rr,&gg,&bb);
-                    paintCell(drawX+k*drawW/12.f,drawY,drawW/12.f+1.f,drawH,rr,gg,bb);
-                }
-                if(index==gImportedSelected){
-                    paintCell(drawX-1.f,drawY-1.f,drawW+2.f,2.f,1.f,.78f,.22f);
-                    paintCell(drawX-1.f,drawY+drawH-1.f,drawW+2.f,2.f,1.f,.78f,.22f);
-                    paintCell(drawX-1.f,drawY-1.f,2.f,drawH+2.f,1.f,.78f,.22f);
-                    paintCell(drawX+drawW-1.f,drawY-1.f,2.f,drawH+2.f,1.f,.78f,.22f);
-                }else if(hovered)paintCell(drawX-1.f,drawY-1.f,drawW+2.f,2.f,.95f,.96f,1.f);
+                paintCell(xx-1.f,yy-1.f,cellW+2.f,cellH+2.f,index==gImportedSelected?1.f:.10f,index==gImportedSelected?.72f:.11f,index==gImportedSelected?.22f:.13f);
+                for(int k=0;k<24;++k){float rr,gg,bb;Sample(&preset,float(k)/23.f,&rr,&gg,&bb);paintCell(xx+k*cellW/24.f,yy,cellW/24.f+1.f,cellH,rr,gg,bb);}
             }
-            const float navY=top+282.f;
-            paintCell(left,navY,width,18.f,.20f,.23f,.29f);
-            paintCell(left,navY+22.f,width,18.f,.20f,.23f,.29f);
-            paintCell(left+8.f,navY+7.f,width-16.f,2.f,.43f,.48f,.56f);
-            paintCell(left+8.f,navY+29.f,width-16.f,2.f,.43f,.48f,.56f);
-            const float progress=float(page+1)/float(std::max(1,pages));
-            paintCell(left,navY+44.f,width*progress,3.f,.30f,.62f,.84f);
+            const float navY=top+154.f,mid=left+width*.5f;
+            // Left arrow
+            paintCell(mid-31.f,navY+4.f,2.f,12.f,.55f,.60f,.68f);
+            paintCell(mid-31.f,navY+4.f,7.f,2.f,.55f,.60f,.68f);
+            paintCell(mid-31.f,navY+14.f,7.f,2.f,.55f,.60f,.68f);
+            paintCell(mid-35.f,navY+8.f,5.f,5.f,.55f,.60f,.68f);
+            // Right arrow
+            paintCell(mid+29.f,navY+4.f,2.f,12.f,.55f,.60f,.68f);
+            paintCell(mid+25.f,navY+4.f,7.f,2.f,.55f,.60f,.68f);
+            paintCell(mid+25.f,navY+14.f,7.f,2.f,.55f,.60f,.68f);
+            paintCell(mid+31.f,navY+8.f,5.f,5.f,.55f,.60f,.68f);
+            if(pages>1){const float progress=float(gPresetPage+1)/float(pages);paintCell(mid-5.f,navY+9.f,10.f*progress,2.f,.30f,.62f,.84f);}
+        }
+        // Imported gradients have their own shelf and their own pagination.
+        {
+            const int importedCount=std::max(0,int(gImportedGradients.size())-int(gBaseGradientCount));
+            const float shelfY=top+190.f;
+            paintCell(left,shelfY-8.f,width,1.f,.32f,.35f,.40f);
+            if(importedCount>0){
+                constexpr int perPage=8;const float gap=4.f,cellW=(width-7.f*gap)/8.f,cellH=20.f;
+                const int pages=(importedCount+perPage-1)/perPage;gUserPage=std::max(0,std::min(gUserPage,std::max(0,pages-1)));
+                for(int n=0;n<perPage;++n){
+                    const int local=gUserPage*perPage+n;if(local>=importedCount)break;
+                    const int index=int(gBaseGradientCount)+local;const float xx=left+n*(cellW+gap);
+                    const GradientData& preset=gImportedGradients[index];
+                    paintCell(xx-1.f,shelfY-1.f,cellW+2.f,cellH+2.f,index==gImportedSelected?1.f:.10f,index==gImportedSelected?.72f:.11f,index==gImportedSelected?.22f:.13f);
+                    for(int k=0;k<20;++k){float rr,gg,bb;Sample(&preset,float(k)/19.f,&rr,&gg,&bb);paintCell(xx+k*cellW/20.f,shelfY,cellW/20.f+1.f,cellH,rr,gg,bb);}
+                }
+                const float mid=left+width*.5f,navY=shelfY+25.f;
+                paintCell(mid-28.f,navY+3.f,2.f,10.f,.55f,.60f,.68f);paintCell(mid-28.f,navY+3.f,6.f,2.f,.55f,.60f,.68f);paintCell(mid-28.f,navY+11.f,6.f,2.f,.55f,.60f,.68f);
+                paintCell(mid+26.f,navY+3.f,2.f,10.f,.55f,.60f,.68f);paintCell(mid+22.f,navY+3.f,6.f,2.f,.55f,.60f,.68f);paintCell(mid+22.f,navY+11.f,6.f,2.f,.55f,.60f,.68f);
+            }
         }
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     }
