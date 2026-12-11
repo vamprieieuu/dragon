@@ -46,7 +46,6 @@ static void loadImportedLibrary(){
 }
 
 struct ColorEditState { float r=0,g=0,b=0; HWND fields[7]{}; bool accepted=false; };
-static void setEditText(HWND h,const wchar_t* value){SetWindowTextW(h,value);}
 static LRESULT CALLBACK colorEditProc(HWND h,UINT msg,WPARAM w,LPARAM l){
     auto* st=reinterpret_cast<ColorEditState*>(GetWindowLongPtrW(h,GWLP_USERDATA));
     if(msg==WM_NCCREATE){auto* cs=reinterpret_cast<CREATESTRUCTW*>(l);st=static_cast<ColorEditState*>(cs->lpCreateParams);SetWindowLongPtrW(h,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(st));}
@@ -186,7 +185,7 @@ PF_Err HandleArbitrary(PF_InData* in_data,PF_OutData* out,PF_ParamDef**,PF_Layer
     }
 }
 static float StopX(const PF_Rect* f,float p){return float(f->left+10)+p*float(f->right-f->left-20);}
-static PF_Err Draw(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_EventExtra* ex) {
+static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_EventExtra* ex) {
     if(ex->effect_win.area!=PF_EA_CONTROL||(*ex->contextH)->w_type!=PF_Window_EFFECT||ex->effect_win.index!=kGradientUiParam)return PF_Err_NONE;
     DRAWBOT_DrawRef dr=nullptr; DRAWBOT_Suites db{};
     PF_Err err=AcquireDrawbotSuites(in_data,&db);
@@ -255,7 +254,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_E
             }
         }
         if(!gImportedGradients.empty()){
-            constexpr int perPage=30, cols=6, rows=5;
+            constexpr int perPage=30, cols=6;
             const int pages=(int(gImportedGradients.size())+perPage-1)/perPage;
             const int page=std::min(gImportedPage,std::max(0,pages-1));
             const float gridY=top+356.f, cellW=width/float(cols), cellH=25.f;
@@ -602,7 +601,7 @@ PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params,bo
             gImportedGradients.insert(gImportedGradients.end(),imported.begin(),imported.end());
             saveImportedLibrary();
             if(gImportedSelected<0&&!gImportedGradients.empty())gImportedSelected=0;
-        }else{std::vector<GradientData> savedExtras;const size_t first=std::min(gBaseGradientCount,gImportedGradients.size());savedExtras.assign(gImportedGradients.begin()+first,gImportedGradients.end());gImportedGradients=std::move(imported);gBaseGradientCount=gImportedGradients.size();gImportedGradients.insert(gImportedGradients.end(),savedExtras.begin(),savedExtras.end());gImportedSelected=0;}
+        }else{std::vector<GradientData> savedExtras;const size_t extrasStart=std::min(gBaseGradientCount,gImportedGradients.size());savedExtras.assign(gImportedGradients.begin()+extrasStart,gImportedGradients.end());gImportedGradients=std::move(imported);gBaseGradientCount=gImportedGradients.size();gImportedGradients.insert(gImportedGradients.end(),savedExtras.begin(),savedExtras.end());gImportedSelected=0;}
         gImportedPage=0;gImportedHover=-1;
         if(!gImportedGradients.empty())*current=gImportedGradients[gImportedSelected>=0?gImportedSelected:0];
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
