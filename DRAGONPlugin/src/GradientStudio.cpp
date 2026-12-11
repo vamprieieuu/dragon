@@ -318,6 +318,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
             for(int k=0;k<slices;++k){float rr,gg,bb;Sample(&preset,(float(k)+.5f)/slices,&rr,&gg,&bb);paintCell(x+k*w/slices,y,w/slices+1.f,previewH,rr,gg,bb);}
             paintLabel(label,x+2.f,y+previewH+9.f,w-4.f);
         };
+        const float left=float(f->left+10),top=float(f->top+58),width=float(f->right-f->left-20),height=28;
         const bool studioOn=params&&params[kGradientEnableParam]&&params[kGradientEnableParam]->u.bd.value;
         const float studioY=float(f->top+5),paletteLabelY=float(f->top+22),paletteChipY=float(f->top+37);
         paintCell(left,studioY,width,15.f,studioOn?.13f:.20f,studioOn?.34f:.21f,studioOn?.22f:.24f);
@@ -342,7 +343,6 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
             if(!paletteEnabled){DRAWBOT_ColorRGBA tint{.12f,.12f,.13f,.48f};DRAWBOT_RectF32 rc{xx,paletteChipY,chipW,12.f};db.surface_suiteP->PaintRect(surface,&tint,&rc);}
         }
 
-        const float left=float(f->left+10),top=float(f->top+58),width=float(f->right-f->left-20),height=28;
         const bool reversePreview=params&&params[kGradientReverseParam]&&params[kGradientReverseParam]->u.bd.value;
         const GradientData* stripPreview=gMainPaletteGroup>=0?&gMainPaletteData:g;
         for(int x=0;x<96;++x){
