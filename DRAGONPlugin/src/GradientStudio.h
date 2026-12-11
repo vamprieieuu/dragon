@@ -81,7 +81,7 @@ inline void SampleMapRamp(const GradientData* g,float t,int mode,float hardness,
     if(t<=g->stops[0].position){*r=g->stops[0].r;*gg=g->stops[0].g;*b=g->stops[0].b;return;}
     if(t>=g->stops[g->count-1].position){const auto&s=g->stops[g->count-1];*r=s.r;*gg=s.g;*b=s.b;return;}
     int i=1;while(i<g->count&&t>g->stops[i].position)++i;const auto&a=g->stops[i-1];const auto&z=g->stops[i];const float span=z.position-a.position;float u=span>1e-6f?(t-a.position)/span:0.f;const float m=std::max(.00001f,std::min(.99999f,a.midpoint));u=u<=m?.5f*u/m:.5f+.5f*(u-m)/(1.f-m);u=MapRampCurve(u,mode,float(g->smoothness),hardness,nonlinearity);
-    if(mode==4&&g->count>=3){const auto&p0=g->stops[std::max(0,i-2)];const auto&p3=g->stops[std::min(int(g->count)-1,i+1)];auto spline=[&](float p0v,float p1v,float p2v,float p3v){const float u2=u*u,u3=u2*u;return .5f*((2*p1v)+(-p0v+p2v)*u+(2*p0v-5*p1v+4*p2v-p3v)*u2+(-p0v+3*p1v-3*p2v+p3v)*u3);};*r=Clamp01(spline(p0.r,a.r,z.r,p3.r));*gg=Clamp01(spline(p0.g,a.g,z.g,p3.g));*b=Clamp01(spline(p0.b,a.b,z.b,p3.b));return;}
+    if(mode==4&&g->count>=3){const auto&p0=g->stops[std::max(0,i-2)];const auto&p3=g->stops[std::min(int(g->count)-1,i+1)];auto spline=[&](float p0v,float p1v,float p2v,float p3v){const float u2=u*u,u3=u2*u;return ((1.f-3.f*u+3.f*u2-u3)*p0v+(4.f-6.f*u2+3.f*u3)*p1v+(1.f+3.f*u+3.f*u2-3.f*u3)*p2v+u3*p3v)/6.f;};*r=Clamp01(spline(p0.r,a.r,z.r,p3.r));*gg=Clamp01(spline(p0.g,a.g,z.g,p3.g));*b=Clamp01(spline(p0.b,a.b,z.b,p3.b));return;}
     *r=a.r+(z.r-a.r)*u;*gg=a.g+(z.g-a.g)*u;*b=a.b+(z.b-a.b)*u;
 }
 inline float SampleMapRampOpacity(const GradientData* g,float t,int mode,float hardness,float nonlinearity){
