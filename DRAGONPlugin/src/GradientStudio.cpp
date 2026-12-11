@@ -504,7 +504,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef* params[
 
         if(!params[kGradientEnableParam])return;params[kGradientEnableParam]->u.bd.value=1;params[kGradientEnableParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;if(params[kMainColorsEnabledParam]){params[kMainColorsEnabledParam]->u.bd.value=0;params[kMainColorsEnabledParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
         forgetMainPaletteBackup(params);*g=gImportedGradients[index];gImportedSelected=index;gSelectedOpacity=0;dirty=true;if(params[kRandomGradientEnabledParam]){params[kRandomGradientEnabledParam]->u.bd.value=0;params[kRandomGradientEnabledParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
-        if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=g->opacity[0].opacity*100.f;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+        if(params[kMapStopOpacityParam]){params[kMapStopOpacityParam]->u.fs_d.value=g->opacity[0].opacity*100.f;params[kMapStopOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
         if(params[kGradientSmoothnessParam]){params[kGradientSmoothnessParam]->u.fs_d.value=float(g->smoothness);params[kGradientSmoothnessParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
         if(params[kGradientReverseParam]){params[kGradientReverseParam]->u.bd.value=0;params[kGradientReverseParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
         if(params[kGradientLibraryParam]){params[kGradientLibraryParam]->u.pd.value=1;params[kGradientLibraryParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
@@ -546,11 +546,11 @@ static PF_Err Click(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef* params[
         for(int i=0;i<g->opacityCount;++i)if(std::fabs(x-StopX(f,g->opacity[i].position))<9.f){hit=i;break;}
         if(hit>=0){
             if((ex->u.do_click.modifiers&PF_Mod_OPT_ALT_KEY)&&g->opacityCount>2){for(int i=hit;i<g->opacityCount-1;++i)g->opacity[i]=g->opacity[i+1];--g->opacityCount;gSelectedOpacity=std::min(gSelectedOpacity,g->opacityCount-1);dirty=true;}
-            else{gSelectedOpacity=hit;drag=true;dragIndex=-hit-1;if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=g->opacity[hit].opacity*100.f;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}}
+            else{gSelectedOpacity=hit;drag=true;dragIndex=-hit-1;if(params[kMapStopOpacityParam]){params[kMapStopOpacityParam]->u.fs_d.value=g->opacity[hit].opacity*100.f;params[kMapStopOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}}
         }else if(g->opacityCount<kMaxStops){
             const float t=Clamp01((x-left)/(right-left)),opacity=SampleOpacity(g,t);int idx=0;while(idx<g->opacityCount&&g->opacity[idx].position<t)++idx;
             for(int j=g->opacityCount;j>idx;--j)g->opacity[j]=g->opacity[j-1];g->opacity[idx]={t,.5f,opacity};++g->opacityCount;gSelectedOpacity=idx;dirty=true;
-            if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=opacity*100.f;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+            if(params[kMapStopOpacityParam]){params[kMapStopOpacityParam]->u.fs_d.value=opacity*100.f;params[kMapStopOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
         }
     }
     if(!dirty&&!drag&&y>=top+26.f&&y<=top+46.f){
@@ -599,7 +599,7 @@ static PF_Err Drag(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
         if(selected>=0&&selected<int(gImportedGradients.size())&&(!moved||droppedOnStrip)){
             auto* target=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
             if(target){*target=gImportedGradients[selected];const float opacity=target->opacity[0].opacity*100.f;const int smoothness=target->smoothness;gImportedSelected=selected;gSelectedOpacity=0;PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
-                if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=opacity;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+                if(params[kMapStopOpacityParam]){params[kMapStopOpacityParam]->u.fs_d.value=opacity;params[kMapStopOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
                 if(params[kGradientSmoothnessParam]){params[kGradientSmoothnessParam]->u.fs_d.value=smoothness;params[kGradientSmoothnessParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
                 params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
             }
@@ -650,7 +650,7 @@ std::string PaletteHex(PF_InData* in_data,PF_ParamDef** params,bool allowGradien
     auto* editable=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!editable)return {};
     const GradientData* source=editable;
     std::ostringstream out;constexpr int kPaletteSamples=32;const bool reverse=params&&params[kGradientReverseParam]&&params[kGradientReverseParam]->u.bd.value;const int mode=params&&params[kMapModeParam]?std::max(1,std::min(4,params[kMapModeParam]->u.pd.value)):1;const float hardness=params&&params[kMapHardnessParam]?float(params[kMapHardnessParam]->u.fs_d.value):0.f;const float nonlinearity=params&&params[kMapNonlinearityParam]?float(params[kMapNonlinearityParam]->u.fs_d.value):0.f;
-    for(int i=0;i<kPaletteSamples;++i){const float t=float(i)/float(kPaletteSamples-1),sampleT=reverse?1.f-t:t;float rr=0,gg=0,bb=0;SampleMapRamp(source,sampleT,mode,hardness,nonlinearity,&rr,&gg,&bb);const float alpha=SampleMapRampOpacity(source,sampleT,mode,hardness,nonlinearity);char h[10];std::snprintf(h,sizeof(h),"#%02X%02X%02X%02X",int(Clamp01(rr)*255+.5f),int(Clamp01(gg)*255+.5f),int(Clamp01(bb)*255+.5f),int(Clamp01(alpha)*255+.5f));if(i)out<<' ';out<<h;}
+    for(int i=0;i<kPaletteSamples;++i){const float t=float(i)/float(kPaletteSamples-1),sampleT=reverse?1.f-t:t;float rr=0,gg=0,bb=0;SampleMapRamp(source,sampleT,mode,hardness,nonlinearity,&rr,&gg,&bb);const float alpha=SampleMapRampOpacity(source,sampleT,mode,hardness,nonlinearity)*(params&&params[kGradientOpacityParam]?Clamp01(float(params[kGradientOpacityParam]->u.fs_d.value)/100.f):1.f);char h[10];std::snprintf(h,sizeof(h),"#%02X%02X%02X%02X",int(Clamp01(rr)*255+.5f),int(Clamp01(gg)*255+.5f),int(Clamp01(bb)*255+.5f),int(Clamp01(alpha)*255+.5f));if(i)out<<' ';out<<h;}
     if(editable)PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);return out.str();
 }
 }
@@ -791,7 +791,7 @@ PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params,bo
         saveImportedLibrary();
         auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!current)return PF_Err_OUT_OF_MEMORY;
         forgetMainPaletteBackup(params);*current=gImportedGradients[firstImported];gSelectedOpacity=0;PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);if(params[kGradientLibraryParam]){params[kGradientLibraryParam]->u.pd.value=1;params[kGradientLibraryParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}if(params[kMainColorsEnabledParam]){params[kMainColorsEnabledParam]->u.bd.value=0;params[kMainColorsEnabledParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
-        if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=gImportedGradients[firstImported].opacity[0].opacity*100.f;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+        if(params[kMapStopOpacityParam]){params[kMapStopOpacityParam]->u.fs_d.value=gImportedGradients[firstImported].opacity[0].opacity*100.f;params[kMapStopOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
         if(params[kGradientSmoothnessParam]){params[kGradientSmoothnessParam]->u.fs_d.value=gImportedGradients[firstImported].smoothness;params[kGradientSmoothnessParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
         params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
         out_data->out_flags|=PF_OutFlag_FORCE_RERENDER|PF_OutFlag_REFRESH_UI;return PF_Err_NONE;
@@ -813,7 +813,7 @@ PF_Err RemoveImported(PF_InData* in_data,PF_OutData*,PF_ParamDef** params){
     float opacity=100.f;int smoothness=100;
     if(gImportedSelected>=0&&gImportedSelected<static_cast<int>(gImportedGradients.size())){*current=gImportedGradients[gImportedSelected];opacity=current->opacity[0].opacity*100.f;smoothness=current->smoothness;}
     PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
-    if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=opacity;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+    if(params[kMapStopOpacityParam]){params[kMapStopOpacityParam]->u.fs_d.value=opacity;params[kMapStopOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
     if(params[kGradientSmoothnessParam]){params[kGradientSmoothnessParam]->u.fs_d.value=float(smoothness);params[kGradientSmoothnessParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
     params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
     return PF_Err_NONE;
@@ -830,7 +830,7 @@ PF_Err RemoveAllImported(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** p
     if(!current)return PF_Err_OUT_OF_MEMORY;
     if(!gImportedGradients.empty())*current=gImportedGradients[0];
     PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
-    if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=100.f;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+    if(params[kMapStopOpacityParam]){params[kMapStopOpacityParam]->u.fs_d.value=100.f;params[kMapStopOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
     if(params[kGradientSmoothnessParam]){params[kGradientSmoothnessParam]->u.fs_d.value=100.f;params[kGradientSmoothnessParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
     params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
     return PF_Err_NONE;
@@ -852,7 +852,7 @@ PF_Err RandomizeGradient(PF_InData* in_data,PF_ParamDef** params){
     auto* target=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!target)return PF_Err_OUT_OF_MEMORY;
     forgetMainPaletteBackup(params);*target=gImportedGradients[index];const float opacity=target->opacity[0].opacity*100.f;const float smoothness=float(target->smoothness);PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     gImportedSelected=index;gSelectedOpacity=0;if(params[kGradientEnableParam]){params[kGradientEnableParam]->u.bd.value=1;params[kGradientEnableParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
-    if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=opacity;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+    if(params[kMapStopOpacityParam]){params[kMapStopOpacityParam]->u.fs_d.value=opacity;params[kMapStopOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
     if(params[kGradientSmoothnessParam]){params[kGradientSmoothnessParam]->u.fs_d.value=smoothness;params[kGradientSmoothnessParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
     gMainPaletteGroups.erase(params[kGradientUiParam]->u.arb_d.value);
     if(params[kMainColorsEnabledParam]){params[kMainColorsEnabledParam]->u.bd.value=0;params[kMainColorsEnabledParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
