@@ -201,6 +201,16 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
     db.surface_suiteP->PaintRect(surface,&bg,&panel);
     auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
     if(g){
+        auto paintCell=[&](float x,float y,float w,float h,float rr,float gg,float bb){
+            DRAWBOT_ColorRGBA cc{Clamp01(rr),Clamp01(gg),Clamp01(bb),1};
+            DRAWBOT_BrushRef brush=nullptr;DRAWBOT_PathRef pth=nullptr;
+            if(!db.supplier_suiteP->NewBrush(supplier,&cc,&brush)&&!db.supplier_suiteP->NewPath(supplier,&pth)){
+                DRAWBOT_RectF32 rc{x,y,w,h};db.path_suiteP->AddRect(pth,&rc);
+                db.surface_suiteP->FillPath(surface,brush,pth,kDRAWBOT_FillType_Default);
+            }
+            if(pth)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)pth);
+            if(brush)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)brush);
+        };
         const float left=float(f->left+10),top=float(f->top+10),width=float(f->right-f->left-20),height=30;
         for(int x=0;x<160;++x){
             float r,gg,b;Sample(g,float(x)/159.f,&r,&gg,&b);DRAWBOT_ColorRGBA c{r,gg,b,1};
