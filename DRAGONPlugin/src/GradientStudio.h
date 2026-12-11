@@ -50,6 +50,7 @@ PF_Err RemoveImported(PF_InData*,PF_OutData*,PF_ParamDef**);
 void SetLibraryGroup(int group);
 PF_Err ApplyMainColorPalette(PF_InData* in_data,PF_ParamDef** params,int group);
 PF_Err SetSelectedStopColor(PF_InData*, PF_ParamDef**, const PF_ParamDef*);
+PF_Err SetGradientSmoothness(PF_ParamDef**,int);
 
 inline float Clamp01(float v) { return std::max(0.0f, std::min(1.0f, v)); }
 inline void Sample(const GradientData* g, float t, float* r, float* gg, float* b) {
@@ -63,6 +64,7 @@ inline void Sample(const GradientData* g, float t, float* r, float* gg, float* b
         float u=span>1e-6f?(t-a.position)/span:0.0f;
         float m=std::max(1e-5f,std::min(.99999f,a.midpoint));
         u=u<=m?.5f*u/m:.5f+.5f*(u-m)/(1.0f-m);
+        const float smooth=Clamp01(float(g->smoothness)/100.f);const float eased=u*u*(3.f-2.f*u);u=u+(eased-u)*smooth;
         *r=a.r+(z.r-a.r)*u; *gg=a.g+(z.g-a.g)*u; *b=a.b+(z.b-a.b)*u; return;
     }
 }
