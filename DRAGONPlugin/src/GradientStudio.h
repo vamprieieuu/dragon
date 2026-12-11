@@ -1,0 +1,63 @@
+#pragma once
+#include "AEConfig.h"
+#include "AE_Effect.h"
+#include "AE_EffectUI.h"
+#include "AE_EffectSuites.h"
+#include "AE_EffectCB.h"
+#include "AE_Macros.h"
+#include "AEGP_SuiteHandler.h"
+#include "AEFX_SuiteHelper.h"
+#include <adobesdk/DrawbotSuite.h>
+#include <algorithm>
+#include <cmath>
+#include <string>
+
+namespace dragon_ui {
+constexpr int kGradientUiParam = 120;
+constexpr int kMaxStops = 32;
+constexpr int kMinStops = 2;
+constexpr A_long kArbVersion = 1;
+constexpr void* kArbRefcon = reinterpret_cast<void*>(0xD6A601);
+
+struct Stop {
+    float position;
+    float midpoint;
+    float r, g, b, a;
+};
+struct OpacityStop {
+    float position;
+    float midpoint;
+    float opacity;
+};
+struct GradientData {
+    A_long version;
+    A_long geometry;
+    A_long smoothness;
+    A_long count;
+    A_long opacityCount;
+    A_long selected;
+    Stop stops[kMaxStops];
+    OpacityStop opacity[kMaxStops];
+};
+
+PF_Err CreateDefault(PF_InData*, PF_OutData*, PF_ArbitraryH*);
+PF_Err HandleArbitrary(PF_InData*, PF_OutData*, PF_ParamDef**, PF_LayerDef*, PF_ArbParamsExtra*);
+PF_Err HandleEvent(PF_InData*, PF_OutData*, PF_ParamDef**, PF_LayerDef*, PF_EventExtra*);
+std::string PaletteHex(PF_ParamDef**);
+
+inline float Clamp01(float v) { return std::max(0.0f, std::min(1.0f, v)); }
+inline void Sample(const GradientData* g, float t, float* r, float* gg, float* b) {
+    if (!g || g->count <= 0) { *r=*gg=*b=0; return; }
+    t=Clamp01(t);
+    if (t<=g->stops[0].position) { *r=g->stops[0].r; *gg=g->stops[0].g; *b=g->stops[0].b; return; }
+    if (t>=g->stops[g->count-1].position) { const auto& s=g->stops[g->count-1]; *r=s.r; *gg=s.g; *b=s.b; return; }
+    for (int i=1;i<g->count;++i) if (t<=g->stops[i].position) {
+        const auto& a=g->stops[i-1]; const auto& z=g->stops[i];
+        float span=z.position-a.position;
+        float u=span>1e-6f?(t-a.position)/span:0.0f;
+        float m=std::max(1e-5f,std::min(.99999f,a.midpoint));
+        u=u<=m?.5f*u/m:.5f+.5f*(u-m)/(1.0f-m);
+        *r=a.r+(z.r-a.r)*u; *gg=a.g+(z.g-a.g)*u; *b=a.b+(z.b-a.b)*u; return;
+    }
+}
+}
