@@ -2,6 +2,7 @@
 # D20 animated control validation
 # Gradient Studio responsiveness, imported-library and native engine fixes
 # Keep the label font scoped to the custom UI draw event
+# Verify Main Colors Off restores the underlying gradient
 name: Build
 
 permissions:
