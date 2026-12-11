@@ -265,7 +265,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
             if(path)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)path);
             if(br)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)br);
         }
-        // Main Colors swatches: Mono, Gray 4, Gray 8 and Game Boy.
+        // Main Colors swatches: the original built-in DRAGON palette families.
         const float paletteY=top+48.f,paletteH=12.f,paletteGap=4.f,paletteW=(width-9.f*paletteGap)/10.f;
         for(int family=0;family<kMainPaletteCount;++family){
             const int prow=family/10,pcol=family%10;const float px=left+pcol*(paletteW+paletteGap),py=paletteY+prow*(paletteH+4.f);
@@ -631,7 +631,7 @@ void SetLibraryGroup(int group){gMainPaletteGroup=std::max(0,std::min(kMainPalet
 PF_Err ApplyMainColorPalette(PF_ParamDef** params,int group){
     if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value)return PF_Err_BAD_CALLBACK_PARAM;
     auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!g)return PF_Err_OUT_OF_MEMORY;
-    buildMainPalette(group,*g);gMainPaletteGroup=std::max(0,std::min(3,group));
+    buildMainPalette(group,*g);gMainPaletteGroup=std::max(0,std::min(kMainPaletteCount-1,group));
     PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;return PF_Err_NONE;
 }
