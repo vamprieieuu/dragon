@@ -98,7 +98,7 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_START_COLLAPSED;PF_ADD_TOPIC("Symbols Fonts",SYMBOL_FONT_START);
  P("Symbols Font",11,6,"AstroScript Bold|AstroScript|Cryptic Zodiac|MonsterMasher|Mxnster|Old Skull Hellron|PW New Arrows|Widget Italic|Zenzai Itachi|Fam Code|Hall of Heroes",SYMBOL_FONT);
  AEFX_CLR_STRUCT(def);PF_END_TOPIC(SYMBOL_FONT_END);
- P("Letters",2,2,"Connected words|Separate letters",ARABIC_JOIN);
+ P("The Letters",2,2,"Connected words|Separate letters",ARABIC_JOIN);
  AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_POPUP("Custom Text Layout",2,1,"Distribute characters|Whole text as ASCII",TEXT_MODE);
  AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Reverse Order","On",0,PF_ParamFlag_SUPERVISE,REVERSE_ORDER);
  AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Random Shuffle","On",1,PF_ParamFlag_SUPERVISE,RANDOM_SHUFFLE);
