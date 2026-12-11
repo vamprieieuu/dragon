@@ -561,7 +561,7 @@ PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params,bo
     if(!in_data||!out_data||!params||!params[kGradientUiParam])return PF_Err_BAD_CALLBACK_PARAM;
     ensureGradientLibrary();
     (void)append;
-    wchar_t path[32768]={};OPENFILENAMEW ofn{};ofn.lStructSize=sizeof(ofn);ofn.hwndOwner=GetActiveWindow();ofn.lpstrFilter=L"Photoshop Gradient Files (*.grd)\0*.grd\0All Files (*.*)\0*.*\0\0";ofn.lpstrTitle=L"Import Photoshop Gradients";ofn.lpstrFile=path;ofn.nMaxFile=32768;ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_EXPLORER|OFN_ALLOWMULTISELECT;
+    wchar_t path[32768]={};OPENFILENAMEW ofn{};ofn.lStructSize=sizeof(ofn);ofn.hwndOwner=GetActiveWindow();ofn.lpstrFilter=L"Photoshop Gradient Files (*.grd)\0*.grd\0All Files (*.*)\0*.*\0\0";ofn.lpstrTitle=L"Select all 12 source GRD files to build the 500-gradient library";ofn.lpstrFile=path;ofn.nMaxFile=32768;ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_EXPLORER|OFN_ALLOWMULTISELECT;
     if(!GetOpenFileNameW(&ofn))return PF_Err_NONE;
     try{
         std::vector<std::wstring> paths;
@@ -575,8 +575,9 @@ PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params,bo
             if(bytes.empty()||bytes.size()>64u*1024u*1024u)continue;
             std::vector<GradientData> parsed;if(parseGrd(bytes,parsed))perFile.push_back(std::move(parsed));
         }
-        // Extract exactly 500 authentic gradients by round-robin sampling
-        // across every selected GRD file (the source archive contains 1,267).
+        // Require the complete 12-file source set; then extract exactly 500
+        // authentic gradients by round-robin sampling (1,267 exist in total).
+        if(perFile.size()!=12)return PF_Err_BAD_CALLBACK_PARAM;
         std::vector<GradientData> imported;
         std::vector<size_t> offsets(perFile.size(),0);
         bool added=true;
