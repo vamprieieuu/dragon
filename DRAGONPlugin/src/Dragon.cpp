@@ -140,7 +140,7 @@ static PF_Err Params(PF_InData*in_data,PF_OutData*out_data,PF_ParamDef*params[],
  AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX("Bloom","On",0,PF_ParamFlag_SUPERVISE,BLOOM);F("Bloom Radius",.5,30,4,BLOOMRAD);F("Bloom Intensity",0,2,.8,BLOOMINT);
  P("Aberration blend",3,1,"Screen|Multiply|Normal",ABBLEND);P("Bloom blend",3,1,"Screen|Lighten|Normal",BLEND);
 
- AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_COLOR("Color Wheel - Selected Stop",9,5,31,STOP_COLOR);
+ AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;PF_ADD_COLOR("Selected Stop Color",9,5,31,STOP_COLOR);
 
  AEFX_CLR_STRUCT(def);
  def.param_type=PF_Param_ARBITRARY_DATA;
