@@ -54,6 +54,12 @@ PF_Err SetGradientSmoothness(PF_ParamDef**,int);
 PF_Err SetSelectedOpacity(PF_ParamDef**,int);
 
 inline float Clamp01(float v) { return std::max(0.0f, std::min(1.0f, v)); }
+inline float SampleOpacity(const GradientData* g,float t){
+    if(!g||g->opacityCount<=0)return 1.f;t=Clamp01(t);
+    if(t<=g->opacity[0].position)return Clamp01(g->opacity[0].opacity);
+    if(t>=g->opacity[g->opacityCount-1].position)return Clamp01(g->opacity[g->opacityCount-1].opacity);
+    for(int i=1;i<g->opacityCount;++i)if(t<=g->opacity[i].position){const auto&a=g->opacity[i-1];const auto&z=g->opacity[i];const float span=z.position-a.position;float u=span>1e-6f?(t-a.position)/span:0.f;const float m=std::max(.00001f,std::min(.99999f,a.midpoint));u=u<=m?.5f*u/m:.5f+.5f*(u-m)/(1.f-m);return Clamp01(a.opacity+(z.opacity-a.opacity)*u);}return 1.f;
+}
 inline void Sample(const GradientData* g, float t, float* r, float* gg, float* b) {
     if (!g || g->count <= 0) { *r=*gg=*b=0; return; }
     t=Clamp01(t);
