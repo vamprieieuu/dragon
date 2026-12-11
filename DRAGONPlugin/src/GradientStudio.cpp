@@ -48,7 +48,7 @@ static LRESULT CALLBACK colorEditProc(HWND h,UINT msg,WPARAM w,LPARAM l){
     return DefWindowProcW(h,msg,w,l);
 }
 static bool editColorDialog(float& r,float& g,float& b){
-    static bool registered=false;if(!registered){WNDCLASSW wc{};wc.lpfnWndProc=colorEditProc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"DRAGON_GradientColorEditor";wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.hbrBackground=(HBRUSH)(COLOR_BTNFACE+1);RegisterClassW(&wc);registered=true;}
+    static bool registered=false;if(!registered){WNDCLASSW wc{};wc.lpfnWndProc=colorEditProc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"DRAGON_GradientColorEditor";wc.hCursor=LoadCursorW(nullptr,MAKEINTRESOURCEW(32512));wc.hbrBackground=(HBRUSH)(COLOR_BTNFACE+1);RegisterClassW(&wc);registered=true;}
     HWND owner=GetForegroundWindow();ColorEditState st;st.r=r;st.g=g;st.b=b;
     HWND h=CreateWindowExW(WS_EX_DLGMODALFRAME,L"DRAGON_GradientColorEditor",L"Gradient Stop — HEX / RGB / HSB",WS_CAPTION|WS_SYSMENU|WS_POPUP|WS_VISIBLE,CW_USEDEFAULT,CW_USEDEFAULT,390,270,owner,nullptr,GetModuleHandleW(nullptr),&st);
     if(!h)return false;if(owner)EnableWindow(owner,FALSE);ShowWindow(h,SW_SHOW);UpdateWindow(h);
