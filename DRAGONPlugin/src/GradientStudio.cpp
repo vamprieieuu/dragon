@@ -490,9 +490,9 @@ static PF_Err Drag(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
         const bool droppedOnStrip=dropY>=float(frame->top+20)&&dropY<=float(frame->top+50);
         if(selected>=0&&selected<int(gImportedGradients.size())&&(!moved||droppedOnStrip)){
             auto* target=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));
-            if(target){*target=gImportedGradients[selected];gImportedSelected=selected;gSelectedOpacity=0;PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
-                if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=target->opacity[0].opacity*100.f;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
-                if(params[kGradientSmoothnessParam]){params[kGradientSmoothnessParam]->u.fs_d.value=target->smoothness;params[kGradientSmoothnessParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+            if(target){*target=gImportedGradients[selected];const float opacity=target->opacity[0].opacity*100.f;const int smoothness=target->smoothness;gImportedSelected=selected;gSelectedOpacity=0;PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
+                if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=opacity;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+                if(params[kGradientSmoothnessParam]){params[kGradientSmoothnessParam]->u.fs_d.value=smoothness;params[kGradientSmoothnessParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
                 params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
             }
         }
@@ -528,8 +528,7 @@ PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_L
         if(y>=top+190.f&&y<top+212.f&&x>=left&&x<float(f->right-10)&&gImportedGradients.size()>gBaseGradientCount)hover=true;
         if(y>=top+154.f&&y<=top+176.f)hover=true;
         if(y>=top+215.f&&y<=top+235.f)hover=true;
-        ex->u.adjust_cursor.set_cursor=hover?PF_Cursor_FINGER_POINTER:PF_Cursor_ARROW;
-        if(hover)ex->evt_out_flags|=PF_EO_HANDLED_EVENT;
+        if(hover){ex->u.adjust_cursor.set_cursor=PF_Cursor_FINGER_POINTER;ex->evt_out_flags|=PF_EO_HANDLED_EVENT;}
         return PF_Err_NONE;
     }
     switch(ex->e_type){case PF_Event_DRAW:return Draw(in_data,out,params,ex);case PF_Event_DO_CLICK:return Click(in_data,out,params,ex);case PF_Event_DRAG:return Drag(in_data,out,params,ex);default:return PF_Err_NONE;}
