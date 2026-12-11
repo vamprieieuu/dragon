@@ -671,13 +671,13 @@ PF_Err ApplyMainColorPalette(PF_InData* in_data,PF_ParamDef** params,int group){
     if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=100;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
     gSelectedOpacity=0;params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;return PF_Err_NONE;
 }
-PF_Err SetSelectedOpacity(PF_ParamDef** params,int value){
+PF_Err SetSelectedOpacity(PF_InData* in_data,PF_ParamDef** params,int value){
     if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value)return PF_Err_BAD_CALLBACK_PARAM;
     auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!g)return PF_Err_OUT_OF_MEMORY;
     if(gSelectedOpacity>=0&&gSelectedOpacity<g->opacityCount)g->opacity[gSelectedOpacity].opacity=Clamp01(float(value)/100.f);
     PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;return PF_Err_NONE;
 }
-PF_Err SetGradientSmoothness(PF_ParamDef** params,int value){
+PF_Err SetGradientSmoothness(PF_InData* in_data,PF_ParamDef** params,int value){
     if(!params||!params[kGradientUiParam]||!params[kGradientUiParam]->u.arb_d.value)return PF_Err_BAD_CALLBACK_PARAM;
     auto* g=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!g)return PF_Err_OUT_OF_MEMORY;
     g->smoothness=std::max(0,std::min(100,value));PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
