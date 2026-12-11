@@ -60,7 +60,7 @@ static const MainPalette kMainPalettes[]={
  {"Risograph",5,{"#1a1a1a","#0078bf","#ff48b0","#ffe800","#f2efe6"}},
  {"Cyber",6,{"#0d0221","#261447","#ff3864","#2de2e6","#f6019d","#ffffff"}},
  {"Monitor Glow",2,{"#222323","#f0f6f0"}},
- {"Game Boy DMG",4,{"#0f380f","#306230","#8bac0f","#9bbc0f"}},
+ {"Game Boy DMG",4,{"#0f380f","#306230","#8bac0f","#0FCADC"}},
  {"Oil 6",6,{"#fbf5ef","#f2d3ab","#c69fa5","#8b6d9c","#494d7e","#272744"}},
  {"Retrotronic",5,{"#392b35","#7a9c96","#486b7f","#d1bfb0","#bb474f"}},
  {"Gothic Bit",8,{"#0e0e12","#1a1a24","#333346","#535373","#8080a4","#a6a6bf","#c1c1d2","#e6e6ec"}},
