@@ -7,7 +7,7 @@ permissions:
 
 on:
   push:
-    branches: [dragon-phase2-cpp, dragon-rework-from-295, dragon-stability-and-reference-port]
+    branches: [dragon-phase2-cpp, dragon-rework-from-295, dragon-stability-and-reference-port, dragon-native-gradient-studio]
     paths:
       - 'DRAGONPlugin/**'
       - 'NativeCore/**'
