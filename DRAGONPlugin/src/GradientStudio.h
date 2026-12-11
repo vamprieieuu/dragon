@@ -47,6 +47,7 @@ PF_Err HandleEvent(PF_InData*, PF_OutData*, PF_ParamDef**, PF_LayerDef*, PF_Even
 std::string PaletteHex(PF_InData*,PF_ParamDef**);
 PF_Err ImportGrd(PF_InData*,PF_OutData*,PF_ParamDef**,bool append=false);
 PF_Err RemoveImported(PF_InData*,PF_OutData*,PF_ParamDef**);
+void SetLibraryGroup(int group);
 PF_Err SetSelectedStopColor(PF_InData*, PF_ParamDef**, const PF_ParamDef*);
 
 inline float Clamp01(float v) { return std::max(0.0f, std::min(1.0f, v)); }
