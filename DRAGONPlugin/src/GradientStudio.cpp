@@ -678,7 +678,7 @@ PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params,bo
         gImportedSelected=static_cast<int>(firstImported);gUserPage=std::max(0,int((firstImported-gBaseGradientCount)/25));gImportedHover=-1;
         saveImportedLibrary();
         auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!current)return PF_Err_OUT_OF_MEMORY;
-        *current=gImportedGradients[firstImported];gSelectedOpacity=0;PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
+        *current=gImportedGradients[firstImported];gSelectedOpacity=0;PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);gMainPaletteGroup=-1;if(params[kGradientLibraryParam]){params[kGradientLibraryParam]->u.pd.value=1;params[kGradientLibraryParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
         if(params[kGradientOpacityParam]){params[kGradientOpacityParam]->u.fs_d.value=gImportedGradients[firstImported].opacity[0].opacity*100.f;params[kGradientOpacityParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
         if(params[kGradientSmoothnessParam]){params[kGradientSmoothnessParam]->u.fs_d.value=gImportedGradients[firstImported].smoothness;params[kGradientSmoothnessParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
         params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
