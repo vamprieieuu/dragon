@@ -15,6 +15,47 @@ namespace dragon_ui {
 static std::vector<GradientData> gImportedGradients;
 static int gImportedPage=0;
 static int gOpacitySelected=0;
+struct ColorEditState { float r=0,g=0,b=0; HWND fields[7]{}; bool accepted=false; };
+static void setEditText(HWND h,const wchar_t* value){SetWindowTextW(h,value);}
+static LRESULT CALLBACK colorEditProc(HWND h,UINT msg,WPARAM w,LPARAM l){
+    auto* st=reinterpret_cast<ColorEditState*>(GetWindowLongPtrW(h,GWLP_USERDATA));
+    if(msg==WM_NCCREATE){auto* cs=reinterpret_cast<CREATESTRUCTW*>(l);st=static_cast<ColorEditState*>(cs->lpCreateParams);SetWindowLongPtrW(h,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(st));}
+    if(msg==WM_CREATE&&st){
+        const wchar_t* labels[]={L"HEX",L"R",L"G",L"B",L"H",L"S",L"V"};
+        wchar_t values[7][32]{};
+        swprintf_s(values[0],L"#%02X%02X%02X",int(Clamp01(st->r)*255.f+.5f),int(Clamp01(st->g)*255.f+.5f),int(Clamp01(st->b)*255.f+.5f));
+        swprintf_s(values[1],L"%d",int(Clamp01(st->r)*255.f+.5f));swprintf_s(values[2],L"%d",int(Clamp01(st->g)*255.f+.5f));swprintf_s(values[3],L"%d",int(Clamp01(st->b)*255.f+.5f));
+        float mx=std::max(st->r,std::max(st->g,st->b)),mn=std::min(st->r,std::min(st->g,st->b)),d=mx-mn,hh=0;
+        if(d>1e-6f){if(mx==st->r)hh=60.f*std::fmod((st->g-st->b)/d,6.f);else if(mx==st->g)hh=60.f*((st->b-st->r)/d+2.f);else hh=60.f*((st->r-st->g)/d+4.f);if(hh<0)hh+=360.f;}
+        swprintf_s(values[4],L"%.1f",hh);swprintf_s(values[5],L"%.1f",mx<=0?0:d/mx*100.f);swprintf_s(values[6],L"%.1f",mx*100.f);
+        for(int i=0;i<7;++i){int y=18+i*31;CreateWindowExW(0,L"STATIC",labels[i],WS_CHILD|WS_VISIBLE,18,y+3,45,22,h,nullptr,GetModuleHandleW(nullptr),nullptr);st->fields[i]=CreateWindowExW(WS_EX_CLIENTEDGE,L"EDIT",values[i],WS_CHILD|WS_VISIBLE|WS_TABSTOP|ES_AUTOHSCROLL,70,y,145,25,h,(HMENU)(INT_PTR)(200+i),GetModuleHandleW(nullptr),nullptr);}
+        const wchar_t* buttons[]={L"Apply HEX",L"Apply RGB",L"Apply HSB",L"Cancel"};const int ids[]={300,301,302,IDCANCEL};
+        for(int i=0;i<4;++i)CreateWindowExW(0,L"BUTTON",buttons[i],WS_CHILD|WS_VISIBLE|WS_TABSTOP|(i==0?BS_DEFPUSHBUTTON:0),230,18+i*48,125,32,h,(HMENU)(INT_PTR)ids[i],GetModuleHandleW(nullptr),nullptr);
+        return 0;
+    }
+    if(msg==WM_COMMAND&&st){
+        int id=LOWORD(w);wchar_t b[64]{};
+        if(id>=300&&id<=302){
+            for(int i=0;i<7;++i)GetWindowTextW(st->fields[i],b,64), (i==0?void():void());
+            if(id==300){GetWindowTextW(st->fields[0],b,64);if(b[0]==L'#')++b[0];wchar_t* end=nullptr;unsigned long v=wcstoul(b,&end,16);if(end==b||*end)return 0;st->r=float((v>>16)&255)/255.f;st->g=float((v>>8)&255)/255.f;st->b=float(v&255)/255.f;}
+            if(id==301){long v[3]{};for(int i=0;i<3;++i){GetWindowTextW(st->fields[i+1],b,64);v[i]=wcstol(b,nullptr,10);}st->r=Clamp01(float(v[0])/255.f);st->g=Clamp01(float(v[1])/255.f);st->b=Clamp01(float(v[2])/255.f);}
+            if(id==302){float v[3]{};for(int i=0;i<3;++i){GetWindowTextW(st->fields[i+4],b,64);v[i]=float(wcstod(b,nullptr));}float hue=std::fmod(v[0],360.f);if(hue<0)hue+=360.f;float sat=Clamp01(v[1]/100.f),val=Clamp01(v[2]/100.f),c=val*sat,x=c*(1.f-std::fabs(std::fmod(hue/60.f,2.f)-1.f)),m=val-c,rr=0,gg=0,bb=0;if(hue<60){rr=c;gg=x;}else if(hue<120){rr=x;gg=c;}else if(hue<180){gg=c;bb=x;}else if(hue<240){gg=x;bb=c;}else if(hue<300){rr=x;bb=c;}else{rr=c;bb=x;}st->r=rr+m;st->g=gg+m;st->b=bb+m;}
+            st->accepted=true;DestroyWindow(h);return 0;
+        }
+        if(id==IDCANCEL){DestroyWindow(h);return 0;}
+    }
+    if(msg==WM_CLOSE){DestroyWindow(h);return 0;}
+    return DefWindowProcW(h,msg,w,l);
+}
+static bool editColorDialog(float& r,float& g,float& b){
+    static bool registered=false;if(!registered){WNDCLASSW wc{};wc.lpfnWndProc=colorEditProc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"DRAGON_GradientColorEditor";wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.hbrBackground=(HBRUSH)(COLOR_BTNFACE+1);RegisterClassW(&wc);registered=true;}
+    HWND owner=GetForegroundWindow();ColorEditState st;st.r=r;st.g=g;st.b=b;
+    HWND h=CreateWindowExW(WS_EX_DLGMODALFRAME,L"DRAGON_GradientColorEditor",L"Gradient Stop — HEX / RGB / HSB",WS_CAPTION|WS_SYSMENU|WS_POPUP|WS_VISIBLE,CW_USEDEFAULT,CW_USEDEFAULT,390,270,owner,nullptr,GetModuleHandleW(nullptr),&st);
+    if(!h)return false;if(owner)EnableWindow(owner,FALSE);ShowWindow(h,SW_SHOW);UpdateWindow(h);
+    MSG msg{};while(IsWindow(h)&&GetMessageW(&msg,nullptr,0,0)>0){if(!IsDialogMessageW(h,&msg)){TranslateMessage(&msg);DispatchMessageW(&msg);}}
+    if(owner){EnableWindow(owner,TRUE);SetForegroundWindow(owner);}if(st.accepted){r=st.r;g=st.g;b=st.b;}return st.accepted;
+}
+
 static PF_Err AcquireDrawbotSuites(PF_InData* in_data, DRAWBOT_Suites* db) {
     if(!in_data || !in_data->pica_basicP || !db) return PF_Err_INTERNAL_STRUCT_DAMAGED;
     std::memset(db,0,sizeof(*db));
@@ -211,6 +252,9 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_E
         paintCell(left,sy,width,7.f,.22f,.23f,.26f);
         paintCell(left,sy,width*Clamp01(float(g->smoothness)/100.f),7.f,.28f,.62f,.86f);
         paintCell(left+width*Clamp01(float(g->smoothness)/100.f)-3.f,sy-3.f,6.f,13.f,.92f,.94f,.98f);
+        const float cy=top+320.f;
+        paintCell(left,cy,72.f,18.f,.28f,.32f,.40f);
+        if(g->selected>=0&&g->selected<g->count)paintCell(left+76.f,cy,24.f,18.f,g->stops[g->selected].r,g->stops[g->selected].g,g->stops[g->selected].b);
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     }
     ReleaseDrawbotSuites(in_data,&db);ex->evt_out_flags|=PF_EO_HANDLED_EVENT;return PF_Err_NONE;
@@ -223,6 +267,12 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
     if(y>=top+30&&y<=bottom)for(int i=0;i<g->count;++i)if(std::fabs(x-StopX(f,g->stops[i].position))<9){hit=i;break;}
 
     bool dirty=false,drag=false;int dragIndex=-1;
+    if(y>=top+320.f&&y<=top+342.f&&x>=left&&x<=left+105.f&&g->selected>=0&&g->selected<g->count){
+        Stop& st=g->stops[g->selected];float rr=st.r,gg=st.g,bb=st.b;
+        PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
+        if(editColorDialog(rr,gg,bb)){auto* edit=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(edit&&edit->selected>=0&&edit->selected<edit->count){edit->stops[edit->selected].r=rr;edit->stops[edit->selected].g=gg;edit->stops[edit->selected].b=bb;PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;}}
+        return PF_Err_NONE;
+    }
     const float opacityY=top+228.f;
     if(y>=opacityY-3.f&&y<=opacityY+22.f&&x>=left&&x<=right){
         int hitOpacity=-1;
