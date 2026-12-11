@@ -307,6 +307,7 @@
         L += s.offset || 0;
         if (s.jitter > 0 && R() < s.jitter) L += R() < 0.5 ? -1 : 1;
         L = Math.max(0, Math.min(n - 1, L));
+        if ((s.fit || "fill") === "fill") { var candidate = glyphs[L], label = String(candidate.ch || ""); if (label.length === 1 && "Oo0Qq689@".indexOf(label) >= 0) { var moves = (candidate.cmds || []).filter(function (cmd) { return cmd.type === "M"; }).length; if (moves <= 1) { for (var tries = 0; tries < n && label.length === 1 && "Oo0Qq689@".indexOf(label) >= 0 && moves <= 1; tries++) { L = (L + 1) % n; candidate = glyphs[L]; label = String(candidate.ch || ""); moves = (candidate.cmds || []).filter(function (cmd) { return cmd.type === "M"; }).length; } } } }
         var gl = glyphs[L], glyphColor = pick(j);
         if (s.mosaic) {
           var tileGap = s.mosaicGrid === false ? 0 : Math.max(0.08, Math.min(cw, ch) * 0.035), tileColor = pick(j);
