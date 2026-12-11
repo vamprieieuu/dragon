@@ -469,6 +469,7 @@
     "jitter": 0.12,
     "glitch": 0,
     "mosaicGrid": true,
-    "mosaicGridColor": "#000000"
+    "mosaicGridColor": "#000000",
+    "mosaicGap": 0.035
   }
 }
