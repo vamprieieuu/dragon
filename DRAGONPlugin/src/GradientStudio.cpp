@@ -414,10 +414,10 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
                 const float headerY=top+282.f,shelfY=top+307.f;paintCell(left,headerY-5.f,width,1.f,.32f,.35f,.40f);paintLabel("IMPORTED GRADIENTS",left,headerY+5.f,width);
                 constexpr int perPage=10,cols=5,rows=2;const float gap=6.f,cellW=(width-4.f*gap)/cols,cellH=34.f,rowStep=36.f;
                 const int pages=(importedCount+perPage-1)/perPage;gUserPage=std::max(0,std::min(gUserPage,std::max(0,pages-1)));
-                for(int n=0;n<perPage;++n){const int local=gUserPage*perPage+n;if(local>=importedCount)break;const int index=int(gBaseGradientCount)+local;const int col=n%cols,row=n/cols;const float xx=left+col*(cellW+gap),yy=shelfY+row*rowStep;const std::string label=local<static_cast<int>(gImportedNames.size())?gImportedNames[local]:"Imported Gradient "+std::to_string(local+1);paintGradientTile(gImportedGradients[index],label,xx,yy,cellW,cellH,index==gImportedSelected);}
+                for(int n=0;n<perPage;++n){const int local=gUserPage*perPage+n;if(local>=importedCount)break;const int index=int(gBaseGradientCount)+local;const int col=n%cols,row=n/cols;const float xx=left+col*(cellW+gap),yy=shelfY+row*rowStep;const std::string label=local<static_cast<int>(gImportedNames.size())?gImportedNames[local]:std::to_string(local+1);paintGradientTile(gImportedGradients[index],label,xx,yy,cellW,cellH,index==gImportedSelected);}
                 const float navY=top+390.f,mid=left+width*.5f;paintArrow(mid-42.f,navY+9.f,false);paintArrow(mid+42.f,navY+9.f,true);
                 char pageLabel[40];std::snprintf(pageLabel,sizeof(pageLabel),"%d / %d",gUserPage+1,std::max(1,pages));paintLabel(pageLabel,mid-16.f,navY+12.f,32.f);
-                if(gImportedSelected>=int(gBaseGradientCount)&&gImportedSelected<int(gImportedGradients.size())){const size_t ni=size_t(gImportedSelected)-gBaseGradientCount;const std::string selectedName=ni<gImportedNames.size()?gImportedNames[ni]:"Imported Gradient";paintLabel("Selected: "+selectedName,left,top+416.f,width);}
+                if(gImportedSelected>=int(gBaseGradientCount)&&gImportedSelected<int(gImportedGradients.size())){const size_t ni=size_t(gImportedSelected)-gBaseGradientCount;const std::string selectedName=ni<gImportedNames.size()?gImportedNames[ni]:std::to_string(ni+1);paintLabel("Selected: "+selectedName,left,top+416.f,width);}
             }
         }
         if(labelFont)db.supplier_suiteP->ReleaseObject((DRAWBOT_ObjectRef)labelFont);
@@ -747,7 +747,7 @@ static bool parseGrd(const std::vector<unsigned char>& bytes,std::vector<Gradien
         }
         if(candidate.opacityCount<2){candidate.opacityCount=2;candidate.opacity[0]={0,.5f,1};candidate.opacity[1]={1,.5f,1};}
         else std::sort(candidate.opacity,candidate.opacity+candidate.opacityCount,[](const OpacityStop&a,const OpacityStop&b){return a.position<b.position;});
-        candidate.selected=0;parsed.push_back(candidate);std::string name=entry.text;if(name.empty())name=stringValue(field(entry,"Nm  "));if(name.empty())name=stringValue(field(entry,"name"));if(name.empty())name="Imported Gradient "+std::to_string(parsed.size());parsedNames.push_back(name);
+        candidate.selected=0;parsed.push_back(candidate);std::string name=entry.text;if(name.empty())name=stringValue(field(entry,"Nm  "));if(name.empty())name=stringValue(field(entry,"name"));if(name.empty())name=std::to_string(parsed.size());parsedNames.push_back(name);
     }
     return !parsed.empty();
 }
