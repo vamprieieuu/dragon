@@ -16,6 +16,7 @@ namespace dragon_ui {
 static std::vector<GradientData> gImportedGradients;
 static int gImportedPage=0;
 static int gImportedSelected=-1;
+static int gImportedHover=-1;
 static int gOpacitySelected=0;
 struct ColorEditState { float r=0,g=0,b=0; HWND fields[7]{}; bool accepted=false; };
 static void setEditText(HWND h,const wchar_t* value){SetWindowTextW(h,value);}
@@ -235,8 +236,14 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_E
                 const int index=page*perPage+n;if(index>=int(gImportedGradients.size()))break;
                 const int col=n%cols,row=n/cols;const float xx=left+col*cellW,yy=gridY+row*cellH;
                 const GradientData& preset=gImportedGradients[index];
-                for(int k=0;k<24;++k){float rr,gg,bb;Sample(&preset,float(k)/23.f,&rr,&gg,&bb);paintCell(xx+k*(cellW-3.f)/24.f,yy, (cellW-3.f)/24.f+1.f,18.f,rr,gg,bb);}
-                if(index==gImportedSelected){paintCell(xx,yy,cellW-3.f,2.f,1.f,.78f,.22f);paintCell(xx,yy+18.f,cellW-3.f,2.f,1.f,.78f,.22f);}
+                const bool hovered=(index==gImportedHover);
+                const float drawW=(cellW-3.f)*(hovered?1.045f:1.f);
+                const float drawH=18.f*(hovered?1.22f:1.f);
+                const float drawX=xx+(cellW-3.f-drawW)*.5f;
+                const float drawY=yy+(18.f-drawH)*.5f;
+                for(int k=0;k<24;++k){float rr,gg,bb;Sample(&preset,float(k)/23.f,&rr,&gg,&bb);paintCell(drawX+k*drawW/24.f,drawY,drawW/24.f+1.f,drawH,rr,gg,bb);}
+                if(index==gImportedSelected){paintCell(drawX,drawY,drawW,2.f,1.f,.78f,.22f);paintCell(drawX,drawY+drawH-2.f,drawW,2.f,1.f,.78f,.22f);}
+                else if(hovered){paintCell(drawX,drawY,drawW,1.f,1.f,1.f,1.f);paintCell(drawX,drawY+drawH-1.f,drawW,1.f,1.f,1.f,1.f);}
             }
             paintCell(left,top+486.f,48.f,20.f,.22f,.25f,.31f);
             paintCell(left+width-48.f,top+486.f,48.f,20.f,.22f,.25f,.31f);
@@ -378,6 +385,25 @@ static PF_Err Drag(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
 }
 PF_Err HandleEvent(PF_InData* in_data,PF_OutData* out,PF_ParamDef* params[],PF_LayerDef*,PF_EventExtra* ex) {
     if(!ex)return PF_Err_NONE;
+    if(ex->e_type==PF_Event_ADJUST_CURSOR && ex->effect_win.area==PF_EA_CONTROL &&
+       ex->effect_win.index==kGradientUiParam && !gImportedGradients.empty()){
+        const PF_Rect* f=&ex->effect_win.current_frame;
+        const float x=float(ex->u.adjust_cursor.screen_point.h), y=float(ex->u.adjust_cursor.screen_point.v);
+        const float left=float(f->left+10), right=float(f->right-10), top=float(f->top+356);
+        int hover=-1;
+        if(x>=left&&x<=right&&y>=top&&y<top+125.f){
+            const int col=std::max(0,std::min(5,int((x-left)/((right-left)/6.f))));
+            const int row=std::max(0,std::min(4,int((y-top)/25.f)));
+            const int index=gImportedPage*30+row*6+col;
+            if(index>=0&&index<int(gImportedGradients.size()))hover=index;
+        }
+        if(hover!=gImportedHover){
+            gImportedHover=hover;
+            ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;
+        }
+        if(hover>=0)ex->u.adjust_cursor.set_cursor=PF_Cursor_FINGER_POINTER;
+        return PF_Err_NONE;
+    }
     switch(ex->e_type){case PF_Event_DRAW:return Draw(in_data,out,params,ex);case PF_Event_DO_CLICK:return Click(in_data,out,params,ex);case PF_Event_DRAG:return Drag(in_data,out,params,ex);default:return PF_Err_NONE;}
 }
 std::string PaletteHex(PF_InData* in_data,PF_ParamDef** params) {
@@ -511,23 +537,37 @@ static bool parseGrd(const std::vector<unsigned char>& bytes,std::vector<Gradien
 }
 PF_Err ImportGrd(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef** params){
     if(!in_data||!out_data||!params||!params[kGradientUiParam])return PF_Err_BAD_CALLBACK_PARAM;
-    wchar_t path[32768]={};OPENFILENAMEW ofn{};ofn.lStructSize=sizeof(ofn);ofn.hwndOwner=GetActiveWindow();ofn.lpstrFilter=L"Photoshop Gradient Files (*.grd)\0*.grd\0All Files (*.*)\0*.*\0\0";ofn.lpstrTitle=L"Import Photoshop Gradient Files (select all 12 source files)";ofn.lpstrFile=path;ofn.nMaxFile=32768;ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_EXPLORER|OFN_ALLOWMULTISELECT;
+    wchar_t path[32768]={};OPENFILENAMEW ofn{};ofn.lStructSize=sizeof(ofn);ofn.hwndOwner=GetActiveWindow();ofn.lpstrFilter=L"Photoshop Gradient Files (*.grd)\0*.grd\0All Files (*.*)\0*.*\0\0";ofn.lpstrTitle=L"Import Photoshop Gradient Files (loads 500 sampled gradients from all selected files)";ofn.lpstrFile=path;ofn.nMaxFile=32768;ofn.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_EXPLORER|OFN_ALLOWMULTISELECT;
     if(!GetOpenFileNameW(&ofn))return PF_Err_NONE;
     try{
         std::vector<std::wstring> paths;
         wchar_t* cursor=path;std::wstring first=cursor;cursor+=first.size()+1;
         if(*cursor==L'\0')paths.push_back(first);
         else{const std::wstring folder=first;while(*cursor){std::wstring name=cursor;paths.push_back(folder+L"\\"+name);cursor+=name.size()+1;}}
-        std::vector<GradientData> imported;
+        std::vector<std::vector<GradientData>> perFile;
         for(const auto& selectedPath:paths){
             std::ifstream file(selectedPath,std::ios::binary);if(!file)continue;
             std::vector<unsigned char> bytes((std::istreambuf_iterator<char>(file)),std::istreambuf_iterator<char>());
             if(bytes.empty()||bytes.size()>64u*1024u*1024u)continue;
-            std::vector<GradientData> parsed;if(parseGrd(bytes,parsed))imported.insert(imported.end(),parsed.begin(),parsed.end());
+            std::vector<GradientData> parsed;if(parseGrd(bytes,parsed))perFile.push_back(std::move(parsed));
         }
-        if(imported.empty())return PF_Err_BAD_CALLBACK_PARAM;
+        // Build a balanced 500-item sampler: take one gradient at a time from
+        // each selected GRD collection so every source file contributes.
+        constexpr size_t kTargetGradientCount=500;
+        std::vector<GradientData> imported;imported.reserve(kTargetGradientCount);
+        for(size_t round=0;imported.size()<kTargetGradientCount;++round){
+            bool added=false;
+            for(const auto& collection:perFile){
+                if(round<collection.size()){
+                    imported.push_back(collection[round]);added=true;
+                    if(imported.size()==kTargetGradientCount)break;
+                }
+            }
+            if(!added)break;
+        }
+        if(imported.size()!=kTargetGradientCount)return PF_Err_BAD_CALLBACK_PARAM;
         auto* current=static_cast<GradientData*>(PF_LOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value));if(!current)return PF_Err_OUT_OF_MEMORY;
-        gImportedGradients=std::move(imported);gImportedPage=0;gImportedSelected=0;*current=gImportedGradients.front();PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
+        gImportedGradients=std::move(imported);gImportedPage=0;gImportedSelected=0;gImportedHover=-1;*current=gImportedGradients.front();PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
         params[kGradientUiParam]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;
         out_data->out_flags|=PF_OutFlag_FORCE_RERENDER;
         return PF_Err_NONE;
