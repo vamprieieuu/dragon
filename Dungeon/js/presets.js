@@ -103,6 +103,6 @@ window.ASP = {
     dither: 'bayer4', ditherStrength: 0.6, invert: true, emptyBelow: 0, alphaCut: 0.02, depth: 1.1, autoSort: true,
     colorMode: 'palette', palette: 'custom', customPalette: '#0a1424 #1c2d44 #3c536b #6d8298 #b8c7d6 #edf4fa',
     fg: '#eaf2ff', bg: 'color', bgColor: '#0b1424', reverseOrder: false, randomShuffle: 0.25, animationSpeed: 1.5,
-    jitter: 0.12, glitch: 0
+    jitter: 0.12, glitch: 0, mosaicGap: 0.035
   }
 };
