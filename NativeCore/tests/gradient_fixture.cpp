@@ -12,6 +12,11 @@ int main() {
     auto a = dragon::sampleGradient(g, 0.0);
     auto m = dragon::sampleGradient(g, 0.5);
     auto b = dragon::sampleGradient(g, 1.0);
+    g.smoothness = 0.0;
+    auto linearQuarter = dragon::sampleGradient(g, 0.25);
+    g.smoothness = 100.0;
+    auto smoothQuarter = dragon::sampleGradient(g, 0.25);
+    assert(smoothQuarter.r > linearQuarter.r && smoothQuarter.b < linearQuarter.b);
     assert(std::abs(a.r-1.0)<1e-9 && std::abs(a.a-1.0)<1e-9);
     assert(std::abs(m.r-0.5)<1e-9 && std::abs(m.b-0.5)<1e-9 && std::abs(m.a-0.5)<1e-9);
     assert(std::abs(b.b-1.0)<1e-9 && std::abs(b.a)<1e-9);
