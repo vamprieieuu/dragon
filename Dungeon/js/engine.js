@@ -285,7 +285,7 @@
     var vals = new Float32Array(N);
     for (var i = 0; i < N; i++) vals[i] = masked(g, s, i) ? -1e9 : Math.pow(g.ink[i], s.depth || 1);
     var lv = quantize(vals, g.cols, g.rows, n, s.dither || 'none', s.ditherStrength, s.seed);
-    var R = rng((s.seed || 1) * 7919), pick = colorPicker(s, g), bag = new Bag(), txt = [];
+    var R = rng((s.seed || 1) * 7919), pick = colorPicker(s, g), bag = new Bag(), tileBag = s.mosaic ? new Bag() : null, txt = [];
     // glitch: shift bands of rows sideways
     var shift = new Int32Array(g.rows);
     if (s.glitch > 0) {
@@ -307,16 +307,25 @@
         L += s.offset || 0;
         if (s.jitter > 0 && R() < s.jitter) L += R() < 0.5 ? -1 : 1;
         L = Math.max(0, Math.min(n - 1, L));
-        var gl = glyphs[L];
+        if ((s.fit || "fill") === "fill") { var candidate = glyphs[L], label = String(candidate.ch || ""); if (label.length === 1 && "Oo0Qq689@".indexOf(label) >= 0) { var moves = (candidate.cmds || []).filter(function (cmd) { return cmd.type === "M"; }).length; if (moves <= 1) { for (var tries = 0; tries < n && label.length === 1 && "Oo0Qq689@".indexOf(label) >= 0 && moves <= 1; tries++) { L = (L + 1) % n; candidate = glyphs[L]; label = String(candidate.ch || ""); moves = (candidate.cmds || []).filter(function (cmd) { return cmd.type === "M"; }).length; } } } }
+        var gl = glyphs[L], glyphColor = pick(j);
+        if (s.mosaic) {
+          var tileGap = s.mosaicGrid === false ? 0 : Math.max(0.08, Math.min(cw, ch) * 0.035), tileColor = pick(j);
+          if (s.mosaicGrid !== false) tileBag.add(s.mosaicGridColor || "#000000", rect(g.ox + c * cw, g.oy + r * ch, cw, ch), g.oy + r * ch, 4);
+          tileBag.add(tileColor, rect(g.ox + c * cw + tileGap, g.oy + r * ch + tileGap, Math.max(0.1, cw - 2 * tileGap), Math.max(0.1, ch - 2 * tileGap)), g.oy + r * ch, 4);
+          glyphColor = luma(hexToRgb(tileColor)) < 0.43 ? '#eaf2ff' : '#14243a';
+        }
         line += gl.ch;
-        row.push([gl.ch, gl.ch === ' ' ? null : pick(j)]);
+        row.push([gl.ch, gl.ch === ' ' ? null : glyphColor]);
         if (!gl.cmds.length) continue;
-        bag.add(pick(j), glyphD(gl.cmds, g.ox + (c + 0.5) * cw, g.oy + (r + 0.5) * ch), g.oy + (r + 0.5) * ch, gl.cmds.length);
+        bag.add(glyphColor, glyphD(gl.cmds, g.ox + (c + 0.5) * cw, g.oy + (r + 0.5) * ch), g.oy + (r + 0.5) * ch, gl.cmds.length);
       }
       txt.push(line.replace(/\s+$/, ''));
       cells.push(row);
     }
-    return bag.result(Wpt, Hpt, { txt: txt.join('\n'), cols: g.cols, rows: g.rows, cells: cells, ox: g.ox, oy: g.oy, cw: cw, ch: ch });
+    var rendered = bag.result(Wpt, Hpt, { txt: txt.join('\n'), cols: g.cols, rows: g.rows, cells: cells, ox: g.ox, oy: g.oy, cw: cw, ch: ch });
+    if (s.mosaic) { var tiles = tileBag.result(Wpt, Hpt, {}); rendered.layers = tiles.layers.concat(rendered.layers); rendered.count += tiles.count; rendered.points += tiles.points; }
+    return rendered;
   }
 
   function buildDither(img, Wpt, Hpt, s) {

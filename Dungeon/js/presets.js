@@ -44,7 +44,7 @@ window.ASP = {
   },
   'VHS Blocks': {
     engine: 'ascii', charset: 'blocks', font: 'file:consola.ttf', fit: 'grid', cell: 6, aspect: 0.6, glyphScale: 1.02,
-    dither: 'bayer8', ditherStrength: 1, invert: true, emptyBelow: 0.03, glitch: 0.5,
+    dither: 'bayer8', ditherStrength: 1, invert: true, emptyBelow: 0.03,
     colorMode: 'palette', palette: 'cyber', bg: 'color', bgColor: '#0d0221'
   },
   'Game Boy': {
@@ -96,5 +96,13 @@ window.ASP = {
   },
   'Engraving': {
     engine: 'shapes', shape: 'lineH', cell: 4, minSize: 0, maxSize: 1, depth: 1.1, colorMode: 'single', fg: '#1b1b1b', bg: 'none'
+  },
+  'Mosaic': {
+    engine: 'ascii', mosaic: true, mosaicGrid: true, mosaicGridColor: '#000000', charset: 'custom', customChars: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    font: 'file:matrix code nfi.ttf', fit: 'grid', cell: 90, aspect: 1, glyphScale: 0.58,
+    dither: 'bayer4', ditherStrength: 0.6, invert: true, emptyBelow: 0, alphaCut: 0.02, depth: 1.1, autoSort: true,
+    colorMode: 'palette', palette: 'custom', customPalette: '#0a1424 #1c2d44 #3c536b #6d8298 #b8c7d6 #edf4fa',
+    fg: '#eaf2ff', bg: 'color', bgColor: '#0b1424', reverseOrder: false, randomShuffle: 0.25, animationSpeed: 1.5,
+    jitter: 0.12, glitch: 0, mosaicGap: 0.035
   }
 };
