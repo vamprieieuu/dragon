@@ -373,6 +373,9 @@ static PF_Err Click(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Even
     if(y>=paletteY&&y<=paletteY+2.f*paletteH+4.f&&x>=left&&x<=right){
         const int pcol=std::max(0,std::min(9,int((x-left)/(paletteW+paletteGap))));const int prow=y>paletteY+paletteH+2.f?1:0;const int family=std::min(kMainPaletteCount-1,prow*10+pcol);
         buildMainPalette(family,*g);gMainPaletteGroup=family;gLibraryGroup=0;dirty=true;
+        if(params[GRADIENT_SMOOTHNESS]){params[GRADIENT_SMOOTHNESS]->u.fs_d.value=100;params[GRADIENT_SMOOTHNESS]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+    if(params[GRADIENT_OPACITY]){params[GRADIENT_OPACITY]->u.fs_d.value=100;params[GRADIENT_OPACITY]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
+        if(params[GRADIENT_OPACITY]){params[GRADIENT_OPACITY]->u.fs_d.value=100;params[GRADIENT_OPACITY]->uu.change_flags|=PF_ChangeFlag_CHANGED_VALUE;}
     }
 
     // Vertical 8-column square browser: 32 gradients per page.
@@ -485,7 +488,7 @@ std::string PaletteHex(PF_InData* in_data,PF_ParamDef** params) {
     constexpr int kPaletteSamples=32;
     for(int i=0;i<kPaletteSamples;++i){
         float rr=0,gg=0,bb=0;Sample(g,float(i)/float(kPaletteSamples-1),&rr,&gg,&bb);
-        char h[8];std::snprintf(h,sizeof(h),"#%02X%02X%02X",int(Clamp01(rr)*255+.5f),int(Clamp01(gg)*255+.5f),int(Clamp01(bb)*255+.5f));
+        const float alpha=SampleOpacity(g,float(i)/float(kPaletteSamples-1));char h[10];std::snprintf(h,sizeof(h),"#%02X%02X%02X%02X",int(Clamp01(rr)*255+.5f),int(Clamp01(gg)*255+.5f),int(Clamp01(bb)*255+.5f),int(Clamp01(alpha)*255+.5f));
         if(i)out<<' ';out<<h;
     }
     PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);return out.str();
