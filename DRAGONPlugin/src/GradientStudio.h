@@ -54,8 +54,8 @@ PF_Err RemoveImported(PF_InData*,PF_OutData*,PF_ParamDef**);
 void SetLibraryGroup(int group);
 PF_Err ApplyMainColorPalette(PF_InData* in_data,PF_ParamDef** params,int group);
 PF_Err SetSelectedStopColor(PF_InData*, PF_ParamDef**, const PF_ParamDef*);
-PF_Err SetGradientSmoothness(PF_ParamDef**,int);
-PF_Err SetSelectedOpacity(PF_ParamDef**,int);
+PF_Err SetGradientSmoothness(PF_InData*,PF_ParamDef**,int);
+PF_Err SetSelectedOpacity(PF_InData*,PF_ParamDef**,int);
 
 inline float Clamp01(float v) { return std::max(0.0f, std::min(1.0f, v)); }
 inline float SampleOpacity(const GradientData* g,float t){
