@@ -328,7 +328,7 @@ static void applyPresetToParams(PF_InData*in_data,PF_ParamDef**p,int presetIndex
  setS("algo",ALGO,{"bayer2","bayer4","bayer8","bayer16","halftone","radial","linesH","linesV","linesD","white","blue","floyd","atkinson","stucki","sierraLite"});
  setS("palette",CPAL,{"mono","grey4","grey8","gameboy","cga0","cga1","pico8","rgb3","sepia","riso","cyber","monitorGlow","gameBoyDMG","oil6","retrotronic","gothicBit","curiosities","cgaPalette1","cgaPalette1Bright","cgaPalette0Bright","custom"});
  setS("chroma",CHROMA,{"luma","nearest"});setS("shape",SHAPE,{"dot","square","diamond","cross","ring","lineH","lineV","lineD","braille"});
- if(p[CMODE]){p[CMODE]->u.pd.value=(presetIndex>=30&&m["colorMode"]=="palette")?2:1;mark(CMODE);}if(p[SOURCE_CODE]&&presetIndex>=30&&m["colorMode"]=="source"){p[SOURCE_CODE]->u.bd.value=1;mark(SOURCE_CODE);}setS("bg",BGMODE,{"none","color"});
+ if(p[CMODE]){p[CMODE]->u.pd.value=(presetIndex>=29&&m["colorMode"]=="palette")?2:1;mark(CMODE);}if(p[SOURCE_CODE]&&presetIndex>=30&&m["colorMode"]=="source"){p[SOURCE_CODE]->u.bd.value=1;mark(SOURCE_CODE);}setS("bg",BGMODE,{"none","color"});
  setS("dispType",DISP,{"none","noise","wave","glitch"});setS("outline",OUTLINE,{"none","dark","color"});
  setS("dropColor",DROP,{"none","lightest","darkest"});setS("pxAlgo",PXALGO,{"none","bayer2","bayer4","bayer8","bayer16","halftone","radial","linesH","linesV","linesD","white","blue","floyd","atkinson","stucki","sierraLite"});
  setS("aberrationBlend",ABBLEND,{"screen","multiply","normal"});setS("bloomBlend",BLEND,{"screen","lighten","normal"});
