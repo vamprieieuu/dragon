@@ -312,7 +312,10 @@
         if (s.mosaic) {
           var tileGap = s.mosaicGrid === false ? 0 : Math.max(0, Math.min(cw, ch) * Math.max(0, Math.min(0.18, s.mosaicGap == null ? 0.035 : s.mosaicGap))), tileColor = pick(j);
           var tileRgb = hexToRgb(tileColor), sourceRgb = [g.rgb[j * 3], g.rgb[j * 3 + 1], g.rgb[j * 3 + 2]], mosaicStrength = Math.max(0, Math.min(3, (s.mosaicStrength == null ? 100 : s.mosaicStrength) / 100));
-          tileColor = rgbToHex(sourceRgb[0] + (tileRgb[0] - sourceRgb[0]) * mosaicStrength, sourceRgb[1] + (tileRgb[1] - sourceRgb[1]) * mosaicStrength, sourceRgb[2] + (tileRgb[2] - sourceRgb[2]) * mosaicStrength);
+          var tileMix = Math.min(1, mosaicStrength);
+          tileRgb = tileRgb.map(function (v, k) { return sourceRgb[k] + (v - sourceRgb[k]) * tileMix; });
+          if (mosaicStrength > 1) { var extra = (mosaicStrength - 1) * 0.45; tileRgb = tileRgb.map(function (v) { return luma(tileRgb) < 0.5 ? v * (1 - extra) : v + (255 - v) * extra; }); }
+          tileColor = rgbToHex(tileRgb[0], tileRgb[1], tileRgb[2]);
           if (s.mosaicGrid !== false) tileBag.add(s.mosaicGridColor || "#000000", rect(g.ox + c * cw, g.oy + r * ch, cw, ch), g.oy + r * ch, 4);
           tileBag.add(tileColor, rect(g.ox + c * cw + tileGap, g.oy + r * ch + tileGap, Math.max(0.1, cw - 2 * tileGap), Math.max(0.1, ch - 2 * tileGap)), g.oy + r * ch, 4);
           glyphColor = luma(hexToRgb(tileColor)) < 0.43 ? '#eaf2ff' : '#14243a';
