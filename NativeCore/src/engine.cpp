@@ -51,7 +51,7 @@ std::string blendPaletteOpacity(const std::string&color,const Grid&g,int i,const
  }
  if(s.colorMode=="single")base=hexRgb(s.fg);
  const RGB gradient=hexRgb(color);
- const double originalMix=s.gradientBlendIn?clamp(0.35+0.65*s.gradientBlendOriginal/100.0,0.0,1.0):0.0;
+ double originalMix=clamp(s.gradientBlendOriginal/100.0,0.0,1.0);if(s.gradientBlendIn)originalMix=1.0-(1.0-originalMix)*0.65;
  const double amount=gradientOpacity*(1.0-originalMix);
  return rgbHex(base[0]*(1.0-amount)+gradient[0]*amount,
                base[1]*(1.0-amount)+gradient[1]*amount,
