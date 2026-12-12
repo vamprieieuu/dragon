@@ -119,11 +119,13 @@ window.ASP = {
     reverseOrder: false, randomShuffle: 0.18, animationSpeed: 4, jitter: 0.04, glitch: 0.06
   },
   'Mosaic': {
-    engine: 'mosaic', mosaic: true, mosaicCell: 60, mosaicTone: 0.6, mosaicGrid: true, mosaicGridColor: '#071321',
-    cell: 60, aspect: 1, fit: 'grid', dither: 'bayer4', ditherStrength: 0.6,
-    invert: false, emptyBelow: 0, alphaCut: 0.02, depth: 1.05, autoSort: true,
-    colorMode: 'source', bg: 'color', bgColor: '#081321', mosaicGap: 0.025, mosaicStrength: 200,
-    grain: 0.035, seed: 19
+    engine: 'mosaic', mosaic: true, mosaicCell: 60, mosaicTone: 0.6, mosaicGrid: true, mosaicGridColor: '#000000',
+    charset: 'custom', customChars: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ', font: 'file:matrix code nfi.ttf',
+    fit: 'grid', cell: 60, aspect: 1, glyphScale: 0.58, dither: 'bayer4', ditherStrength: 0.6,
+    invert: true, emptyBelow: 0, alphaCut: 0.02, depth: 1.1, autoSort: true,
+    colorMode: 'palette', palette: 'custom', customPalette: '#0a1424 #1c2d44 #3c536b #6d8298 #b8c7d6 #edf4fa',
+    fg: '#eaf2ff', bg: 'color', bgColor: '#0b1424', reverseOrder: false, randomShuffle: 0.25,
+    animationSpeed: 1.5, jitter: 0.12, glitch: 0, mosaicGap: 0.035, mosaicStrength: 200
   },
   "Thermal Blueprint": {
     engine: "ascii",
