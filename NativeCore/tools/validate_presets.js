@@ -22,7 +22,7 @@ const plugin = fs.readFileSync(pluginPath, 'utf8');
 const registry = plugin.match(/static const char\*names\[\]=\{([^}]*)\}/);
 if (!registry) throw new Error('Native Choose a Spell registry was not found');
 const registryNames = [...registry[1].matchAll(/"([^"]+)"/g)].map(match => match[1]);
-assert.deepStrictEqual(registryNames, expected.slice(1), 'Native C++ Choose a Spell registry differs from the preset data order');
+assert.deepStrictEqual(registryNames, expected, 'Native C++ Choose a Spell registry differs from the preset data order');
 if (!plugin.includes('presetIndex>32')) throw new Error('Native Choose a Spell preset index limit does not include all 31 built-in spells');
 const header = fs.readFileSync(headerPath, 'utf8');
 const enumBody = plugin.match(/enum\{([^}]*)\};/);
