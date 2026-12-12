@@ -97,12 +97,33 @@ window.ASP = {
   'Engraving': {
     engine: 'shapes', shape: 'lineH', cell: 4, minSize: 0, maxSize: 1, depth: 1.1, colorMode: 'single', fg: '#1b1b1b', bg: 'none'
   },
+  'Alien Signal': {
+    engine: 'ascii', charset: 'alien', font: 'file:fam-code.ttf', fit: 'grid', cell: 60, aspect: 0.8, glyphScale: 1.02,
+    dither: 'blue', ditherStrength: 0.72, invert: false, emptyBelow: 0.08, colorMode: 'palette', palette: 'gameBoyDMG',
+    bg: 'color', bgColor: '#050b12', reverseOrder: false, randomShuffle: 0.12, animationSpeed: 2.5, jitter: 0.06, glitch: 0.12
+  },
+  'Crossword': {
+    engine: 'ascii', charset: 'typewriter', font: 'file:matrix code nfi.ttf', fit: 'grid', cell: 55, aspect: 0.82, glyphScale: 0.94,
+    dither: 'bayer4', ditherStrength: 0.9, invert: true, emptyBelow: 0.02, colorMode: 'source', fg: '#fdfdfd',
+    bg: 'color', bgColor: '#000000', reverseOrder: false, randomShuffle: 0, animationSpeed: 2, jitter: 0.02
+  },
+  'Matrix 2': {
+    engine: 'ascii', charset: 'binary', font: 'file:matrix code nfi.ttf', fit: 'grid', cell: 50, aspect: 0.62, glyphScale: 1,
+    dither: 'blue', ditherStrength: 0.95, invert: false, emptyBelow: 0.02, colorMode: 'single', fg: '#00ff72',
+    bg: 'color', bgColor: '#000000', reverseOrder: false, randomShuffle: 0.22, animationSpeed: 8, jitter: 0.04, glitch: 0.1
+  },
+  'Motherboard': {
+    engine: 'ascii', charset: 'circuits1', font: 'file:fam-code.ttf', fit: 'grid', cell: 60, aspect: 0.78, glyphScale: 1.04,
+    dither: 'blue', ditherStrength: 0.65, invert: false, emptyBelow: 0.025, colorMode: 'palette', palette: 'custom',
+    customPalette: '#06131b #0b5d63 #16b6a4 #b3f7d8', bg: 'color', bgColor: '#02080d',
+    reverseOrder: false, randomShuffle: 0.18, animationSpeed: 4, jitter: 0.04, glitch: 0.06
+  },
   'Mosaic': {
     engine: 'ascii', mosaic: true, mosaicGrid: true, mosaicGridColor: '#000000', charset: 'custom', customChars: '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',
     font: 'file:matrix code nfi.ttf', fit: 'grid', cell: 90, aspect: 1, glyphScale: 0.58,
     dither: 'bayer4', ditherStrength: 0.6, invert: true, emptyBelow: 0, alphaCut: 0.02, depth: 1.1, autoSort: true,
     colorMode: 'palette', palette: 'custom', customPalette: '#0a1424 #1c2d44 #3c536b #6d8298 #b8c7d6 #edf4fa',
     fg: '#eaf2ff', bg: 'color', bgColor: '#0b1424', reverseOrder: false, randomShuffle: 0.25, animationSpeed: 1.5,
-    jitter: 0.12, glitch: 0, mosaicGap: 0.035
+    jitter: 0.12, glitch: 0, mosaicGap: 0.035, mosaicStrength: 200
   }
 };
