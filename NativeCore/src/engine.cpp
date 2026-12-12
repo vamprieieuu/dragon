@@ -104,13 +104,14 @@ Grid sample(const Image&img,double W,double H,double cw,double ch,const Settings
 std::vector<int> quantize(const std::vector<float>&vals,int cols,int rows,int n,const std::string&algo,double strength,int seed){std::vector<int>out(vals.size());int top=n-1;if(n<=1)return out;Diff K=diffusion(algo);if(K.div){std::vector<double>buf(vals.size());for(size_t i=0;i<vals.size();i++)buf[i]=vals[i]*top;for(int y=0;y<rows;y++)for(int x=0;x<cols;x++){int i=y*cols+x;double v=buf[i];if(v< -1e8){out[i]=-1;continue;}int q=int(clamp(jsRound(v),0,top));out[i]=q;if(strength>0){double e=(v-q)*strength;for(auto k:K.k){int xx=x+k[0],yy=y+k[1];if(xx>=0&&xx<cols&&yy<rows){int ii=yy*cols+xx;if(buf[ii]>-1e8)buf[ii]+=e*k[2]/K.div;}}}}return out;}RNG R(seed);for(int y=0;y<rows;y++)for(int x=0;x<cols;x++){int i=y*cols+x;double v=vals[i];if(v< -1e8){out[i]=-1;continue;}double t=threshold(algo,x,y,R)-.5;out[i]=int(clamp(std::floor(v*top+.5+t*strength),0,top));}return out;}
 Image displace(const Image&img,double W,const Settings&s){if(s.dispType=="none"||s.dispAmount<=0)return img;Image out=img;double k=img.width/W,amp=s.dispAmount*k,sc=std::max(1.,s.dispScale*k);std::vector<double>shift(img.height);if(s.dispType=="glitch"){RNG R(s.seed*31);for(int y=0;y<img.height;){int bh=std::max(1,jsRound(sc*(.2+R.next())));bool on=R.next()<.45;double dx=on?(R.next()-.5)*2*amp:0;for(int yy=y;yy<std::min(img.height,y+bh);yy++)shift[yy]=dx;y+=bh;}}for(int y=0;y<img.height;y++)for(int x=0;x<img.width;x++){double dx=0,dy=0;if(s.dispType=="noise"){dx=(vnoise(x/sc,y/sc,s.seed)-.5)*2*amp;dy=(vnoise(x/sc+91.7,y/sc+13.3,s.seed)-.5)*2*amp;}else if(s.dispType=="wave")dx=std::sin(y/sc*3.141592653589793*2)*amp;else if(s.dispType=="glitch")dx=shift[y];int sx=std::max(0,std::min(img.width-1,jsRound(x-dx))),sy=std::max(0,std::min(img.height-1,jsRound(y-dy)));out.pixels[y*img.width+x]=img.pixels[sy*img.width+sx];}return out;}
 Result buildMosaic(const Image&img,double W,double H,const Settings&s){
+ Settings tileSettings=s;if(!s.mosaicPalette.empty()){tileSettings.colorMode="palette";tileSettings.colorMode="palette";tileSettings.palette="custom";tileSettings.customPalette=s.mosaicPalette;tileSettings.preparedPalette=getPal(tileSettings);}
  const double cell=std::max(1.0,s.mosaicCell>0?s.mosaicCell:s.cell);
  const double cw=cell*(s.aspect>0?s.aspect:.8),ch=cell;
  Grid g=sample(img,W,H,cw,ch,s);Bag tiles;
  const double strength=clamp(s.mosaicStrength/100.0,0.0,3.0);
  for(int y=0;y<g.rows;y++)for(int x=0;x<g.cols;x++){
   const int j=y*g.cols+x;if(masked(g,s,j))continue;
-  std::string tileColor=pickColor(s,g,j,s.gradientPalette&&s.gradientTarget=="ascii");
+  std::string tileColor=pickColor(tileSettings,g,j,tileSettings.gradientPalette&&tileSettings.gradientTarget=="ascii");
   RGB tile=hexRgb(tileColor),source={g.rgb[j*3],g.rgb[j*3+1],g.rgb[j*3+2]};
   const double mix=std::min(1.0,strength);
   for(int k=0;k<3;k++)tile[k]=source[k]+(tile[k]-source[k])*mix;
