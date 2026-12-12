@@ -597,9 +597,27 @@
     return out.join('\n');
   }
 
+  function buildMosaic(img, Wpt, Hpt, s) {
+    var cell = Math.max(1, Number(s.mosaicCell || s.cell || 60)), cw = cell * (s.aspect || 0.8), ch = cell;
+    var g = sample(img, Wpt, Hpt, cw, ch, s), bag = new Bag(), pick = colorPicker(s, g);
+    var strength = Math.max(0, Math.min(3, (s.mosaicStrength == null ? 200 : s.mosaicStrength) / 100));
+    for (var y = 0; y < g.rows; y++) for (var x = 0; x < g.cols; x++) {
+      var j = y * g.cols + x;
+      if (masked(g, s, j)) continue;
+      var tile = hexToRgb(pick(j)), source = [g.rgb[j * 3], g.rgb[j * 3 + 1], g.rgb[j * 3 + 2]], mix = Math.min(1, strength);
+      tile = tile.map(function (v, k) { return source[k] + (v - source[k]) * mix; });
+      if (strength > 1) { var extra = (strength - 1) * 0.45; tile = tile.map(function (v) { return luma(tile) < 0.5 ? v * (1 - extra) : v + (255 - v) * extra; }); }
+      var color = rgbToHex(tile[0], tile[1], tile[2]), gap = s.mosaicGrid === false ? 0 : Math.max(0, Math.min(cw, ch) * Math.max(0, Math.min(0.18, s.mosaicGap == null ? 0.035 : s.mosaicGap)));
+      if (s.mosaicGrid !== false) bag.add(s.mosaicGridColor || "#000000", rect(g.ox + x * cw, g.oy + y * ch, cw, ch), g.oy + y * ch, 4);
+      bag.add(color, rect(g.ox + x * cw + gap, g.oy + y * ch + gap, Math.max(0.1, cw - 2 * gap), Math.max(0.1, ch - 2 * gap)), g.oy + y * ch, 4);
+    }
+    return bag.result(Wpt, Hpt, { cols: g.cols, rows: g.rows, ox: g.ox, oy: g.oy, cw: cw, ch: ch });
+  }
+
   // one frame from the UI settings: displacement, then the engine (main.js compute and the video workers)
   function build(img, Wpt, Hpt, settings, glyphs) {
     var s = JSON.parse(JSON.stringify(settings)), src = displace(img, Wpt, s);
+    if (s.engine === 'mosaic') return buildMosaic(src, Wpt, Hpt, s);
     if (s.engine === 'ascii') return buildAscii(src, Wpt, Hpt, s, glyphs);
     if (s.engine === 'dither') { s.colorMode = 'palette'; return buildDither(src, Wpt, Hpt, s); }
     if (s.engine === 'pixel') { s.pixel = s.pxSize; s.palette = s.pxPalette; s.algo = s.pxAlgo; return buildPixel(src, Wpt, Hpt, s); }
@@ -614,7 +632,7 @@
   }
 
   var API = { build: build, fontCovers: fontCovers, PALETTES: PALETTES, CHARSETS: CHARSETS, quantize: quantize, sample: sample, buildAscii: buildAscii, buildDither: buildDither,
-    buildShapes: buildShapes, buildPixel: buildPixel, displace: displace, toSVG: toSVG, simplifyCmds: simplifyCmds, BAND: BAND, hexToRgb: hexToRgb, parsePalette: parsePalette, getPalette: getPalette };
+    buildShapes: buildShapes, buildPixel: buildPixel, buildMosaic: buildMosaic, displace: displace, toSVG: toSVG, simplifyCmds: simplifyCmds, BAND: BAND, hexToRgb: hexToRgb, parsePalette: parsePalette, getPalette: getPalette };
   if (typeof window !== 'undefined') window.ASE = API;
   else if (typeof self !== 'undefined') self.ASE = API; // web worker
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
