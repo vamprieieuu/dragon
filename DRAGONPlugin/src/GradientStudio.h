@@ -12,21 +12,21 @@
 #include <string>
 
 namespace dragon_ui {
-constexpr int kGradientUiParam = 104;
-constexpr int kImportGrdParam = 105;
-constexpr int kStopColorParam = 103;
-constexpr int kGradientSmoothnessParam = 109;
-constexpr int kGradientOpacityParam = 110;
-constexpr int kGradientReverseParam = 111;
-constexpr int kGradientDitherParam = 112;
-constexpr int kGradientEnableParam = 113;
+constexpr int kGradientUiParam = 106;
+constexpr int kImportGrdParam = 107;
+constexpr int kStopColorParam = 105;
+constexpr int kGradientSmoothnessParam = 111;
+constexpr int kGradientOpacityParam = 112;
+constexpr int kGradientReverseParam = 113;
+constexpr int kGradientDitherParam = 114;
+constexpr int kGradientEnableParam = 115;
 constexpr int kGradientPresetParam = 1;
-constexpr int kRemoveGradientParam = 107;
-constexpr int kRemoveAllImportedParam = 114;
-constexpr int kMainColorsEnabledParam = 115;
-constexpr int kRandomGradientEnabledParam = 117;
-constexpr int kGradientTargetParam = 118;
-constexpr int kGradientLibraryParam = 108;
+constexpr int kRemoveGradientParam = 109;
+constexpr int kRemoveAllImportedParam = 116;
+constexpr int kMainColorsEnabledParam = 117;
+constexpr int kRandomGradientEnabledParam = 119;
+constexpr int kGradientTargetParam = 120;
+constexpr int kGradientLibraryParam = 110;
 constexpr int kMaxStops = 32;
 constexpr int kMinStops = 2;
 constexpr A_long kArbVersion = 1;
@@ -69,7 +69,7 @@ PF_Err SetGradientSmoothness(PF_InData*,PF_ParamDef**,int);
 PF_Err SetSelectedOpacity(PF_InData*,PF_ParamDef**,int);
 
 inline float Clamp01(float v) { return std::max(0.0f, std::min(1.0f, v)); }
-constexpr int kMapChannelParam=119,kMapModeParam=120,kMapHardnessParam=121,kMapNonlinearityParam=122,kMapStopOpacityParam=132;
+constexpr int kMapChannelParam=121,kMapModeParam=122,kMapHardnessParam=123,kMapNonlinearityParam=124,kMapStopOpacityParam=134;
 inline float MapRampCurve(float u,int mode,float smoothness,float hardness,float nonlinearity){
     u=Clamp01(u);const float smooth=Clamp01(smoothness/100.f);const float eased=u*u*(3.f-2.f*u);
     if(mode==1){u=u+(eased-u)*smooth;const float power=1.f+Clamp01(hardness/100.f)*9.f;return u<.5f?.5f*std::pow(2.f*u,power):1.f-.5f*std::pow(2.f*(1.f-u),power);}
