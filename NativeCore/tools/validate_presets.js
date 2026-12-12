@@ -19,13 +19,13 @@ for (const name of expected) {
 const pluginPath = path.resolve(process.argv[4] || 'DRAGONPlugin/src/Dragon.cpp');
 const headerPath = path.resolve(process.argv[5] || 'DRAGONPlugin/src/GradientStudio.h');
 const plugin = fs.readFileSync(pluginPath, 'utf8');
-const registry = plugin.match(/static const char\\*names\\[\\]=\\{([^}]*)\\}/);
+const registry = plugin.match(/static const char\*names\[\]=\{([^}]*)\}/);
 if (!registry) throw new Error('Native Choose a Spell registry was not found');
 const registryNames = [...registry[1].matchAll(/"([^"]+)"/g)].map(match => match[1]);
 assert.deepStrictEqual(registryNames, expected.slice(1), 'Native C++ Choose a Spell registry differs from the preset data order');
 if (!plugin.includes('presetIndex>32')) throw new Error('Native Choose a Spell preset index limit does not include all 31 built-in spells');
 const header = fs.readFileSync(headerPath, 'utf8');
-const enumBody = plugin.match(/enum\\{([^}]*)\\};/);
+const enumBody = plugin.match(/enum\{([^}]*)\};/);
 if (!enumBody) throw new Error('Native parameter enum was not found');
 const enumIds = enumBody[1].split(',').map((name, index) => [name.trim(), index]);
 const idMap = Object.fromEntries(enumIds);
@@ -41,7 +41,7 @@ const headerPairs = {
   kMapNonlinearityParam: 'MAP_NONLINEARITY', kMapStopOpacityParam: 'MAP_STOP_OPACITY'
 };
 for (const [constant, enumName] of Object.entries(headerPairs)) {
-  const match = header.match(new RegExp('\\\\b' + constant + '\\\\s*=\\\\s*(\\\\d+)'));
+  const match = header.match(new RegExp(constant + '\\s*=\\s*(\\d+)'));
   if (!match || Number(match[1]) !== idMap[enumName]) throw new Error('Gradient Studio parameter ID mismatch: ' + constant + ' must equal ' + idMap[enumName]);
 }
 console.log('PASS: all 31 native Choose a Spell presets exactly match Dungeon/js/presets.js.');
