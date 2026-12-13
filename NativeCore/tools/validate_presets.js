@@ -44,4 +44,21 @@ for (const [constant, enumName] of Object.entries(headerPairs)) {
   const match = header.match(new RegExp(constant + '\\s*=\\s*(\\d+)'));
   if (!match || Number(match[1]) !== idMap[enumName]) throw new Error('Gradient Studio parameter ID mismatch: ' + constant + ' must equal ' + idMap[enumName]);
 }
-console.log('PASS: all 31 native Choose a Spell presets exactly match Dungeon/js/presets.js.');
+const mosaicPreset = source['Mosaic'];
+const prismPreset = source['Prism Mosaic'];
+if (!mosaicPreset || mosaicPreset.engine !== 'mosaic' || mosaicPreset.mosaic !== true ||
+    !mosaicPreset.charset || !mosaicPreset.font) {
+  throw new Error('Mosaic JavaScript source must retain its ASCII overlay settings alongside Mosaic');
+}
+if (!prismPreset || prismPreset.engine !== 'mosaic' || prismPreset.mosaic !== true ||
+    prismPreset.charset || prismPreset.font) {
+  throw new Error('Prism Mosaic must remain a Mosaic-only preset');
+}
+if (!plugin.includes('m["mosaic"]=="true"&&m.count("charset")&&m.count("font")') ||
+    !plugin.includes('s.mosaic&&m.count("charset")&&m.count("font")')) {
+  throw new Error('Native Mosaic/ASCII preset routing does not match the JavaScript preset data');
+}
+if (!plugin.includes('(m["colorMode"]=="palette")?2:1')) {
+  throw new Error('Native preset color mode must follow each JavaScript preset');
+}
+console.log('PASS: all 31 native presets exactly match JavaScript; Mosaic retains its ASCII overlay and Prism Mosaic remains Mosaic-only.');
