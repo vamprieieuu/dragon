@@ -433,7 +433,7 @@ static PF_Err Draw(PF_InData* in_data,PF_OutData*,PF_ParamDef* params[],PF_Event
             if(mainColorsActive){
                 DRAWBOT_RectF32 handles{left,top-8.f,width,8.f},gallery{left,top+30.f,width,407.f};
                 db.surface_suiteP->PaintRect(surface,&disabled,&handles);db.surface_suiteP->PaintRect(surface,&disabled,&gallery);
-            }else{DRAWBOT_RectF32 disabledRect{left,top-3.f,width,460.f};db.surface_suiteP->PaintRect(surface,&disabled,&disabledRect);}
+            }else{DRAWBOT_RectF32 disabledRect{left,top-3.f,width,740.f};db.surface_suiteP->PaintRect(surface,&disabled,&disabledRect);}
         }
         PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);
     }
