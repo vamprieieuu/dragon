@@ -14,6 +14,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Bundle Adobe After Effects SDK for new repository
+        shell: pwsh
+        run: |
+          $sdk = "CameraEmulation/extern/AfterEffectsSDK"
+          if (!(Test-Path "$sdk/Examples/Headers/AEConfig.h")) { throw "Source Adobe SDK is missing." }
+          New-Item -ItemType Directory -Force "StandaloneGradientStudio/extern" | Out-Null
+          Copy-Item $sdk "StandaloneGradientStudio/extern/AfterEffectsSDK" -Recurse -Force
       - name: Configure standalone project
         run: cmake -S StandaloneGradientStudio -B build/StandaloneGradientStudio -G "Visual Studio 17 2022" -A x64
       - name: Build standalone AEX
@@ -26,13 +33,6 @@ jobs:
           $bytes = [System.IO.File]::ReadAllBytes($aex)
           if ($bytes.Length -lt 1024 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "GradientStudio.aex is not a valid Windows PE binary." }
           Write-Host "Verified GradientStudio.aex ($($bytes.Length) bytes)."
-      - name: Bundle Adobe After Effects SDK for new repository
-        shell: pwsh
-        run: |
-          $sdk = "CameraEmulation/extern/AfterEffectsSDK"
-          if (!(Test-Path "$sdk/Examples/Headers/AEConfig.h")) { throw "Source Adobe SDK is missing." }
-          New-Item -ItemType Directory -Force "StandaloneGradientStudio/extern" | Out-Null
-          Copy-Item $sdk "StandaloneGradientStudio/extern/AfterEffectsSDK" -Recurse -Force
       - name: Create ready-to-push repository ZIP
         shell: pwsh
         run: |
