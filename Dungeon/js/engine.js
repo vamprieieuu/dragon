@@ -285,7 +285,7 @@
     var vals = new Float32Array(N);
     for (var i = 0; i < N; i++) vals[i] = masked(g, s, i) ? -1e9 : Math.pow(g.ink[i], s.depth || 1);
     var lv = quantize(vals, g.cols, g.rows, n, s.dither || 'none', s.ditherStrength, s.seed);
-    var R = rng((s.seed || 1) * 7919), pick = colorPicker(s, g), bag = new Bag(), txt = [];
+    var R = rng((s.seed || 1) * 7919), pick = colorPicker(s, g), bag = new Bag(), tileBag = s.mosaic ? new Bag() : null, txt = [];
     // glitch: shift bands of rows sideways
     var shift = new Int32Array(g.rows);
     if (s.glitch > 0) {
@@ -307,16 +307,30 @@
         L += s.offset || 0;
         if (s.jitter > 0 && R() < s.jitter) L += R() < 0.5 ? -1 : 1;
         L = Math.max(0, Math.min(n - 1, L));
-        var gl = glyphs[L];
+        if ((s.fit || "fill") === "fill") { var candidate = glyphs[L], label = String(candidate.ch || ""); if (label.length === 1 && "Oo0Qq689@".indexOf(label) >= 0) { var moves = (candidate.cmds || []).filter(function (cmd) { return cmd.type === "M"; }).length; if (moves <= 1) { for (var tries = 0; tries < n && label.length === 1 && "Oo0Qq689@".indexOf(label) >= 0 && moves <= 1; tries++) { L = (L + 1) % n; candidate = glyphs[L]; label = String(candidate.ch || ""); moves = (candidate.cmds || []).filter(function (cmd) { return cmd.type === "M"; }).length; } } } }
+        var gl = glyphs[L], glyphColor = pick(j);
+        if (s.mosaic) {
+          var tileGap = s.mosaicGrid === false ? 0 : Math.max(0, Math.min(cw, ch) * Math.max(0, Math.min(0.18, s.mosaicGap == null ? 0.035 : s.mosaicGap))), tileColor = pick(j);
+          var tileRgb = hexToRgb(tileColor), sourceRgb = [g.rgb[j * 3], g.rgb[j * 3 + 1], g.rgb[j * 3 + 2]], mosaicStrength = Math.max(0, Math.min(3, (s.mosaicStrength == null ? 100 : s.mosaicStrength) / 100));
+          var tileMix = Math.min(1, mosaicStrength);
+          tileRgb = tileRgb.map(function (v, k) { return sourceRgb[k] + (v - sourceRgb[k]) * tileMix; });
+          if (mosaicStrength > 1) { var extra = (mosaicStrength - 1) * 0.45; tileRgb = tileRgb.map(function (v) { return luma(tileRgb) < 0.5 ? v * (1 - extra) : v + (255 - v) * extra; }); }
+          tileColor = rgbToHex(tileRgb[0], tileRgb[1], tileRgb[2]);
+          if (s.mosaicGrid !== false) tileBag.add(s.mosaicGridColor || "#000000", rect(g.ox + c * cw, g.oy + r * ch, cw, ch), g.oy + r * ch, 4);
+          tileBag.add(tileColor, rect(g.ox + c * cw + tileGap, g.oy + r * ch + tileGap, Math.max(0.1, cw - 2 * tileGap), Math.max(0.1, ch - 2 * tileGap)), g.oy + r * ch, 4);
+          glyphColor = luma(hexToRgb(tileColor)) < 0.43 ? '#eaf2ff' : '#14243a';
+        }
         line += gl.ch;
-        row.push([gl.ch, gl.ch === ' ' ? null : pick(j)]);
+        row.push([gl.ch, gl.ch === ' ' ? null : glyphColor]);
         if (!gl.cmds.length) continue;
-        bag.add(pick(j), glyphD(gl.cmds, g.ox + (c + 0.5) * cw, g.oy + (r + 0.5) * ch), g.oy + (r + 0.5) * ch, gl.cmds.length);
+        bag.add(glyphColor, glyphD(gl.cmds, g.ox + (c + 0.5) * cw, g.oy + (r + 0.5) * ch), g.oy + (r + 0.5) * ch, gl.cmds.length);
       }
       txt.push(line.replace(/\s+$/, ''));
       cells.push(row);
     }
-    return bag.result(Wpt, Hpt, { txt: txt.join('\n'), cols: g.cols, rows: g.rows, cells: cells, ox: g.ox, oy: g.oy, cw: cw, ch: ch });
+    var rendered = bag.result(Wpt, Hpt, { txt: txt.join('\n'), cols: g.cols, rows: g.rows, cells: cells, ox: g.ox, oy: g.oy, cw: cw, ch: ch });
+    if (s.mosaic) { var tiles = tileBag.result(Wpt, Hpt, {}); rendered.layers = tiles.layers.concat(rendered.layers); rendered.count += tiles.count; rendered.points += tiles.points; }
+    return rendered;
   }
 
   function buildDither(img, Wpt, Hpt, s) {
@@ -583,9 +597,27 @@
     return out.join('\n');
   }
 
+  function buildMosaic(img, Wpt, Hpt, s) {
+    var cell = Math.max(1, Number(s.mosaicCell || s.cell || 60)), cw = cell * (s.aspect || 0.8), ch = cell;
+    var g = sample(img, Wpt, Hpt, cw, ch, s), bag = new Bag(), pick = colorPicker(s, g);
+    var strength = Math.max(0, Math.min(3, (s.mosaicStrength == null ? 200 : s.mosaicStrength) / 100));
+    for (var y = 0; y < g.rows; y++) for (var x = 0; x < g.cols; x++) {
+      var j = y * g.cols + x;
+      if (masked(g, s, j)) continue;
+      var tile = hexToRgb(pick(j)), source = [g.rgb[j * 3], g.rgb[j * 3 + 1], g.rgb[j * 3 + 2]], mix = Math.min(1, strength);
+      tile = tile.map(function (v, k) { return source[k] + (v - source[k]) * mix; });
+      if (strength > 1) { var extra = (strength - 1) * 0.45; tile = tile.map(function (v) { return luma(tile) < 0.5 ? v * (1 - extra) : v + (255 - v) * extra; }); }
+      var color = rgbToHex(tile[0], tile[1], tile[2]), gap = s.mosaicGrid === false ? 0 : Math.max(0, Math.min(cw, ch) * Math.max(0, Math.min(0.18, s.mosaicGap == null ? 0.035 : s.mosaicGap)));
+      if (s.mosaicGrid !== false) bag.add(s.mosaicGridColor || "#000000", rect(g.ox + x * cw, g.oy + y * ch, cw, ch), g.oy + y * ch, 4);
+      bag.add(color, rect(g.ox + x * cw + gap, g.oy + y * ch + gap, Math.max(0.1, cw - 2 * gap), Math.max(0.1, ch - 2 * gap)), g.oy + y * ch, 4);
+    }
+    return bag.result(Wpt, Hpt, { cols: g.cols, rows: g.rows, ox: g.ox, oy: g.oy, cw: cw, ch: ch });
+  }
+
   // one frame from the UI settings: displacement, then the engine (main.js compute and the video workers)
   function build(img, Wpt, Hpt, settings, glyphs) {
     var s = JSON.parse(JSON.stringify(settings)), src = displace(img, Wpt, s);
+    if (s.engine === 'mosaic') return buildMosaic(src, Wpt, Hpt, s);
     if (s.engine === 'ascii') return buildAscii(src, Wpt, Hpt, s, glyphs);
     if (s.engine === 'dither') { s.colorMode = 'palette'; return buildDither(src, Wpt, Hpt, s); }
     if (s.engine === 'pixel') { s.pixel = s.pxSize; s.palette = s.pxPalette; s.algo = s.pxAlgo; return buildPixel(src, Wpt, Hpt, s); }
@@ -600,7 +632,7 @@
   }
 
   var API = { build: build, fontCovers: fontCovers, PALETTES: PALETTES, CHARSETS: CHARSETS, quantize: quantize, sample: sample, buildAscii: buildAscii, buildDither: buildDither,
-    buildShapes: buildShapes, buildPixel: buildPixel, displace: displace, toSVG: toSVG, simplifyCmds: simplifyCmds, BAND: BAND, hexToRgb: hexToRgb, parsePalette: parsePalette, getPalette: getPalette };
+    buildShapes: buildShapes, buildPixel: buildPixel, buildMosaic: buildMosaic, displace: displace, toSVG: toSVG, simplifyCmds: simplifyCmds, BAND: BAND, hexToRgb: hexToRgb, parsePalette: parsePalette, getPalette: getPalette };
   if (typeof window !== 'undefined') window.ASE = API;
   else if (typeof self !== 'undefined') self.ASE = API; // web worker
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

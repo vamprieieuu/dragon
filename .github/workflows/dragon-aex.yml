@@ -1,5 +1,11 @@
 # DRAGON native AEX build
 # D20 animated control validation
+# Gradient Studio responsiveness, imported-library and native engine fixes
+# Keep the label font scoped to the custom UI draw event
+# Verify Main Colors Off restores the underlying gradient
+# Ensure adaptive sampling preserves full-frame geometry across engines
+# Keep imported page index safe after deleting its final item
+# Provide PF_InData to the Main Colors Off handle lock
 name: Build
 
 permissions:
@@ -7,7 +13,7 @@ permissions:
 
 on:
   push:
-    branches: [dragon-phase2-cpp, dragon-rework-from-295, dragon-stability-and-reference-port]
+    branches: [dragon-phase2-cpp, dragon-rework-from-295, dragon-stability-and-reference-port, dragon-native-gradient-studio]
     paths:
       - 'DRAGONPlugin/**'
       - 'NativeCore/**'
@@ -123,6 +129,7 @@ jobs:
           compression-level: 0
 
       - name: Publish standalone DRAGON.aex preview
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dragon-phase2-cpp'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: dragon-rework-295-preview
@@ -134,6 +141,7 @@ jobs:
           prerelease: true
 
       - name: Add standalone link to workflow summary
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dragon-phase2-cpp'
         shell: pwsh
         run: |
           Add-Content $env:GITHUB_STEP_SUMMARY '## Standalone download'
