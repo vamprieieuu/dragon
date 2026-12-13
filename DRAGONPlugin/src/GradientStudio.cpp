@@ -542,6 +542,7 @@ static PF_Err Click(PF_InData* in_data,PF_OutData* out_data,PF_ParamDef* params[
     if(!dirty&&!drag&&importedCount>0&&y>=importedY&&y<importedY+importedRows*importedRowStep&&x>=importedX&&x<=importedX+importedCols*importedCellW+(importedCols-1)*importedGap){
         const int col=std::max(0,std::min(importedCols-1,int((x-importedX)/(importedCellW+importedGap))));
         const int row=std::max(0,std::min(importedRows-1,int((y-importedY)/importedRowStep)));
+        const float localX=std::fmod(x-importedX,importedCellW+importedGap),localY=std::fmod(y-importedY,importedRowStep);
         const int index=int(gBaseGradientCount)+gUserPage*importedPerPage+row*importedCols+col;
         if(localX<=importedCellW&&localY<=importedCellW&&index<int(gImportedGradients.size())){applyGradient(index);if(out_data)out_data->out_flags|=PF_OutFlag_FORCE_RERENDER|PF_OutFlag_REFRESH_UI;PF_UNLOCK_HANDLE(params[kGradientUiParam]->u.arb_d.value);ex->evt_out_flags|=PF_EO_HANDLED_EVENT|PF_EO_UPDATE_NOW;return PF_Err_NONE;}
     }
