@@ -69,7 +69,7 @@ PF_Err SetGradientSmoothness(PF_InData*,PF_ParamDef**,int);
 PF_Err SetSelectedOpacity(PF_InData*,PF_ParamDef**,int);
 
 inline float Clamp01(float v) { return std::max(0.0f, std::min(1.0f, v)); }
-constexpr int kMapChannelParam=16,kMapModeParam=17,kMapHardnessParam=18,kMapNonlinearityParam=19,kMapStopOpacityParam=20;
+constexpr int kMapChannelParam=16,kMapModeParam=17,kMapHardnessParam=18,kMapNonlinearityParam=19,kMapStopOpacityParam=29;
 inline float MapRampCurve(float u,int mode,float smoothness,float hardness,float nonlinearity){
     u=Clamp01(u);const float smooth=Clamp01(smoothness/100.f);const float eased=u*u*(3.f-2.f*u);
     if(mode==1){u=u+(eased-u)*smooth;const float power=1.f+Clamp01(hardness/100.f)*9.f;return u<.5f?.5f*std::pow(2.f*u,power):1.f-.5f*std::pow(2.f*(1.f-u),power);}
