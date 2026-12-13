@@ -31,6 +31,8 @@ enum {
 #define P(n,c,d,s,id) do{AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;PF_ADD_POPUP(n,c,d,s,id);}while(0)
 #define B(n,d,id) do{AEFX_CLR_STRUCT(def);PF_ADD_CHECKBOX(n,"On",d,PF_ParamFlag_SUPERVISE,id);}while(0)
 
+static PF_Err About(PF_InData*in_data,PF_OutData*out) { PF_STRCPY(out->return_msg,"Gradient Studio\\rNative After Effects gradient mapping effect."); return PF_Err_NONE; }
+
 static PF_Err GlobalSetup(PF_InData*,PF_OutData*out,PF_ParamDef*[],PF_LayerDef*) {
     out->my_version=PF_VERSION(1,0,0,PF_Stage_DEVELOP,1);
     out->out_flags=PF_OutFlag_SEND_UPDATE_PARAMS_UI|PF_OutFlag_NON_PARAM_VARY|PF_OutFlag_CUSTOM_UI;
@@ -183,7 +185,7 @@ extern "C" DllExport PF_Err PluginDataEntryFunction2(PF_PluginDataPtr in,PF_Plug
 }
 extern "C" DllExport PF_Err EffectMain(PF_Cmd cmd,PF_InData*i,PF_OutData*o,PF_ParamDef*p[],PF_LayerDef*l,void*extra) {
     switch(cmd){
-        case PF_Cmd_ABOUT: PF_STRCPY(o->return_msg,"Gradient Studio\\rNative After Effects gradient mapping effect."); return PF_Err_NONE;
+        case PF_Cmd_ABOUT: return About(i,o);
         case PF_Cmd_GLOBAL_SETUP: return GlobalSetup(i,o,p,l);
         case PF_Cmd_PARAMS_SETUP: return ParamsSetup(i,o,p,l);
         case PF_Cmd_UPDATE_PARAMS_UI: return UpdateParamsUI(i,o,p,l);
