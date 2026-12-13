@@ -183,7 +183,7 @@ extern "C" DllExport PF_Err PluginDataEntryFunction2(PF_PluginDataPtr in,PF_Plug
 }
 extern "C" DllExport PF_Err EffectMain(PF_Cmd cmd,PF_InData*i,PF_OutData*o,PF_ParamDef*p[],PF_LayerDef*l,void*extra) {
     switch(cmd){
-        case PF_Cmd_ABOUT: PF_SPRINTF(o->return_msg,"Gradient Studio\rNative After Effects gradient mapping effect."); return PF_Err_NONE;
+        case PF_Cmd_ABOUT: PF_STRCPY(o->return_msg,"Gradient Studio\\rNative After Effects gradient mapping effect."); return PF_Err_NONE;
         case PF_Cmd_GLOBAL_SETUP: return GlobalSetup(i,o,p,l);
         case PF_Cmd_PARAMS_SETUP: return ParamsSetup(i,o,p,l);
         case PF_Cmd_UPDATE_PARAMS_UI: return UpdateParamsUI(i,o,p,l);
