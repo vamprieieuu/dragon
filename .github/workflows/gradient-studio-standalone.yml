@@ -1,0 +1,49 @@
+name: Build and Package Standalone Gradient Studio
+on:
+  push:
+    branches: ["dragon-native-gradient-studio"]
+    paths:
+      - "StandaloneGradientStudio/**"
+      - ".github/workflows/gradient-studio-standalone.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure standalone project
+        run: cmake -S StandaloneGradientStudio -B build/StandaloneGradientStudio -G "Visual Studio 17 2022" -A x64
+      - name: Build standalone AEX
+        run: cmake --build build/StandaloneGradientStudio --config Release --parallel
+      - name: Verify standalone AEX
+        shell: pwsh
+        run: |
+          $aex = "build/StandaloneGradientStudio/Release/GradientStudio.aex"
+          if (!(Test-Path $aex)) { throw "GradientStudio.aex was not produced." }
+          $bytes = [System.IO.File]::ReadAllBytes($aex)
+          if ($bytes.Length -lt 1024 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "GradientStudio.aex is not a valid Windows PE binary." }
+          Write-Host "Verified GradientStudio.aex ($($bytes.Length) bytes)."
+      - name: Bundle Adobe After Effects SDK for new repository
+        shell: pwsh
+        run: |
+          $sdk = "CameraEmulation/extern/AfterEffectsSDK"
+          if (!(Test-Path "$sdk/Examples/Headers/AEConfig.h")) { throw "Source Adobe SDK is missing." }
+          New-Item -ItemType Directory -Force "StandaloneGradientStudio/extern" | Out-Null
+          Copy-Item $sdk "StandaloneGradientStudio/extern/AfterEffectsSDK" -Recurse -Force
+      - name: Create ready-to-push repository ZIP
+        shell: pwsh
+        run: |
+          if (Test-Path "Gradient-Studio-Repository.zip") { Remove-Item "Gradient-Studio-Repository.zip" -Force }
+          Get-ChildItem -Path "StandaloneGradientStudio" -Force | Compress-Archive -DestinationPath "Gradient-Studio-Repository.zip" -CompressionLevel Optimal
+          Copy-Item "build/StandaloneGradientStudio/Release/GradientStudio.aex" "GradientStudio.aex" -Force
+      - name: Upload repository ZIP and AEX
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gradient-Studio-Package
+          path: |
+            Gradient-Studio-Repository.zip
+            GradientStudio.aex
+          if-no-files-found: error
