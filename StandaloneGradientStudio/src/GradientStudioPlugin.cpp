@@ -38,18 +38,18 @@ static PF_Err GlobalSetup(PF_InData*,PF_OutData*out,PF_ParamDef*[],PF_LayerDef*)
     return PF_Err_NONE;
 }
 
-static PF_Err ParamsSetup(PF_InData*in,PF_OutData*out,PF_ParamDef*[],PF_LayerDef*) {
+static PF_Err ParamsSetup(PF_InData*in_data,PF_OutData*out,PF_ParamDef*[],PF_LayerDef*) {
     PF_Err e=PF_Err_NONE; PF_ParamDef def;
     AEFX_CLR_STRUCT(def);
     def.param_type=PF_Param_ARBITRARY_DATA; def.ui_flags=PF_PUI_CONTROL;
     def.ui_width=520; def.ui_height=560; def.u.arb_d.id=1;
     def.u.arb_d.refconPV=const_cast<void*>(dragon_ui::kArbRefcon);
     PF_STRCPY(def.name,"Gradient Studio");
-    if((e=dragon_ui::CreateDefault(in,out,&def.u.arb_d.dephault))!=PF_Err_NONE)return e;
+    if((e=dragon_ui::CreateDefault(in_data,out,&def.u.arb_d.dephault))!=PF_Err_NONE)return e;
     def.uu.id=GRADIENT_UI;
-    if((e=PF_ADD_PARAM(in,-1,&def))!=PF_Err_NONE)return e;
+    if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
     PF_CustomUIInfo cui; AEFX_CLR_STRUCT(cui); cui.events=PF_CustomEFlag_EFFECT;
-    if(in->inter.register_ui) (*(in->inter.register_ui))(in->effect_ref,&cui);
+    if(in_data->inter.register_ui) (*(in->inter.register_ui))(in_data->effect_ref,&cui);
 
     AEFX_CLR_STRUCT(def);def.param_type=PF_Param_BUTTON;def.flags=PF_ParamFlag_SUPERVISE;
     PF_STRCPY(def.name,"Import Gradients");def.u.button_d.u.namesptr="Import GRD File";def.uu.id=IMPORT_GRD;
@@ -98,20 +98,20 @@ static PF_Err UpdateParamsUI(PF_InData*,PF_OutData*,PF_ParamDef*params[],PF_Laye
     return PF_Err_NONE;
 }
 
-static PF_Err UserChanged(PF_InData*in,PF_OutData*out,PF_ParamDef**p,const PF_UserChangedParamExtra*extra) {
+static PF_Err UserChanged(PF_InData*in_data,PF_OutData*out,PF_ParamDef**p,const PF_UserChangedParamExtra*extra) {
     if(!extra||!p)return PF_Err_NONE;
     PF_Err e=PF_Err_NONE;
     switch(extra->param_index){
-        case IMPORT_GRD: case IMPORT_MORE_GRD: e=dragon_ui::ImportGrd(in,out,p,true); break;
-        case REMOVE_GRADIENT: e=dragon_ui::RemoveImported(in,out,p); break;
-        case REMOVE_ALL_IMPORTED: e=dragon_ui::RemoveAllImported(in,out,p); break;
-        case GRADIENT_SMOOTHNESS: e=dragon_ui::SetGradientSmoothness(in,p,int(p[GRADIENT_SMOOTHNESS]->u.fs_d.value+.5)); break;
-        case MAP_STOP_OPACITY: e=dragon_ui::SetSelectedOpacity(in,p,int(p[MAP_STOP_OPACITY]->u.fs_d.value+.5)); break;
-        case STOP_COLOR: e=dragon_ui::SetSelectedStopColor(in,p,p[STOP_COLOR]); break;
+        case IMPORT_GRD: case IMPORT_MORE_GRD: e=dragon_ui::ImportGrd(in_data,out,p,true); break;
+        case REMOVE_GRADIENT: e=dragon_ui::RemoveImported(in_data,out,p); break;
+        case REMOVE_ALL_IMPORTED: e=dragon_ui::RemoveAllImported(in_data,out,p); break;
+        case GRADIENT_SMOOTHNESS: e=dragon_ui::SetGradientSmoothness(in_data,p,int(p[GRADIENT_SMOOTHNESS]->u.fs_d.value+.5)); break;
+        case MAP_STOP_OPACITY: e=dragon_ui::SetSelectedOpacity(in_data,p,int(p[MAP_STOP_OPACITY]->u.fs_d.value+.5)); break;
+        case STOP_COLOR: e=dragon_ui::SetSelectedStopColor(in_data,p,p[STOP_COLOR]); break;
         case GRADIENT_LIBRARY: {
             int family=p[GRADIENT_LIBRARY]->u.pd.value-2;
-            if(family>=0){p[MAIN_COLORS_ENABLED]->u.bd.value=1;p[GRADIENT_ENABLED]->u.bd.value=0;dragon_ui::ApplyMainColorPalette(in,p,family);}
-            else{p[MAIN_COLORS_ENABLED]->u.bd.value=0;dragon_ui::DisableMainPalette(in,p);dragon_ui::SetLibraryGroup(-1);}
+            if(family>=0){p[MAIN_COLORS_ENABLED]->u.bd.value=1;p[GRADIENT_ENABLED]->u.bd.value=0;dragon_ui::ApplyMainColorPalette(in_data,p,family);}
+            else{p[MAIN_COLORS_ENABLED]->u.bd.value=0;dragon_ui::DisableMainPalette(in_data,p);dragon_ui::SetLibraryGroup(-1);}
             break;
         }
         case GRADIENT_ENABLED:
@@ -134,7 +134,7 @@ static double mappedPosition(double t,PF_ParamDef**p) {
     if(p[MAP_CLAMP]->u.bd.value)t=clamp01(t);else if(t<0.0||t>1.0)return -1.0;
     return clamp01(t);
 }
-static PF_Err Render(PF_InData*,PF_OutData*,PF_ParamDef*params[],PF_LayerDef*out) {
+static PF_Err Render(PF_InData*in_data,PF_OutData*,PF_ParamDef*params[],PF_LayerDef*out) {
     if(!params||!params[INPUT_LAYER]||!out||!out->data)return PF_Err_BAD_CALLBACK_PARAM;
     PF_LayerDef*src=&params[INPUT_LAYER]->u.ld;
     if(!src->data||src->width<=0||src->height<=0||out->width<=0||out->height<=0)return PF_Err_BAD_CALLBACK_PARAM;
