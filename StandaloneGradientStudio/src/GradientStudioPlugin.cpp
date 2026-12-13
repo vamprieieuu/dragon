@@ -166,9 +166,9 @@ static PF_Err Render(PF_InData*in_data,PF_OutData*,PF_ParamDef*params[],PF_Layer
             float rr=0,gg=0,bb=0;
             dragon_ui::SampleMapRamp(g,float(t),mode,hardness,nonlinearity,&rr,&gg,&bb);
             double stopAlpha=dragon_ui::SampleMapRampOpacity(g,float(t),mode,hardness,nonlinearity);
-            double mix=opacity*stopAlpha*(1.0-originalMix);
-            if(blendAlpha)mix*=stopAlpha;
-            if(blendIn)mix=clamp01(mix*1.35);
+            double adjustedOriginal=originalMix;
+            if(blendIn)adjustedOriginal=1.0-(1.0-adjustedOriginal)*.65;
+            double mix=opacity*(blendAlpha?stopAlpha:1.0)*(1.0-adjustedOriginal);
             mix=clamp01(mix);
             outrow[x].red=(A_u_char)std::lround(rr*255.0*mix+px.red*(1.0-mix));
             outrow[x].green=(A_u_char)std::lround(gg*255.0*mix+px.green*(1.0-mix));
