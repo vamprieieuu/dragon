@@ -49,20 +49,20 @@ static PF_Err ParamsSetup(PF_InData*in_data,PF_OutData*out,PF_ParamDef*[],PF_Lay
     def.uu.id=GRADIENT_UI;
     if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
     PF_CustomUIInfo cui; AEFX_CLR_STRUCT(cui); cui.events=PF_CustomEFlag_EFFECT;
-    if(in_data->inter.register_ui) (*(in->inter.register_ui))(in_data->effect_ref,&cui);
+    if(in_data->inter.register_ui) (*(in_data->inter.register_ui))(in_data->effect_ref,&cui);
 
     AEFX_CLR_STRUCT(def);def.param_type=PF_Param_BUTTON;def.flags=PF_ParamFlag_SUPERVISE;
     PF_STRCPY(def.name,"Import Gradients");def.u.button_d.u.namesptr="Import GRD File";def.uu.id=IMPORT_GRD;
-    if((e=PF_ADD_PARAM(in,-1,&def))!=PF_Err_NONE)return e;
+    if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
     AEFX_CLR_STRUCT(def);def.param_type=PF_Param_BUTTON;def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;
     PF_STRCPY(def.name,"Import Gradients");def.u.button_d.u.namesptr="Add Gradients from GRD Files";def.uu.id=IMPORT_MORE_GRD;
-    if((e=PF_ADD_PARAM(in,-1,&def))!=PF_Err_NONE)return e;
+    if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
 
     AEFX_CLR_STRUCT(def);def.flags=PF_ParamFlag_SUPERVISE;def.ui_flags=PF_PUI_INVISIBLE;
     PF_ADD_COLOR("Selected Stop Color",9,5,31,STOP_COLOR);
     AEFX_CLR_STRUCT(def);def.param_type=PF_Param_BUTTON;def.flags=PF_ParamFlag_SUPERVISE;
     PF_STRCPY(def.name,"Remove Gradient");def.u.button_d.u.namesptr="Remove Selected Gradient";def.uu.id=REMOVE_GRADIENT;
-    if((e=PF_ADD_PARAM(in,-1,&def))!=PF_Err_NONE)return e;
+    if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
 
     P("Main Colors",21,1,"Off|Mono|Gray 4|Gray 8|Game Boy|CGA 0|CGA 1|Pico-8|RGB 3|Sepia|Risograph|Cyber|Monitor Glow|Game Boy DMG|Oil 6|Retrotronic|Gothic Bit|Curiosities|CGA Palette 1|CGA Palette 1 Bright|CGA Palette 0 Bright",GRADIENT_LIBRARY);
     F("Gradient Smoothness",0,100,100,GRADIENT_SMOOTHNESS);
@@ -72,7 +72,7 @@ static PF_Err ParamsSetup(PF_InData*in_data,PF_OutData*out,PF_ParamDef*[],PF_Lay
     AEFX_CLR_STRUCT(def);def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_CHECKBOX("Use Gradient","On",0,PF_ParamFlag_SUPERVISE,GRADIENT_ENABLED);
     AEFX_CLR_STRUCT(def);def.param_type=PF_Param_BUTTON;def.flags=PF_ParamFlag_SUPERVISE;
     PF_STRCPY(def.name,"Remove All Imported");def.u.button_d.u.namesptr="Remove All Imported";def.uu.id=REMOVE_ALL_IMPORTED;
-    if((e=PF_ADD_PARAM(in,-1,&def))!=PF_Err_NONE)return e;
+    if((e=PF_ADD_PARAM(in_data,-1,&def))!=PF_Err_NONE)return e;
     AEFX_CLR_STRUCT(def);def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_CHECKBOX("Main Colors Enabled","On",0,PF_ParamFlag_SUPERVISE,MAIN_COLORS_ENABLED);
     AEFX_CLR_STRUCT(def);def.ui_flags=PF_PUI_INVISIBLE;PF_ADD_CHECKBOX("Random Gradient Enabled","On",0,PF_ParamFlag_SUPERVISE,RANDOM_GRADIENT);
     P("Gradient Applies To",2,1,"ASCII|Source Image",GRADIENT_TARGET);
@@ -115,7 +115,7 @@ static PF_Err UserChanged(PF_InData*in_data,PF_OutData*out,PF_ParamDef**p,const 
             break;
         }
         case GRADIENT_ENABLED:
-            if(p[GRADIENT_ENABLED]->u.bd.value){dragon_ui::DisableMainPalette(in,p);p[MAIN_COLORS_ENABLED]->u.bd.value=0;}
+            if(p[GRADIENT_ENABLED]->u.bd.value){dragon_ui::DisableMainPalette(in_data,p);p[MAIN_COLORS_ENABLED]->u.bd.value=0;}
             break;
         default: break;
     }
